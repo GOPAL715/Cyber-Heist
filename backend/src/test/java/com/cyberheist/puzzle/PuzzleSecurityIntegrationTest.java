@@ -106,6 +106,88 @@ class PuzzleSecurityIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("accepts an answer of exactly 200 characters")
+    void acceptsAnAnswerOfExactlyTwoHundredCharacters() throws Exception {
+        String email = "anslenok@example.com";
+        String token = signInNewPlayer("anslenok", email);
+        UUID missionId = missionId("RECON_PERIMETER");
+        var mission = missionRepository.findById(missionId).orElseThrow();
+
+        startMission(token, "RECON_PERIMETER");
+        var puzzle = latestPuzzle(email, missionId);
+        PlayerProfile before = profileOf(email);
+
+        // Exactly 200 is inside the cap, so validation lets it through and the
+        // answer is judged on its merits. It is wrong, so the mission stays open
+        // - which is the point: the cap is a length limit, not a different kind
+        // of request, and 200 characters is still an answer.
+        mockMvc.perform(authPost("/api/v1/player/missions/" + missionId + "/puzzle/submit", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new PuzzlePayload(puzzle.getPuzzleId(), "x".repeat(200)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.outcome").value("INCORRECT"))
+                .andExpect(jsonPath("$.data.missionCompleted").value(false))
+                .andExpect(jsonPath("$.data.canRetry").value(true))
+                .andExpect(jsonPath("$.data.rewards.experience").value(0))
+                .andExpect(jsonPath("$.data.rewards.coins").value(0));
+
+        // The attempt was judged and spent, exactly as any other wrong answer is.
+        assertThat(latestPuzzle(email, missionId).getStatus()).isEqualTo(PuzzleAttemptStatus.FAILED);
+
+        // And a wrong answer is still a wrong answer: nothing was paid and the
+        // mission is still open.
+        PlayerProfile after = profileOf(email);
+        assertThat(after.getExperience()).isEqualTo(before.getExperience());
+        assertThat(after.getCoins()).isEqualTo(before.getCoins());
+        assertThat(progressRepository.findByUserIdAndMissionId(userIdOf(email), missionId)
+                .orElseThrow().getStatus())
+                .isEqualTo(com.cyberheist.mission.MissionStatus.IN_PROGRESS);
+        assertThat(mission.getXpReward()).isPositive();
+    }
+
+    @Test
+    @DisplayName("rejects an answer past the 200-character cap before any state moves")
+    void rejectsOversizedAnswer() throws Exception {
+        String email = "anslenbad@example.com";
+        String token = signInNewPlayer("anslenbad", email);
+        UUID missionId = missionId("RECON_PERIMETER");
+
+        startMission(token, "RECON_PERIMETER");
+        var puzzle = latestPuzzle(email, missionId);
+        PlayerProfile before = profileOf(email);
+
+        mockMvc.perform(authPost("/api/v1/player/missions/" + missionId + "/puzzle/submit", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new PuzzlePayload(puzzle.getPuzzleId(), "x".repeat(201)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed"))
+                .andExpect(jsonPath("$.errors.answer").value("Answer must be at most 200 characters"));
+
+        // Nothing moved: the request was refused before the game logic ran, so
+        // the answer was never judged and no reward was granted.
+        PlayerProfile after = profileOf(email);
+        assertThat(after.getExperience()).isEqualTo(before.getExperience());
+        assertThat(after.getCoins()).isEqualTo(before.getCoins());
+
+        // The attempt is still live - it was not marked failed and it was not
+        // solved - and the mission is still in progress, exactly as if the
+        // request had never arrived.
+        assertThat(latestPuzzle(email, missionId).getStatus()).isEqualTo(PuzzleAttemptStatus.ACTIVE);
+        assertThat(progressRepository.findByUserIdAndMissionId(userIdOf(email), missionId)
+                .orElseThrow().getStatus())
+                .isEqualTo(com.cyberheist.mission.MissionStatus.IN_PROGRESS);
+
+        // Which the player can prove: the same puzzle still takes the real
+        // answer, so the refused submission neither spent the attempt nor
+        // finished the mission.
+        JsonNode solved = submitPuzzle(token, missionId, puzzle.getPuzzleId(), correctAnswerFor(puzzle));
+        assertThat(solved.path("outcome").asText()).isEqualTo("SOLVED");
+        assertThat(solved.path("missionCompleted").asBoolean()).isTrue();
+    }
+
+    @Test
     @DisplayName("a client cannot claim success, XP or coins in the request body")
     void ignoresClientSuppliedOutcomes() throws Exception {
         String token = signInNewPlayer("claimer", "claimer@example.com");
