@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.MediaType;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -342,6 +343,45 @@ class PuzzleLifecycleIntegrationTest extends IntegrationTestSupport {
         submitPuzzle(token, missionId, live.getPuzzleId(), correctAnswerFor(live));
         mockMvc.perform(authGet("/api/v1/player/missions/" + missionId + "/puzzle", token))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("the reported time limit always matches the window the server enforces")
+    void reportedWindowMatchesTheStoredDeadline() throws Exception {
+        String token = signInNewPlayer("window", "window@example.com");
+        UUID missionId = missionId("RECON_PERIMETER");
+
+        startMission(token, "RECON_PERIMETER");
+        var puzzle = latestPuzzle("window@example.com", missionId);
+
+        // Re-window the attempt to 60 seconds, the way a test-scale clock would.
+        // 60 is deliberately not the provider's nominal window for this mission
+        // (SEQUENCE on EASY ships 120), so a client told the nominal number
+        // instead of the stored deadline is caught here.
+        expirePuzzleWindow(puzzle.getPuzzleId());
+
+        // The persisted attempt is the only authority: the server judges the
+        // submission against these two instants.
+        PuzzleAttempt stored = latestPuzzle("window@example.com", missionId);
+        long storedSeconds = Duration.between(stored.getStartedAt(), stored.getExpiresAt()).toSeconds();
+        assertThat(storedSeconds).as("the re-windowed attempt should span 60 seconds").isEqualTo(60);
+
+        JsonNode active = objectMapper.readTree(mockMvc.perform(
+                        authGet("/api/v1/player/missions/" + missionId + "/puzzle", token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("data");
+
+        // The client is told 60 because that is the deadline it is judged by,
+        // not the generator's default that the row no longer uses.
+        assertThat(active.path("timeLimitSeconds").asInt())
+                .as("the reported window is the persisted deadline, not the generator's nominal one")
+                .isEqualTo((int) storedSeconds);
+        assertThat(Instant.parse(active.path("startedAt").asText()))
+                .as("the reported start is the stored start")
+                .isEqualTo(stored.getStartedAt());
+        assertThat(Instant.parse(active.path("expiresAt").asText()))
+                .as("the reported deadline is the stored deadline")
+                .isEqualTo(stored.getExpiresAt());
     }
 
     @Test
