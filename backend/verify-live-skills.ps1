@@ -192,7 +192,12 @@ try {
     # The exhaustive tree mechanics - maxing a skill out, every prerequisite pair
     # - are covered exhaustively by SkillUnlockIntegrationTest. This script is
     # for what genuinely needs a live server.
+    # Levels are measured from the profile, not from each submission's
+    # progression block. Phase 7 milestone payouts can cross a level boundary
+    # during a solve, and the profile is what actually grants the point; the
+    # response's progression block reports the mission reward's own effect only.
     $missions = (Get '/api/v1/player/missions' $tokenA).data
+    $levelBefore = (Get '/api/v1/player/profile' $tokenA).data.level
     $earned = 0
     $played = 0
     for ($round = 0; $round -lt 8 -and $earned -lt 2 -and $played -lt 4; $round++) {
@@ -206,7 +211,7 @@ try {
                 $sub = Post "/api/v1/player/missions/$($m.id)/puzzle/submit" $tokenA `
                     (@{ puzzleId = $start.data.puzzle.puzzleId; answer = $answer } | ConvertTo-Json)
                 if ($sub.data.outcome -eq 'SOLVED') {
-                    $earned += [int]$sub.data.progression.levelsGained
+                    $earned = (Get '/api/v1/player/profile' $tokenA).data.level - $levelBefore
                 }
             }
         }
@@ -220,13 +225,20 @@ try {
     # ENERGY_EFFICIENCY, which mission start really does apply. That makes it the
     # cheapest honest proof that a skill bonus reaches a live mechanic.
     $shield = SkillByCode (Get '/api/v1/player/skills' $tokenA) 'ENERGY_SHIELD'
+    $profBeforeUnlock = (Get '/api/v1/player/profile' $tokenA).data
     $unlockShield = Unlock $tokenA $shield.id
-    $afterFirst = (Get '/api/v1/player/profile' $tokenA).data.skillPoints
+    $profAfterUnlock = (Get '/api/v1/player/profile' $tokenA).data
+    $afterFirst = $profAfterUnlock.skillPoints
+    $levelsFromUnlock = $profAfterUnlock.level - $profBeforeUnlock.level
     Check '7. unlock a skill' ($unlockShield.data.currentLevel -eq 1) `
         "ENERGY_SHIELD level $($unlockShield.data.currentLevel), cost $($unlockShield.data.cost), balance $afterFirst"
+    # The unlock pays a milestone whose XP can cross a level, and every level
+    # crossed hands a point back (the same rule assertSkillChargedExactly pins
+    # in the test suite), so the charge is the cost less those level-ups.
     Check '7b. server charged the catalogue cost' `
-        ($unlockShield.data.cost -eq 1 -and $afterFirst -eq ($points - 1)) `
-        "charged $($unlockShield.data.cost), $points -> $afterFirst"
+        ($unlockShield.data.cost -eq 1 -and
+            ($profBeforeUnlock.skillPoints - $afterFirst) -eq (1 - $levelsFromUnlock)) `
+        "charged $($unlockShield.data.cost), $($profBeforeUnlock.skillPoints) -> $afterFirst with $levelsFromUnlock level(s) from the milestone"
 
     # -------------------------------- 8. the skill reaches a real mechanic
     $energyMission = (Get '/api/v1/player/missions' $tokenA).data |
@@ -260,17 +272,39 @@ try {
         "unlock response reported MISSION_SPEED = $($unlockRapid.data.bonuses[0].percent)%"
 
     # ---------------------------------------------------- 10. tampering
-    # Both points are now spent, so a forged body that claimed cost 1 and a
-    # balance of 9999 must still be refused. If any part of the body were
-    # honoured the unlock would succeed, so a 400 with an unchanged balance and
+    # A milestone level-up can silently hand a point back, so first spend every
+    # remaining point on the cheapest available upgrade. Those upgrades pay no
+    # further milestone (the first-skill achievement already fired), and each
+    # iteration strictly reduces the balance, so this ends at zero points.
+    while ($true) {
+        $treeNow = Get '/api/v1/player/skills' $tokenA
+        if ($treeNow.data.skillPoints -lt 1) { break }
+        $cheap = $null
+        foreach ($branch in $treeNow.data.branches) {
+            foreach ($s in $branch.skills) {
+                if (-not $s.locked -and $s.currentLevel -lt $s.maxLevel -and
+                        $s.nextCost -le $treeNow.data.skillPoints) {
+                    if ($null -eq $cheap -or $s.nextCost -lt $cheap.nextCost) { $cheap = $s }
+                }
+            }
+        }
+        if ($null -eq $cheap) { break }
+        Unlock $tokenA $cheap.id | Out-Null
+    }
+
+    # With a real balance of zero, a forged body that claims cost 1, level 5, a
+    # huge effect and a balance of 9999 must still be refused. If any field were
+    # honoured this unlock would succeed, so a 400 with an unchanged balance and
     # level is the proof.
     $balBefore = (Get '/api/v1/player/profile' $tokenA).data.skillPoints
+    $rapidBefore = SkillByCode (Get '/api/v1/player/skills' $tokenA) 'RAPID_EXECUTION'
     $tamper = Post "/api/v1/player/skills/$($rapid.id)/unlock" $tokenA `
         (@{ cost = 1; level = 5; effectValue = 999999; skillPoints = 9999 } | ConvertTo-Json)
     $balAfter = (Get '/api/v1/player/profile' $tokenA).data.skillPoints
     $rapidNow = SkillByCode (Get '/api/v1/player/skills' $tokenA) 'RAPID_EXECUTION'
     Check '10. forged cost, level, effect and balance are all ignored' `
-        ($tamper.status -eq 400 -and $balAfter -eq $balBefore -and $rapidNow.currentLevel -eq 1) `
+        ($tamper.status -eq 400 -and $balAfter -eq $balBefore -and
+            $rapidNow.currentLevel -eq $rapidBefore.currentLevel) `
         "status $($tamper.status), balance stayed $balAfter, level stayed $($rapidNow.currentLevel)/5"
 
     # --------------------------------------------- 13. no skill-point setter
