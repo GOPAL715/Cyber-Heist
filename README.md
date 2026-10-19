@@ -239,8 +239,9 @@ the mission is not `COMPLETED`, and otherwise returns zero rewards with
 
 **Wrong and expired never pay.** A wrong answer leaves the mission `IN_PROGRESS`
 and burns that puzzle; `canRetry: true` tells the client a restart produces a new
-one. An expired answer marks the puzzle `EXPIRED`, pays nothing and cannot be
-replayed.
+one. An expired answer marks the puzzle `EXPIRED`, pays nothing, and also reports
+`canRetry: true`: the missed window leaves the mission open, and starting it
+again issues a fresh challenge.
 
 **Restarting re-charges.** Starting an `IN_PROGRESS` mission charges energy again
 and marks the previous puzzle `EXPIRED`, so only one puzzle per mission is ever
@@ -249,6 +250,24 @@ live.
 **Repeat submission is not an error.** Submitting again against a puzzle that was
 already solved returns `200` with `alreadySolved: true` and zero rewards.
 Submitting against a `FAILED`, `EXPIRED` or already-spent puzzle returns `409` — this includes puzzles superseded by a mission restart, which `MissionService` marks `EXPIRED` before issuing a new challenge.
+
+**The active-puzzle endpoint serves only a live attempt.**
+`GET /player/missions/{id}/puzzle` returns the most recent puzzle that can still
+be answered, and `404` when the latest attempt is `FAILED`, `EXPIRED` or
+superseded. This is what makes it a reload-recovery endpoint: a client is never
+handed a challenge the server would refuse. The reported `timeLimitSeconds` is
+measured from the attempt's own `startedAt`/`expiresAt` — the same instants the
+server enforces — so a client countdown cannot be told a different number than
+the one it will be judged by.
+
+**One lock order everywhere.** Mutating paths take pessimistic locks as player
+profile, then mission progress (or boss encounter), then puzzle attempt.
+Submissions lock in that same order — profile first rather than puzzle first —
+which is what stops a mission restart (holding the progress row, rewriting the
+previous puzzle) from deadlocking against a submission (holding the puzzle,
+waiting on the progress row). Submission still checks puzzle ownership and
+mission binding *before* taking any lock, so a probe for another player's puzzle
+id is answered with the same `404` whether or not the caller started the mission.
 
 ### Reward and progression flow
 
@@ -430,19 +449,53 @@ which the ceilings table above still states.
 The skill tree can genuinely reach it: maxing the four XP skills grants 61 raw,
 which is applied as 50.
 
-### Unimplemented effect types
+### Mission effects: speed and puzzle bonus
 
-`MISSION_SPEED` and `PUZZLE_BONUS` are valid skill effect types — stored,
-aggregated, capped, returned and displayed — but they do not yet change any
-mechanic, exactly as in Phase 4.
+Phase 5 left `MISSION_SPEED` and `PUZZLE_BONUS` stored, aggregated, capped and
+displayed but wired into nothing. Both now change how a mission is played.
 
-There is no honest lever for either. Mission duration is advisory, so there is
-nothing for a speed bonus to shorten, and `PuzzleProvider`'s contract requires a
-provider to be pure ("may read no player state"), so a puzzle bonus cannot be
-applied at generation time without breaking a Phase 3 guarantee. Inventing a
-mechanic purely to justify the number would be worse than reporting it as
-unimplemented. Both are called out in the UI as bonuses that are counted but not
-yet spent.
+**`MISSION_SPEED` shortens the puzzle window.** The provider's base window is
+scaled to whole seconds by `EquipmentBonusService.applySpeedBonus`:
+
+```text
+window = (baseSeconds × (100 − percent) + 50) / 100      // percent clamped to 30
+```
+
+The shortened deadline is written to the attempt row once, so the database, the
+start response's `timeLimitSeconds`, the active-puzzle endpoint and the client
+countdown all describe the same instant — a disagreement would mean the server
+rejected a submission the timer said was live. A 120s EASY SEQUENCE window is
+114s for the free starter laptop (+5%), 102s with that laptop plus a maxed
+`RAPID_EXECUTION` (+15% total), and 90s for the strongest legal loadout (+25%).
+Rounding happens once, in seconds, rather than in milliseconds: the API reports
+a whole number and the countdown draws whole numbers, so a sub-second remainder
+would only be silently dropped later. Note the direction: the bonus makes the
+run **harder**. It behaves as a constraint the loadout has opted into, not a
+buff, which is the literal reading of the effect and the skill's own description
+("Trim every avoidable second from a run"). The advisory
+`estimatedDurationSeconds` in the catalogue is presentation only and is
+deliberately untouched.
+
+**`PUZZLE_BONUS` raises the XP a solved puzzle pays.** A mission's XP is the
+mission reward for exactly one solve, so `MissionService.submitPuzzle` calls
+`RewardService.applyPuzzleSolveBonuses`, which adds `PUZZLE_BONUS` to the XP
+percentage and applies the sum in the single multiplication the reward rule has
+always used. Summing before rounding matters: +10% XP and +10% puzzle bonus is
+one +20% step (50 XP → 60), not two compounded steps (50 → 55 → 61, a figure no
+table ever showed). Coins are untouched — the confirmed mechanic is XP only.
+Every other payout keeps calling plain `applyBonuses`: a boss victory is paid
+for defeating the encounter, a milestone is paid for its own condition, and
+neither solved a puzzle, so the puzzle bonus cannot leak into them. Because the
+bonus lands in the one `RewardService.grant` every solve already used, it is
+paid exactly once: a duplicate submission hits the already-solved branch and
+pays nothing at all.
+
+Neither 30% ceiling is reachable with the shipped catalogue. Mission speed peaks
+at **25%** (`CYBER_PHANTOM_DECK` 15 + `RAPID_EXECUTION` 10) and puzzle bonus at
+**20%** (`INTRUSION_SUITE` 10 + `CIPHER_MASTERY` 10). The clamps are still
+enforced and unit-tested at the boundary; no legal loadout can reach them from
+the outside. Puzzle providers were **not** modified: the bonus is applied to the
+reward after validation, so the Phase 3 purity rule stands.
 
 ### Cycle safety
 
@@ -511,6 +564,19 @@ Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 difficulty. The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
+### Boss windows are deliberately not shortened
+
+`MISSION_SPEED` applies to mission puzzles only. A stage's `time_limit_seconds`
+is the budget the encounter was balanced around — integrity, damage and stage
+count were all chosen together against it — so shortening it by a player's
+equipment would retune a fight the catalogue never balanced for that build, and
+it would do so only for players holding the right gear. Boss stage windows
+therefore keep the catalogue value, and the phase's own `time_limit_seconds`
+stays the single source of truth for them. `PUZZLE_BONUS` is excluded from a
+boss's victory reward for the same class of reason: that XP is paid for
+defeating the encounter, not for the final keystroke, so it is not a
+solved-puzzle reward and uses plain `applyBonuses`.
+
 ### The trust rule
 
 A boss fight is the most expensive thing in the game, so the client is trusted with
@@ -559,7 +625,10 @@ and both live in `bosses` so they can be tuned without a code change.
 
 An abandoned encounter becomes `EXPIRED` lazily: the next read or submission finds
 the deadline passed, closes the encounter, applies the cooldown and reports it.
-Nothing runs on a timer.
+Nothing runs on a timer. The cooldown is anchored to the instant the window
+actually closed, not to the lazy-resolution time, so an encounter abandoned an
+hour ago has already been cooling down for that hour and does not hand the
+returning player a fresh 30-minute wait.
 
 ### Concurrency
 
@@ -619,6 +688,87 @@ of VARCHAR codes with CHECK constraints, not executable expressions.
 record what happened — mission progress, puzzle attempts, inventory, equipment,
 skills, boss encounters — each time achievements are evaluated. Nothing
 accumulates, so a retried request cannot inflate a count.
+
+Thirty milestones span eight categories (`MISSIONS`, `PUZZLES`, `PROGRESSION`,
+`ECONOMY`, `EQUIPMENT`, `SKILLS`, `BOSSES`, `DAILY`) and sixteen requirement
+codes. A player's row exists only once they have been evaluated against a
+milestone, so a `player_achievements` row is a record of a measurement, not of a
+claim, and an unlock is never revoked. The unique key
+`(user_id, achievement_id)` is what makes an unlock physically impossible to
+write twice.
+
+### Daily challenges — `daily_challenges`
+
+Three objectives are drawn per business date from an authored pool of nine, so a
+requirement can never be randomly impossible. The set is materialised once per
+date as frozen copies rather than a view onto the definitions, so retuning the
+pool mid-day cannot change what a player is already being asked for or already
+paid for. Selection is a pure function of the business date, so **every player
+sees the same three objectives on the same day**.
+
+Unlike achievement progress, daily progress *is* a counter — a daily requirement
+is scoped to one business date and cannot be recovered from a lifetime total.
+Real events increment `player_daily_counters`, keyed
+`(user_id, business_date, metric)`, inside the transaction that performed them.
+Keying by date is what removes the need for a midnight job: a row for yesterday
+is simply never read again. There is no scheduler, no per-player timer and no
+reset sweep anywhere in this phase.
+
+### Streaks — `player_streaks`
+
+One row per player, holding the current and longest run of consecutive business
+days on which they were active, plus the last activity *date*. Whether two
+touches fall on the same business day, or on consecutive ones, is decided by the
+server from `app.game.timezone`, never by the client's clock. Milestones at 3, 7
+and 14 days pay through the same reward pipeline as everything else, and
+`streak_milestone_awards` — uniquely keyed `(user_id, milestone_days)` — is what
+makes each one payable **once for the lifetime of the account**, not once per
+streak.
+
+### The business date
+
+`BusinessCalendar` turns the server clock into a business date in the configured
+timezone (`app.game.timezone`, default `UTC`, overridable with `GAME_TIMEZONE`).
+Every date-dependent decision — which objectives today has, which counters count
+toward them, whether a streak continues or resets — reads that one value, so
+there is a single definition of "today" and no code path that consults the
+browser's clock.
+
+### Everything is paid through one pipeline
+
+A milestone reward is not a second reward engine. `MilestoneRewardService` runs
+the payout through `PlayerBonusService` and `RewardService` exactly as a mission
+reward does, so it is subject to the same level curve, the same bonuses and the
+same skill-point grant on a level-up. The store records the **post-bonus**
+figures that were actually credited, so the ledger and the balance cannot
+disagree.
+
+Because `RewardService` only mutates the in-memory profile and never persists,
+each path that pays must save the profile itself. `AchievementService` and
+`DailyChallengeService` do so when they unlock or complete; `StreakService` does
+so when it pays a streak milestone. A streak-only payout (a request whose only
+milestone that day is a streak) would otherwise record the award row and silently
+lose the balance — `StreakIntegrationTest` and `MilestoneConcurrencyIntegrationTest`
+guard that specifically.
+
+### The trust rule
+
+The frontend never decides whether an achievement was earned, what a challenge's
+progress is, what a streak counts or what anything pays. `POST
+/player/daily/evaluate` **declares no request body at all**: the client cannot
+say "I did three missions" or "give me today's 100 XP" because there is nowhere
+to put either. There is no request shape in this phase that states progress, an
+unlock, a streak count, a last-activity date or a reward amount.
+
+### Concurrency
+
+Evaluation can run from several requests at once, and every one of them may reach
+the same milestone. The design does not rely on timing: the unique keys on
+`player_achievements`, `daily_challenge_progress` and `streak_milestone_awards`
+are the backstop, and the profile row lock (when a profile is not already held)
+serialises concurrent award-and-save. A losing racer is refused rather than
+double-paying — `MilestoneConcurrencyIntegrationTest` fires the races and asserts
+the balance moves exactly once.
 
 ---
 
@@ -680,14 +830,15 @@ that free-form JSON would not give.
 | `EXPERIENCE_BONUS` | Mission XP payout |
 | `COIN_BONUS` | Mission coin payout |
 | `ENERGY_EFFICIENCY` | Mission energy **cost** (a discount) |
-| `MISSION_SPEED` | Aggregated and exposed; **not yet applied to any mechanic** |
-| `PUZZLE_BONUS` | Aggregated and exposed; **not yet applied to puzzle generation** |
+| `MISSION_SPEED` | The mission puzzle's window (shorter) |
+| `PUZZLE_BONUS` | The XP paid for a solved mission puzzle |
 
-`MISSION_SPEED` and `PUZZLE_BONUS` are stored, aggregated, capped and returned to
-the client, but Phase 4 deliberately does not wire them into a mechanic. Mission
-duration is advisory and puzzles are generated from a seed, so there is nothing
-honest for either to modify yet. They are infrastructure, and the UI labels them
-without implying an effect that does not exist. Puzzle providers were **not**
+All five are now applied mechanics. `MISSION_SPEED` scales the provider's
+window to whole seconds and the shortened deadline is stored on the attempt
+row; `PUZZLE_BONUS` is summed with `EXPERIENCE_BONUS` and applied in the one
+rounding step of a solved mission's XP. The two caps, the arithmetic and the
+scoping (why boss stages and milestone payouts are excluded) are in
+"Mission effects: speed and puzzle bonus". Puzzle providers were **not**
 modified to read equipment.
 
 ### Bonus calculation and caps
@@ -716,15 +867,19 @@ built.
 All arithmetic is integer, and halves round **up**:
 
 ```text
-final = base + (base × percent + 50) / 100          // XP, coins
-cost  = (base × (100 − percent) + 50) / 100, min 1  // energy
+final  = base + (base × percent + 50) / 100          // XP, coins
+cost   = (base × (100 − percent) + 50) / 100, min 1  // energy
+window = (base × (100 − percent) + 50) / 100, min 1  // puzzle seconds
 ```
 
 Floating point is rejected deliberately: `50 × 0.10` is not exactly `5` in
 binary floating point, and a payout that varied with the representation of a
 decimal would be a rounding bug waiting to be reported as a wrong reward. 50 XP
 at +10% is 55; 50 XP at +5% is 53; a 20-energy mission at +10% efficiency costs
-18, and never less than 1.
+18, and never less than 1; a 120s window at +5% is 114s and at +25% is 90s. The
+window is scaled in whole seconds because that is the unit the API reports and
+the client draws — rounding anywhere else would leave a remainder that is
+computed once and then silently dropped.
 
 ### Purchase flow
 
@@ -947,7 +1102,7 @@ Open <http://localhost:5173>. The browser calls the API directly at
 ## Running the tests
 
 ```bash
-# Backend — 422 tests
+# Backend — 535 tests
 cd backend
 mvn test
 
@@ -963,8 +1118,46 @@ npm run build
 ```
 
 The backend suite runs against an in-memory H2 database in **PostgreSQL mode**
-and applies the *same* Flyway migrations (V1–V5), so no external service is
+and applies the *same* Flyway migrations (V1–V8), so no external service is
 required and the schema under test is the schema that ships.
+
+The same suite also runs against a real PostgreSQL server. Point the
+`SPRING_DATASOURCE_*` variables at a disposable database **whose name starts
+with `heist_test`**, set `HEIST_TEST_RESET_DB=true`, and `IntegrationTestSupport`
+drops and recreates the `public` schema before Flyway rebuilds it — so the
+suite is rerunnable against the same database:
+
+```powershell
+$env:HEIST_TEST_RESET_DB = 'true'
+$env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5433/heist_test'
+$env:SPRING_DATASOURCE_USERNAME = 'cyberheist'
+$env:SPRING_DATASOURCE_PASSWORD = '<password>'
+$env:SPRING_DATASOURCE_DRIVER_CLASS_NAME = 'org.postgresql.Driver'
+$env:SPRING_JPA_DATABASE_PLATFORM = 'org.hibernate.dialect.PostgreSQLDialect'
+mvn test
+```
+
+The reset runs only when both the flag **and** the `heist_test` name guard
+hold; any other database is refused rather than touched.
+
+The frontend suite runs 171 tests across 14 files (`npm test`), all in jsdom
+against a mocked `fetch`.
+
+Current run of this repository: **backend 535 tests, 0 failures / 0 errors**
+(29 added for the mission effects: 13 window rules and 6 solved-puzzle reward
+rules in `EquipmentBonusRulesTest`, 10 end-to-end cases in
+`MissionEffectsIntegrationTest`; 4 added in the security audit: 3 client-key
+trust tests in `AuthRateLimitFilterTest` and 1 oversized-answer test in
+`BossSecurityIntegrationTest`; 19 added for the boss daily puzzle total: 14 in
+`BossDailyPuzzleMetricIntegrationTest`, 2 in
+`BossDailyMetricRollbackIntegrationTest`, 1 in `BossDailyMetricTimezoneIntegrationTest`
+and 2 in `BossEncounterServiceLockOrderTest`); **frontend typecheck clean, lint clean, 171/171
+tests, production build OK**; **all four live scripts green — 28 + 20 + 22 + 25
+= 95 checks, 0 failed**; **the Playwright browser journey green twice in a row
+against one reused `heist_e2e` database**. The backend suite has additionally
+been run against a real PostgreSQL 17 server — **the then-current 509-test
+suite passed twice in a row against the same disposable `heist_test`
+database**; tests added since have not been re-run against PostgreSQL.
 
 What the Phase 4 suites cover:
 
@@ -975,7 +1168,7 @@ What the Phase 4 suites cover:
 | `ShopOwnershipIntegrationTest` | Inventory scoping, cannot equip another's row, cannot unequip another's slot, cannot spend another's coins, client-supplied `userId` ignored |
 | `EquipmentIntegrationTest` | Equip, equipped state, slot replacement, incompatible slot, unknown slot, retired item, unequip keeps the item, idempotent unequip, re-equip |
 | `ConcurrentPurchaseIntegrationTest` | Two simultaneous purchases of different items against insufficient funds; two of the same item; two equips into one slot |
-| `EquipmentBonusRulesTest` | Rounding table, determinism sweep, energy floor at 1, cap clamping, reward modification |
+| `EquipmentBonusRulesTest` | Rounding table, determinism sweep, energy floor at 1, mission-window scaling table and clamp sweep, cap clamping, reward modification incl. the solved-puzzle XP rules |
 | `StarterAndBonusIntegrationTest` | Free starter item, auto-equipped, grants a bonus, mission reward = base + bonus, unequip removes it, energy discount, bonus injection ignored |
 
 Every Phase 1–4 regression test still passes. No test was removed or weakened;
@@ -989,6 +1182,7 @@ The Phase 5 suites cover:
 | `SkillUnlockIntegrationTest` | Success, table cost honoured, insufficient points, prerequisite enforced, required *level* enforced, max level refused, unknown and malformed ids, body tampering, per-player isolation |
 | `SkillPointProgressionIntegrationTest` | One point per level, **one per level crossed** on a multi-level jump, large jumps, nothing without a level-up, accumulation, immediate spendability |
 | `PlayerBonusIntegrationTest` | Combined capping in isolation, ceilings unchanged per type, equipment+skill stacking, a maxed skill tree still capped at 50%, skill energy discount reaching a mission, caller-scoped bonuses |
+| `MissionEffectsIntegrationTest` | The window a player actually gets for the starter, unequipped, maxed-skill and strongest-catalogue loadouts (114/120/102/90s) agreeing across the response, the active endpoint and the stored row; an expired window paying nothing even with speed skills; solved-puzzle XP at 0%, 2%, 10%, 7% and 12% with milestone deltas reconstructed from the reward path; a duplicate submission paying the bonus exactly once |
 
 The Phase 6 suites cover:
 
@@ -998,6 +1192,21 @@ The Phase 6 suites cover:
 | `BossEncounterIntegrationTest` | Start charges energy once, stage-by-stage integrity from `boss_stages`, phase advance, victory rewards through `RewardService` and skill points from levels gained, one wrong answer defeats with no reward and no refund, expiry, cooldowns |
 | `BossSecurityIntegrationTest` | Encounter and history isolation between players, another player's puzzle id refused, forged damage/integrity/stage/reward fields ignored, unknown and malformed ids |
 | `BossConcurrencyIntegrationTest` | Two simultaneous starts admit one encounter, a replayed final submission pays nothing twice, the balance moves exactly once |
+| `BossDailyPuzzleMetricIntegrationTest` | A solved boss stage counts exactly one puzzle against today's total; every stage of a fight is counted including the one that wins it; today's objectives are measured against that count; a wrong answer counts nothing; a sequential duplicate, a concurrent duplicate, a retry after the fight was won, a finished encounter, a lapsed encounter and a stage the encounter has left all count nothing; the count is filed under the business date; a mission's puzzle still counts exactly one and a replay still counts none |
+| `BossDailyMetricTimezoneIntegrationTest` | The count is filed under the configured business day, not the system's: the suite runs under a business timezone that is deliberately not the system's, and the configured date is deliberately a different one from the system clock's |
+| `BossDailyMetricRollbackIntegrationTest` | A failure while crediting the daily total rolls the stage back with it: no solved stage, no count row, and the encounter still standing on the stage it was on - and the same stage answerable again once the failure is gone |
+| `BossEncounterServiceLockOrderTest` | The count is taken after the profile, the encounter and the puzzle are locked; a stage that has already been answered never reaches the count |
+
+The Phase 7 suites cover:
+
+| Suite | Covers |
+| --- | --- |
+| `BusinessCalendarTest` | Timezone boundary, half-open business day, UTC fallback |
+| `DailyChallengeSelectorTest` | Deterministic selection, three distinct objectives, seed key |
+| `AchievementIntegrationTest` | Full catalogue, pay-once on retry, retroactive credit for a player who already qualifies, detail and recent, `404`, `401`, cross-player isolation |
+| `DailyChallengeIntegrationTest` | Same distinct set for every player, progress from real events, evaluate-once, a forged body ignored, `401` |
+| `StreakIntegrationTest` | Starts at one, extends on the next day, gap resets, the 3-day milestone pays exactly once **and credits the balance**, lifetime 7-day, streak view and ladder |
+| `MilestoneConcurrencyIntegrationTest` | Two simultaneous evaluations pay a streak milestone once and a completed daily set once; the balance moves exactly once |
 
 ### Live HTTP verification
 
@@ -1011,6 +1220,7 @@ mvn dependency:build-classpath -Dmdep.outputFile=target/cp.txt
 powershell -File verify-live.ps1         # Phase 4: shop, inventory, equipment (28 checks)
 powershell -File verify-live-skills.ps1  # Phase 5: skill tree (20 checks)
 powershell -File verify-live-bosses.ps1  # Phase 6: boss catalogue and gating (22 checks)
+powershell -File verify-live-achievements.ps1  # Phase 7: achievements, daily, streaks (25 checks)
 ```
 
 The Phase 5 script covers registration, a zero starting balance, the tree and its
@@ -1025,24 +1235,42 @@ The Phase 6 script covers the catalogue and its server-defined figures, the stag
 list with its per-stage damage values, every boss reporting `LOCKED` for a fresh
 player, the level gate refusing a start with `Requires level 6`, a refused start
 leaving no encounter and no history row, **the level gate tracking real
-progress** (it plays ten solvable missions to reach level 5 for real, then
-confirms the gate still holds and a higher boss names its own `Requires level
-10`), the detail endpoint's cooldown minutes, a submission with no encounter
+progress** (it plays solvable missions through the real reward path, then
+confirms the next boss above the player's real level reports `LOCKED`, names its
+own requirement in the refusal, and that the highest boss names its own, higher
+gate), the detail endpoint's cooldown minutes, a submission with no encounter
 returning `404`, per-player isolation in both directions and authentication.
+Because Phase 7 milestone payouts add XP during those missions, the loop can
+now carry the player past level 6 — so the gate checks are anchored to the
+level the player actually reached rather than a hard-coded 5.
 
 The Phase 6 script deliberately stops at the level gate, and says so in its own
 output. Its puzzle solvers derive answers for `SEQUENCE`, `PATTERN`, `LOGIC` and
 `TIMED` by reading each prompt and applying the rule the prompt names, but
 `CIPHER` plaintexts are generated from the alphabet rather than a word list, so
-there is nothing to reason from. Since every mission XP needed to cross level 6
-sits behind `CRYPTOGRAPHY` missions, the encounter lifecycle itself — the single
+there is nothing to reason from. The encounter lifecycle itself — the single
 energy charge, a real defeat, the defeat cooldown, the history row and the
 victory award path — is covered by `BossEncounterIntegrationTest` against the
 real service with a level-6 fixture instead of being faked here.
 
-Because no PostgreSQL credentials are available, all three scripts point the
-application at an H2 in-memory database in PostgreSQL mode. **This verifies the
-API and the business rules, not PostgreSQL.**
+The Phase 7 script covers the full catalogue and its server-defined figures, the
+starter loadout already satisfying the equip milestone while the mission and
+puzzle milestones stay locked, lookup by code, `404` for an unknown code, the
+daily page returning three objectives and a date with the streak at one, the
+streak ladder and the next threshold, **a forged evaluate body changing nothing**
+and evaluation crediting no reward on its own, **real missions solved through the
+ordinary reward path** unlocking `FIRST_STEPS` and `FIRST_SOLVE` and advancing
+daily objectives on the next read, recent unlocks, per-player isolation in both
+directions, and authentication on both surfaces. It deliberately does not fake a
+multi-day streak: crossing the 3/7/14-day thresholds needs real days to pass, so
+those transitions are covered by `StreakIntegrationTest` and
+`MilestoneConcurrencyIntegrationTest` instead.
+
+All four scripts point the application at its own empty H2 in-memory database in
+PostgreSQL mode, so repeated runs are independent. **This verifies the API and
+the business rules, not PostgreSQL** — the real-PostgreSQL runs are the test
+suite with `HEIST_TEST_RESET_DB` (see *Running the tests*) and the browser
+journey below.
 
 The concurrency test is the one that matters most economically. With 800 coins,
 it fires two simultaneous requests for items costing 750 and 550 — 1300 coins of
@@ -1050,14 +1278,53 @@ intent against 800 of balance — and asserts that exactly one succeeds, exactly
 inventory row is created beyond the starter laptop, and the balance reflects one
 price and never goes negative.
 
-> **PostgreSQL verification status.** The migrations have been authored
-> PostgreSQL-compatibly and were executed through Flyway against H2 in PostgreSQL
-> mode, but they have **not** been executed against a real PostgreSQL instance.
-> In this environment the local PostgreSQL 18 service is listening on 5432 but
-> requires password authentication and no credentials were available (there is no
-> `.env`), and the Docker daemon had no `postgres` container to start.
-> **H2 in PostgreSQL mode is not PostgreSQL runtime verification** and is not
-> claimed as such. See *Known limitations*.
+> **PostgreSQL verification status.** The migrations have been executed against
+> a real PostgreSQL 17 instance (the `cyber-heist-postgres` Docker container, and
+> a separate PostgreSQL 17.6 server for the most recent run)
+> twice in a row against the same disposable `heist_test` database — the
+> then-current 509-test suite passed 509/509 both times — and the browser
+> journey also runs against a real PostgreSQL
+> database (`heist_e2e`). A rehearsal on a copy of real production data is
+> still worth doing before deploying.
+
+### Browser end-to-end (Playwright)
+
+`frontend/e2e/journey.spec.ts` drives a real Chromium browser against the real
+stack — the backend started through Maven, the Vite dev server, and a dedicated
+disposable PostgreSQL database (`heist_e2e`) — and plays the principal journey
+through the UI: register, dashboard and daily board, missions solved through
+their on-screen puzzles until level 2, **The Architect defeated stage by
+stage**, a shop purchase and equip, a skill upgraded with the earned point, an
+achievement unlocking, the profile page, logout, guarded routes redirecting,
+and signing back in. The journey fails on any uncaught page error, console
+error or 5xx response.
+
+```bash
+# one-time: publish PostgreSQL on a non-default host port and create the database
+# (Compose defaults to 5432, which the fail-closed E2E database guard refuses)
+$env:POSTGRES_PORT = '5433'
+docker compose up -d postgres
+docker exec cyber-heist-postgres psql -U cyberheist -d postgres \
+  -c "CREATE DATABASE heist_e2e OWNER cyberheist"
+cd frontend
+npx playwright install chromium
+
+# each run: the dedicated E2E URL and matching Compose host port are required
+# (the application DB_URL is ignored by the E2E suite)
+$env:E2E_DB_URL = 'jdbc:postgresql://localhost:5433/heist_e2e'
+$env:POSTGRES_PORT = '5433'
+$env:DB_PASSWORD = '<password>'
+npm run test:e2e
+```
+
+Limitations, documented rather than papered over: `CIPHER` is intentionally not
+covered (its plaintext is generated from the alphabet, so no client-side solver
+can answer it), so the mission step picks a non-CIPHER mission and the boss is
+**The Architect**, whose stages are pattern, logic and timed only. The boss
+level gate (26) and the energy top-up are SQL fixtures against the disposable
+database rather than hours of replay. The journey leaves its rows behind;
+reruns stay safe because every run registers unique usernames against a
+database meant to be dropped.
 
 ### Live HTTP verification
 
@@ -1092,8 +1359,12 @@ creates or alters anything — `create` and `update` are deliberately not used.
 | `V4__puzzle_attempts_and_energy_regen.sql` | `missions.puzzle_type`, `player_profiles.last_energy_update`, `puzzle_attempts` |
 | `V5__inventory_equipment_shop.sql` | `items`, `item_effects`, `player_inventory`, `player_equipment` + 15 seeded items |
 | `V6__skill_tree.sql` | `skills`, `skill_levels`, `skill_prerequisites`, `player_skills`, `player_profiles.skill_points` + 12 seeded skills |
+| `V7__boss_system.sql` | `bosses`, `boss_stages`, `boss_encounters`, `puzzle_attempts.boss_encounter_id` + 5 seeded bosses |
+| `V8__achievements_and_daily.sql` | `achievements`, `player_achievements`, `player_streaks`, `player_daily_counters`, `daily_challenge_definitions`, `daily_challenges`, `daily_challenge_progress`, `streak_milestone_awards`, `player_profiles.coins_earned` + 30 achievements and 9 daily definitions |
 
-V1–V5 are never modified; Phases 3, 4 and 5 are entirely additive.
+V1–V7 are never modified; Phases 3 through 7 are entirely additive (V8 adds one
+additive column and one check constraint to `player_profiles`, nothing is altered
+or dropped).
 
 ### `users`
 
@@ -1120,10 +1391,14 @@ V1–V5 are never modified; Phases 3, 4 and 5 are entirely additive.
 | `energy` | `INTEGER` | `100` |
 | `last_energy_update` | `TIMESTAMPTZ` | **added in V4** — regeneration anchor |
 | `skill_points` | `INTEGER` | **added in V6**, default `0`, `>= 0` |
+| `coins_earned` | `BIGINT` | **added in V8**, lifetime coins credited, `>= 0` |
 
 Created in the same transaction as the user, ready for future game systems.
 `skill_points` is granted only by `ProgressionService` on a level-up and spent
 only by `SkillTreeService`; the entity exposes no public setter for it.
+`coins_earned` never decreases when coins are spent, so it answers "how much has
+this player ever earned", which the economy achievements and the `COINS_EARNED`
+daily requirement both need.
 
 ### `refresh_tokens`
 
@@ -1584,7 +1859,10 @@ response.**
 ### `GET /api/v1/player/missions/{id}/puzzle`
 
 Re-reads the active puzzle so a page reload does not lose it. Same
-client-safe shape, no answer.
+client-safe shape, no answer. Serves only an attempt that can still be answered
+— the latest `FAILED`, `EXPIRED` or superseded attempt is never returned, and
+with none live the endpoint is a `404`. `timeLimitSeconds` is derived from that
+attempt's stored start and expiry, so it always matches the enforced deadline.
 
 ### `POST /api/v1/player/missions/{id}/puzzle/submit`
 
@@ -1637,11 +1915,13 @@ Rejected:
 | --- | --- | --- | --- |
 | `SOLVED` | Correct answer, mission completed | granted | `false` |
 | `INCORRECT` | Wrong answer, puzzle spent, mission still open | zero | `true` |
-| `EXPIRED` | Window closed on the server clock | zero | `false` |
+| `EXPIRED` | Window closed on the server clock, mission still open | zero | `true` |
 
-A failed submission tells the player it was wrong, **not what the right answer
-was**, so the challenge keeps its value on a retry. Headlines match the result
-screen: `MISSION COMPLETE` / `ACCESS DENIED` / `CONNECTION TIMEOUT`.
+`canRetry` is true in exactly the two cases where starting the mission again
+issues a new puzzle. A failed submission tells the player it was wrong, **not
+what the right answer was**, so the challenge keeps its value on a retry.
+Headlines match the result screen: `MISSION COMPLETE` / `ACCESS DENIED` /
+`CONNECTION TIMEOUT`.
 
 ### Status codes
 
@@ -1944,8 +2224,9 @@ cyber-heist/
 │   │   ├── application.yml
 │   │   └── db/migration/  V1 core · V2 mission system · V3 seed · V4 puzzles + regen
 │   │                      · V5 inventory + equipment + shop · V6 skill tree
-│   │                      · V7 boss encounters
-│   ├── src/test/          422 tests
+│   │                      · V7 boss encounters · V8 achievements + daily challenges
+│   ├── src/test/          535 tests
+│   ├── verify-live-achievements.ps1  Phase 7 live HTTP verification
 │   ├── verify-live-bosses.ps1   Phase 6 live HTTP verification
 │   ├── verify-live-skills.ps1  Phase 5 live HTTP verification
 │   ├── verify-live.ps1         Phase 4 live HTTP verification
@@ -1962,7 +2243,7 @@ cyber-heist/
 │   │   ├── routes/        Route table and auth guards
 │   │   ├── types/         Shared TypeScript types
 │   │   ├── utils/         Client-side validation
-│   │   └── test/          Vitest suites — 135 tests
+│   │   └── test/          Vitest suites — 171 tests
 │   └── package.json
 ├── docker-compose.yml
 ├── .env.example
@@ -2027,17 +2308,18 @@ source gets equipment bonuses without any change of its own.
 
 ## Known limitations
 
-- **PostgreSQL has not been executed against a real instance.** The migrations
-  ran through Flyway against H2 in PostgreSQL mode and use portable constructs,
-  but a local PostgreSQL 18 server is listening on 5432 while requiring password
-  authentication for which no credentials were available, and the Docker daemon
-  had no `postgres` container. H2-in-PostgreSQL-mode is **not** PostgreSQL
-  runtime verification. Before deploying, run `mvn test` and the full HTTP flow
-  against a real instance.
-- `MISSION_SPEED` and `PUZZLE_BONUS` are defined, capped and surfaced but do not
-  yet change anything. Mission duration is advisory and puzzles are generated
-  from a seed, so there is no mechanic for them to influence. They appear in the
-  UI as bonuses that are counted but not spent.
+- **PostgreSQL has been verified, but only against disposable local
+  databases.** The migrations and the full suite ran through Flyway against a
+  real PostgreSQL 17 server (the then-current 509-test suite passed, twice in a
+  row on one reused `heist_test` database) and the browser journey runs against
+  `heist_e2e`. A rehearsal on a copy of real production data is still worth
+  doing before deploying.
+- `MISSION_SPEED` and `PUZZLE_BONUS` are now applied, but neither 30% cap is
+  reachable with the shipped catalogue (mission speed peaks at 25%, puzzle bonus
+  at 20%), so anything balanced explicitly for the ceilings is untested ground.
+  The constants are clamped and unit-tested regardless. Mission speed is also a
+  trade-off rather than a buff — it shortens the player's own puzzle window —
+  and no loadout balance has been playtested.
 - The skill tree is linear per branch — three skills in a chain. There are no
   alternative paths, no respec, and no way to refund a point. A player who
   invests early in the wrong branch is committed.
@@ -2057,13 +2339,16 @@ source gets equipment bonuses without any change of its own.
   means a migration or a direct database edit; `items.active` exists and is
   honoured everywhere, but nothing writes it at runtime.
 - **The encounter lifecycle is not covered by the live HTTP script.** It plays
-  missions for real and reaches level 5, but level 6 — the lowest boss gate — needs
-  about 1,319 XP while the whole solvable mission catalogue yields about 1,170, and
-  the remainder sits behind `CIPHER` missions whose plaintexts are random letters
-  rather than words and so cannot be solved from the prompt. The energy charge, a
-  real defeat, the defeat cooldown, the history row and the victory award path are
-  covered by the integration suites against the real service instead. Nothing was
-  written directly to the database to get past the gate.
+  solvable missions through the real reward path, then asserts the level gate
+  against whichever boss is next above the level reached — with Phase 7 milestone
+  payouts adding XP along the way that can be above level 6, which is why the
+  script no longer assumes it stops at level 5. CIPHER missions are excluded
+  because their plaintexts are random letters rather than words and cannot be
+  solved from the prompt, so the script does not attempt to cross every gate. The
+  energy charge, a real defeat, the defeat cooldown, the history row and the
+  victory award path are covered by the integration suites against the real
+  service instead. Nothing was written directly to the database to get past the
+  gate.
 - Boss fights are all-or-nothing and every boss has three phases, so the first
   encounter a player reaches is three puzzles from cold. There is no way to abandon
   and restart, and a defeat costs 30–50 energy plus a cooldown, which is a
