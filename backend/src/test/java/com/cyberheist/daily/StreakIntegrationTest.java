@@ -3,7 +3,6 @@ package com.cyberheist.daily;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.cyberheist.IntegrationTestSupport;
-import com.cyberheist.game.MilestoneRewardService;
 import com.cyberheist.reward.Reward;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
@@ -34,12 +33,6 @@ class StreakIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private PlayerStreakRepository streaks;
-
-    @Autowired
-    private StreakMilestoneAwardRepository streakMilestoneAwardRepository;
-
-    @Autowired
-    private MilestoneRewardService milestoneRewardService;
 
     @Test
     @DisplayName("the first activity starts the streak at one and the same day is a no-op")

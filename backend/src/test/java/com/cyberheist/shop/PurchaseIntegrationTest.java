@@ -39,7 +39,10 @@ class PurchaseIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
 
         JsonNode data = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
-        assertThat(data.path("coins").asLong()).isEqualTo(1000 - price);
+        // The purchase charged the catalogue price; the balance also carries any
+        // Phase 7 collection milestones this first purchase unlocked.
+        assertThat(data.path("coins").asLong())
+                .isEqualTo(coinsAfterMilestones("buy_ok@example.com", 1000 - price, 0));
         assertThat(ownedItem("buy_ok@example.com", "BASIC_PROCESSOR")).isPresent();
     }
 
@@ -54,7 +57,8 @@ class PurchaseIntegrationTest extends IntegrationTestSupport {
 
         purchase(token, itemId("NEURAL_PROCESSOR"));
 
-        assertThat(profileOf("buy_price@example.com").getCoins()).isEqualTo(before - price);
+        assertThat(profileOf("buy_price@example.com").getCoins())
+                .isEqualTo(coinsAfterMilestones("buy_price@example.com", before - price, 0));
     }
 
     @Test
@@ -141,7 +145,8 @@ class PurchaseIntegrationTest extends IntegrationTestSupport {
 
         JsonNode data = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
         assertThat(data.path("pricePaid").asLong()).isEqualTo(price);
-        assertThat(profileOf("buy_tamper@example.com").getCoins()).isEqualTo(1000 - price);
+        assertThat(profileOf("buy_tamper@example.com").getCoins())
+                .isEqualTo(coinsAfterMilestones("buy_tamper@example.com", 1000 - price, 0));
     }
 
     @Test
@@ -162,7 +167,8 @@ class PurchaseIntegrationTest extends IntegrationTestSupport {
         // its own terms. What matters is that the body changed nothing - not the
         // price charged, and not the quantity granted.
         assertThat(result.getResponse().getStatus()).isEqualTo(201);
-        assertThat(profileOf("buy_strict@example.com").getCoins()).isEqualTo(1000 - price);
+        assertThat(profileOf("buy_strict@example.com").getCoins())
+                .isEqualTo(coinsAfterMilestones("buy_strict@example.com", 1000 - price, 0));
         assertThat(ownedItem("buy_strict@example.com", "BASIC_PROCESSOR").orElseThrow().getQuantity())
                 .isEqualTo(1);
     }

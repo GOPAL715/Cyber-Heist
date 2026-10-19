@@ -217,9 +217,11 @@ class MissionOwnershipIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk());
         completeMissionThroughPuzzle(victimToken, missionId, "rewardvictim@example.com");
 
-        // The victim gained the reward; the attacker gained nothing.
+        // The victim gained the reward (and any milestones it unlocked); the
+        // attacker gained nothing.
         assertThat(profileOf("rewardvictim@example.com").getCoins())
-                .isEqualTo(100 + mission.getCoinReward());
+                .isEqualTo(coinsAfterMilestones(
+                        "rewardvictim@example.com", 100 + mission.getCoinReward(), 0));
         assertThat(profileOf("rewardattacker@example.com").getCoins()).isEqualTo(100);
         assertThat(profileOf("rewardattacker@example.com").getExperience()).isZero();
     }

@@ -111,14 +111,18 @@ class SkillTreeIntegrationTest extends IntegrationTestSupport {
         String email = "tree_level@example.com";
         String token = signInNewPlayer("tree_level", email);
         setSkillPoints(email, 1);
+        var before = profileOf(email);
 
         JsonNode result = unlockSkill(token, skillId("RAPID_EXECUTION"));
 
         assertThat(result.path("currentLevel").asInt()).isEqualTo(1);
         assertThat(result.path("maxLevel").asInt()).isEqualTo(5);
-        // Cost and remaining balance both come from the server.
+        // Cost and remaining balance both come from the server. The balance is not
+        // necessarily 0: the milestone this unlock earned may have granted XP that
+        // crossed a level boundary, which hands back a skill point.
         assertThat(result.path("cost").asInt()).isEqualTo(1);
-        assertThat(result.path("balance").asInt()).isZero();
+        assertThat(result.path("balance").asInt()).isEqualTo(profileOf(email).getSkillPoints());
+        assertSkillChargedExactly(before, profileOf(email), result.path("cost").asInt());
     }
 
     @Test

@@ -36,10 +36,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -54,6 +59,84 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public abstract class IntegrationTestSupport {
 
     protected static final String VALID_PASSWORD = "Str0ng!Passw0rd";
+
+    static {
+        resetDisposablePostgresIfRequested();
+    }
+
+    /**
+     * Makes the suite rerunnable against a PostgreSQL test database.
+     *
+     * <p>On H2 the database is fresh for every JVM, so the fixed usernames the
+     * tests use are harmless. A PostgreSQL database outlives the JVM, and a
+     * second run against the same one trips over the first run's accounts.
+     * When the operator asks for it, this drops and recreates the {@code public}
+     * schema before Spring starts, so Flyway migrates a clean slate.
+     *
+     * <p>The reset is strictly opt-in and double-guarded: it only runs when
+     * {@code HEIST_TEST_RESET_DB=true} <em>and</em> the configured datasource is
+     * a PostgreSQL database whose name starts with {@code heist_test}. That name
+     * is the explicit statement that the database is disposable. Anything else -
+     * H2, an unset flag, a differently named database - is left untouched, and
+     * the flag against a non-disposable target fails loudly instead of guessing.
+     */
+    private static void resetDisposablePostgresIfRequested() {
+        if (!"true".equalsIgnoreCase(System.getenv("HEIST_TEST_RESET_DB"))) {
+            return;
+        }
+        String url = firstNonBlank(
+                System.getenv("SPRING_DATASOURCE_URL"),
+                System.getProperty("spring.datasource.url"));
+        String database = disposableDatabaseName(url);
+        if (database == null) {
+            throw new IllegalStateException(
+                    "HEIST_TEST_RESET_DB was set, but the datasource is not a disposable "
+                            + "heist_test* PostgreSQL database (url: " + url + "). Refusing to reset.");
+        }
+        String username = firstNonBlank(
+                System.getenv("SPRING_DATASOURCE_USERNAME"),
+                System.getProperty("spring.datasource.username"),
+                "cyberheist");
+        String password = firstNonBlank(
+                System.getenv("SPRING_DATASOURCE_PASSWORD"),
+                System.getProperty("spring.datasource.password"),
+                "");
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             Statement statement = connection.createStatement()) {
+            statement.execute("DROP SCHEMA IF EXISTS public CASCADE");
+            statement.execute("CREATE SCHEMA public");
+            System.out.println("[IntegrationTestSupport] Reset the disposable PostgreSQL schema of '"
+                    + database + "' for a repeatable test run.");
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to reset disposable test database " + database, ex);
+        }
+    }
+
+    private static String disposableDatabaseName(String url) {
+        if (url == null) {
+            return null;
+        }
+        java.net.URI uri;
+        try {
+            uri = java.net.URI.create(url.replace("jdbc:", ""));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+        if (!"postgresql".equals(uri.getScheme()) || uri.getPath() == null) {
+            return null;
+        }
+        String database = uri.getPath().replaceFirst("^/", "");
+        return database.toLowerCase(java.util.Locale.ROOT).startsWith("heist_test") ? database : null;
+    }
+
+    private static String firstNonBlank(String... candidates) {
+        for (String candidate : candidates) {
+            if (candidate != null && !candidate.isBlank()) {
+                return candidate;
+            }
+        }
+        return null;
+    }
 
     @Autowired
     protected MockMvc mockMvc;
@@ -96,6 +179,36 @@ public abstract class IntegrationTestSupport {
 
     @Autowired
     protected PuzzleAttemptRepository puzzleRepository;
+
+    // ---------------------------------------------------------------------
+    // Phase 7 plumbing.
+    //
+    // Phase 7 pays milestone rewards (achievements, daily objectives, streak
+    // milestones) out of the same reward pipeline as a mission, so an ordinary
+    // gameplay action can move XP and coins by more than the action's own
+    // catalogue reward. Tests written before Phase 7 assert exact balances and
+    // therefore have to account for that contribution. Reconstructing it from
+    // the authoritative rows - rather than hard-coding an offset - keeps those
+    // assertions tied to the real catalogue.
+    // ---------------------------------------------------------------------
+
+    @Autowired
+    protected com.cyberheist.achievement.PlayerAchievementRepository playerAchievementRepository;
+
+    @Autowired
+    protected com.cyberheist.achievement.AchievementRepository achievementRepository;
+
+    @Autowired
+    protected com.cyberheist.daily.DailyChallengeProgressRepository dailyChallengeProgressRepository;
+
+    @Autowired
+    protected com.cyberheist.daily.DailyChallengeRepository dailyChallengeRepository;
+
+    @Autowired
+    protected com.cyberheist.daily.StreakMilestoneAwardRepository streakMilestoneAwardRepository;
+
+    @Autowired
+    protected com.cyberheist.game.MilestoneRewardService milestoneRewardService;
 
     /**
      * The puzzle engine itself.
@@ -193,6 +306,106 @@ public abstract class IntegrationTestSupport {
                 .orElseThrow()
                 .getId();
         return profileRepository.findByUserId(userId).orElseThrow();
+    }
+
+    /**
+     * The XP and coins Phase 7 has paid this account so far, in total.
+     *
+     * <p>Reconstructed from the authoritative rows, not from a stored running
+     * total. An unlocked milestone's base reward comes from the catalogue; a
+     * streak milestone keeps the exact amounts it recorded (they are already
+     * post-bonus); and a completed daily objective is priced from the frozen row
+     * for its date. Each base reward is passed through the same
+     * {@code MilestoneRewardService.preview} the payment path uses, so a player's
+     * bonuses are reflected here exactly as they were when the reward was paid.
+     */
+    protected MilestoneTotals milestonesFor(String email) {
+        UUID userId = userIdOf(email);
+        long experience = 0;
+        long coins = 0;
+
+        for (com.cyberheist.achievement.PlayerAchievement row
+                : playerAchievementRepository.findByUserId(userId)) {
+            if (!row.isUnlocked()) {
+                continue;
+            }
+            com.cyberheist.achievement.Achievement achievement = achievementRepository
+                    .findById(row.getAchievementId()).orElseThrow();
+            com.cyberheist.reward.Reward reward =
+                    milestoneRewardService.preview(userId, achievement.reward());
+            experience += reward.experience();
+            coins += reward.coins();
+        }
+
+        for (com.cyberheist.daily.DailyChallengeProgress row
+                : dailyChallengeProgressRepository.findByUserId(userId)) {
+            if (!row.isCompleted()) {
+                continue;
+            }
+            com.cyberheist.daily.DailyChallenge challenge = dailyChallengeRepository
+                    .findById(row.getDailyChallengeId()).orElseThrow();
+            com.cyberheist.reward.Reward reward =
+                    milestoneRewardService.preview(userId, challenge.reward());
+            experience += reward.experience();
+            coins += reward.coins();
+        }
+
+        for (com.cyberheist.daily.StreakMilestoneAward award
+                : streakMilestoneAwardRepository.findByUserId(userId)) {
+            experience += award.getXpAwarded();
+            coins += award.getCoinAwarded();
+        }
+
+        return new MilestoneTotals(experience, coins);
+    }
+
+    /** Milestone XP paid to an account so far. */
+    protected long milestoneXpFor(String email) {
+        return milestonesFor(email).experience();
+    }
+
+    /** Milestone coins paid to an account so far. */
+    protected long milestoneCoinsFor(String email) {
+        return milestonesFor(email).coins();
+    }
+
+    /**
+     * The expected XP after an action, mission reward included.
+     *
+     * <p>Reads as {@code before + action + milestones}, which is the whole point:
+     * a caller states what the action itself paid and lets the milestone
+     * contribution be discovered rather than guessed.
+     */
+    protected long xpAfterMilestones(String email, long xpBefore, long actionDelta) {
+        return xpBefore + actionDelta + milestoneXpFor(email);
+    }
+
+    /** The coin equivalent of {@link #xpAfterMilestones}. */
+    protected long coinsAfterMilestones(String email, long coinsBefore, long actionDelta) {
+        return coinsBefore + actionDelta + milestoneCoinsFor(email);
+    }
+
+    /**
+     * Asserts that a skill unlock charged exactly its table cost and nothing else.
+     *
+     * <p>Phase 7 made the skill-point balance move for a second reason. Unlocking a
+     * skill earns a milestone, whose XP can cross a level boundary, and every level
+     * crossed grants a skill point through {@code ProgressionService} - exactly as
+     * it does for a mission reward. A raw {@code before - after == cost} assertion is
+     * no longer the right statement of "the unlock charged the catalogue price and
+     * nothing else"; this is.
+     */
+    protected void assertSkillChargedExactly(PlayerProfile before, PlayerProfile after, int cost) {
+        int levelsGained = levelCurve.levelFor(after.getExperience())
+                - levelCurve.levelFor(before.getExperience());
+        assertThat(before.getSkillPoints() - after.getSkillPoints())
+                .as("skill points spent should be the cost %d less %d point(s) handed back "
+                        + "by levelling up", cost, levelsGained)
+                .isEqualTo(cost - levelsGained);
+    }
+
+    /** What Phase 7 has paid an account, as a pair. */
+    protected record MilestoneTotals(long experience, long coins) {
     }
 
     /** Creates an account directly, bypassing the API. */
@@ -587,21 +800,35 @@ public abstract class IntegrationTestSupport {
      * <p>Both timestamps are rewound together: the table requires
      * {@code expires_at > started_at}, which is a real invariant and a useful one.
      * Pushing only the expiry into the past would produce a window that never
-     * existed.
+     * existed. The window closed two hours ago, so any cooldown anchored at the
+     * close has already run out.
      */
     protected void expireEncounterWindow(String email) {
+        rewindowEncounter(email,
+                java.time.Instant.now().minus(java.time.Duration.ofHours(2)), 60);
+    }
+
+    /**
+     * Lapses an encounter moments ago, so a cooldown anchored at the moment the
+     * window closed is still running.
+     */
+    protected void expireEncounterWindowJustNow(String email) {
+        rewindowEncounter(email,
+                java.time.Instant.now().minus(java.time.Duration.ofSeconds(130)), 60);
+    }
+
+    private void rewindowEncounter(String email, java.time.Instant started, long lengthSeconds) {
         UUID userId = userIdOf(email);
         BossEncounter encounter = bossEncounterRepository
                 .findByUserIdAndStatus(userId, EncounterStatus.ACTIVE)
                 .orElseThrow(() -> new AssertionError("no active boss encounter"));
         try {
-            java.time.Instant started = java.time.Instant.now().minus(java.time.Duration.ofHours(2));
             java.lang.reflect.Field startedField = BossEncounter.class.getDeclaredField("startedAt");
             startedField.setAccessible(true);
             startedField.set(encounter, started);
             java.lang.reflect.Field expiresField = BossEncounter.class.getDeclaredField("expiresAt");
             expiresField.setAccessible(true);
-            expiresField.set(encounter, started.plusSeconds(60));
+            expiresField.set(encounter, started.plusSeconds(lengthSeconds));
             bossEncounterRepository.saveAndFlush(encounter);
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException("Unable to expire an encounter in a test", ex);
@@ -725,6 +952,13 @@ public abstract class IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+    }
+
+    /** Empties a slot through the real endpoint, for "no equipment" boundaries. */
+    protected void unequip(String token, EquipmentSlot slot) throws Exception {
+        mockMvc.perform(delete("/api/v1/player/equipment/" + slot)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
     }
 
     /** Parsed body of an authenticated GET. */

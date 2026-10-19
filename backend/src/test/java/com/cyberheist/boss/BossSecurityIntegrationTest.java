@@ -95,7 +95,8 @@ class BossSecurityIntegrationTest extends IntegrationTestSupport {
 
         // No live encounter remains, so the replay pays nothing a second time.
         assertThat(result.getResponse().getStatus()).isEqualTo(404);
-        assertThat(profileOf(email).getCoins()).isEqualTo(coinsBefore + boss.getCoinReward());
+        assertThat(profileOf(email).getCoins()).isEqualTo(coinsAfterMilestones(
+                email, coinsBefore + boss.getCoinReward(), 0));
     }
 
     @Test

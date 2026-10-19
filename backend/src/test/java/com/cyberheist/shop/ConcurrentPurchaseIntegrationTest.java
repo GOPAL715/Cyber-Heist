@@ -72,7 +72,9 @@ class ConcurrentPurchaseIntegrationTest extends IntegrationTestSupport {
         long expected = ownedItem(email, "NEURAL_PROCESSOR").isPresent()
                 ? COINS - item("NEURAL_PROCESSOR").getPrice()
                 : COINS - item("STEALTH_LAPTOP").getPrice();
-        assertThat(profileOf(email).getCoins()).isEqualTo(expected);
+        // One price, plus whatever the winning purchase's milestones credited.
+        assertThat(profileOf(email).getCoins())
+                .isEqualTo(coinsAfterMilestones(email, expected, 0));
         assertThat(profileOf(email).getCoins()).isGreaterThanOrEqualTo(0);
     }
 
@@ -94,8 +96,9 @@ class ConcurrentPurchaseIntegrationTest extends IntegrationTestSupport {
         assertThat(statuses.stream().filter(status -> status == 201).count()).isEqualTo(1);
         assertThat(statuses.stream().filter(status -> status == 409).count()).isEqualTo(1);
 
-        // Charged exactly once.
-        assertThat(profileOf(email).getCoins()).isEqualTo(COINS - item("NEURAL_PROCESSOR").getPrice());
+        // Charged exactly once, plus the milestones that one purchase unlocked.
+        assertThat(profileOf(email).getCoins()).isEqualTo(coinsAfterMilestones(
+                email, COINS - item("NEURAL_PROCESSOR").getPrice(), 0));
         assertThat(inventoryRepository.findByUserId(userIdOf(email)))
                 .filteredOn(row -> row.getItemId().equals(target))
                 .hasSize(1);

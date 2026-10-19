@@ -195,8 +195,10 @@ class PuzzleSecurityIntegrationTest extends IntegrationTestSupport {
         }
 
         PlayerProfile after = profileOf("dupsec@example.com");
-        assertThat(after.getCoins()).isEqualTo(before.getCoins() + mission.getCoinReward());
-        assertThat(after.getExperience()).isEqualTo(before.getExperience() + mission.getXpReward());
+        assertThat(after.getCoins()).isEqualTo(coinsAfterMilestones(
+                "dupsec@example.com", before.getCoins(), mission.getCoinReward()));
+        assertThat(after.getExperience()).isEqualTo(xpAfterMilestones(
+                "dupsec@example.com", before.getExperience(), mission.getXpReward()));
     }
 
     @Test

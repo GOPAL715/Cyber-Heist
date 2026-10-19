@@ -125,8 +125,12 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
 
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
         PlayerProfile after = profileOf(email);
-        assertThat(after.getCoins() - coinsBefore).isEqualTo(boss.getCoinReward());
-        assertThat(after.getExperience() - xpBefore).isEqualTo(boss.getXpReward());
+        // The response reports the boss's own reward; the balance also carries any
+        // Phase 7 milestone this first victory unlocked.
+        assertThat(after.getCoins() - coinsBefore)
+                .isEqualTo(boss.getCoinReward() + milestoneCoinsFor(email));
+        assertThat(after.getExperience() - xpBefore)
+                .isEqualTo(boss.getXpReward() + milestoneXpFor(email));
     }
 
     @Test
@@ -151,7 +155,12 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
 
         int gained = victory.path("progression").path("skillPointsGained").asInt();
         int levelsGained = victory.path("progression").path("levelsGained").asInt();
-        assertThat(levelsGained).as("the reward must cross a level boundary").isEqualTo(1);
+        // The boss reward crosses the boundary by itself; a milestone unlocked by
+        // the same victory can add XP and cross further, so the response may report
+        // more than one. What must hold is that at least one level was crossed and
+        // that the points earned equal the levels crossed.
+        assertThat(levelsGained).as("the reward must cross a level boundary")
+                .isGreaterThanOrEqualTo(1);
         assertThat(gained)
                 .as("one point per level crossed, granted by ProgressionService")
                 .isEqualTo(levelsGained);

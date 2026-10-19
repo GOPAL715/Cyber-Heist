@@ -105,8 +105,10 @@ class PuzzleLifecycleIntegrationTest extends IntegrationTestSupport {
                 .orElseThrow().getStatus()).isEqualTo(com.cyberheist.mission.MissionStatus.COMPLETED);
 
         PlayerProfile after = profileOf("happy@example.com");
-        assertThat(after.getExperience()).isEqualTo(before.getExperience() + mission.getXpReward());
-        assertThat(after.getCoins()).isEqualTo(before.getCoins() + mission.getCoinReward());
+        assertThat(after.getExperience()).isEqualTo(xpAfterMilestones(
+                "happy@example.com", before.getExperience(), mission.getXpReward()));
+        assertThat(after.getCoins()).isEqualTo(coinsAfterMilestones(
+                "happy@example.com", before.getCoins(), mission.getCoinReward()));
     }
 
     @Test
@@ -149,8 +151,8 @@ class PuzzleLifecycleIntegrationTest extends IntegrationTestSupport {
 
         submitPuzzle(token, missionId, latestPuzzle("nope@example.com", missionId).getPuzzleId(),
                 correctAnswerFor(latestPuzzle("nope@example.com", missionId)));
-        assertThat(profileOf("nope@example.com").getExperience())
-                .isEqualTo(before.getExperience() + mission.getXpReward());
+        assertThat(profileOf("nope@example.com").getExperience()).isEqualTo(xpAfterMilestones(
+                "nope@example.com", before.getExperience(), mission.getXpReward()));
     }
 
     @Test
