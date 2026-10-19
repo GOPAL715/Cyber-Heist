@@ -27,6 +27,13 @@ import org.springframework.stereotype.Service;
  * call, and no source can accidentally skip them. The bonuses must already be
  * capped; {@code PlayerBonusService} is what does that, by summing equipment and
  * skills together before applying the ceiling.
+ *
+ * <p>There is one variant of that rule: {@link #applyPuzzleSolveBonuses}, which
+ * mission completion uses because its XP is paid for correctly solving a puzzle.
+ * It adds the {@code PUZZLE_BONUS} percentage to the XP percentage before the
+ * single rounding step. Every other source - boss victories, milestone payouts,
+ * daily objectives - keeps calling {@link #applyBonuses}, so a puzzle bonus
+ * cannot leak into a reward that no puzzle was solved for.
  */
 @Service
 public class RewardService {
@@ -61,8 +68,37 @@ public class RewardService {
      * floating point is avoided.
      */
     public static Reward applyBonuses(Reward base, Map<ItemEffectType, Integer> bonuses) {
+        return applyBonuses(base, bonuses, 0);
+    }
+
+    /**
+     * Applies the bonuses for a reward paid for correctly solving a puzzle.
+     *
+     * <p>The same rule as {@link #applyBonuses}, with the player's
+     * {@code PUZZLE_BONUS} added to the XP percentage first. Summed before the
+     * single rounding step rather than applied as a second multiplication, so a
+     * player sees the percentages they were shown rather than a compounded
+     * figure nobody can reconstruct. Both types are already clamped by
+     * {@code PlayerBonusService} - XP at 50%, puzzle bonus at 30% - which is
+     * what bounds a solved mission's XP at {@code base + 80%}.
+     *
+     * <p>Coins are untouched: the confirmed mechanic is an XP bonus only.
+     *
+     * <p>Used exactly once, by {@code MissionService.submitPuzzle}. Boss
+     * victories, milestone payouts and daily objectives call
+     * {@link #applyBonuses} because no puzzle was solved for them - a boss's XP
+     * is paid for defeating the encounter, not for its last keystroke.
+     */
+    public static Reward applyPuzzleSolveBonuses(Reward base, Map<ItemEffectType, Integer> bonuses) {
+        return applyBonuses(base, bonuses,
+                bonuses.getOrDefault(ItemEffectType.PUZZLE_BONUS, 0));
+    }
+
+    private static Reward applyBonuses(Reward base, Map<ItemEffectType, Integer> bonuses,
+                                       int extraExperiencePercent) {
         long experience = EquipmentBonusService.applyPercentBonus(
-                base.experience(), bonuses.getOrDefault(ItemEffectType.EXPERIENCE_BONUS, 0));
+                base.experience(),
+                bonuses.getOrDefault(ItemEffectType.EXPERIENCE_BONUS, 0) + extraExperiencePercent);
         long coins = EquipmentBonusService.applyPercentBonus(
                 base.coins(), bonuses.getOrDefault(ItemEffectType.COIN_BONUS, 0));
         return new Reward(experience, coins);

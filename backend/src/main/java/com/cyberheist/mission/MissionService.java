@@ -39,6 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -208,13 +209,17 @@ public class MissionService {
             throw new MissionAlreadyCompletedException("This mission has already been completed");
         }
 
-        // Energy efficiency shortens the cost, deterministically and never below
-        // one energy. The mission row still reports its base cost; the discount
-        // is this player's, so it is applied here rather than being baked into
-        // the catalogue.
+        // One read of the player's effective bonuses for the whole start: the
+        // energy discount and the puzzle window are two views of the same
+        // loadout, and sampling twice could disagree if an unlock committed
+        // between the reads. Energy efficiency shortens the cost,
+        // deterministically and never below one energy. The mission row still
+        // reports its base cost; the discount is this player's, so it is applied
+        // here rather than being baked into the catalogue.
+        Map<ItemEffectType, Integer> bonuses = playerBonusService.bonusesFor(userId);
         int energyCost = EquipmentBonusService.applyEnergyDiscount(
                 mission.getEnergyCost(),
-                playerBonusService.bonusFor(userId, ItemEffectType.ENERGY_EFFICIENCY));
+                bonuses.getOrDefault(ItemEffectType.ENERGY_EFFICIENCY, 0));
 
         if (profile.getEnergy() < energyCost) {
             throw new InsufficientEnergyException(
@@ -227,7 +232,7 @@ public class MissionService {
 
         Instant now = clock.instant();
         progress.start(now);
-        PuzzleAttempt puzzle = issuePuzzle(userId, missionId, mission, now);
+        PuzzleAttempt puzzle = issuePuzzle(userId, missionId, mission, now, bonuses);
 
         profileRepository.save(profile);
         progressRepository.save(progress);
@@ -368,9 +373,17 @@ public class MissionService {
         }
 
         // Correct. Rewards still come from the mission row via RewardService,
-        // which applies the player's equipment bonuses on top of the base
-        // amounts. This service never computes the final figures itself.
-        Reward reward = RewardService.applyBonuses(
+        // which applies the player's equipment and skill bonuses on top of the
+        // base amounts - including the puzzle bonus, because this XP is paid for
+        // exactly one solved puzzle. This service never computes the final
+        // figures itself. The progression block reports this reward's own
+        // effect; a Phase 7 milestone unlocked by the solve pays additional XP,
+        // and the profile carries it, but it is not reported here as part of the
+        // mission's reward (the boss victory response makes the opposite choice
+        // and says so). The single grant below is also what keeps the puzzle
+        // bonus "awarded once": there is no second payout to double, and the
+        // milestone evaluation that follows still runs exactly once per solve.
+        Reward reward = RewardService.applyPuzzleSolveBonuses(
                 new Reward(mission.getXpReward(), mission.getCoinReward()),
                 playerBonusService.bonusesFor(userId));
         ProgressionResult progression = rewardService.grant(profile, reward);
@@ -473,8 +486,15 @@ public class MissionService {
      * <p>Called inside the start transaction with the progress row already
      * locked, so "supersede then create" cannot interleave with another start for
      * the same mission.
+     *
+     * <p>The deadline is the provider's base window shortened by the player's
+     * mission-speed bonus. It is written to the attempt row once, so the
+     * database, the API's {@code timeLimitSeconds} (derived from these instants)
+     * and the client's countdown (derived from {@code expiresAt}) all describe
+     * the same instant rather than three near-misses.
      */
-    private PuzzleAttempt issuePuzzle(UUID userId, UUID missionId, Mission mission, Instant now) {
+    private PuzzleAttempt issuePuzzle(UUID userId, UUID missionId, Mission mission, Instant now,
+                                      Map<ItemEffectType, Integer> bonuses) {
         List<PuzzleAttempt> history = puzzleRepository
                 .findByUserIdAndMissionIdOrderByAttemptNumberAsc(userId, missionId);
 
@@ -489,6 +509,10 @@ public class MissionService {
 
         GeneratedPuzzle generated = puzzleService.generate(mission.getPuzzleType(), mission.getDifficulty());
 
+        Duration window = EquipmentBonusService.applySpeedBonus(
+                generated.window(),
+                bonuses.getOrDefault(ItemEffectType.MISSION_SPEED, 0));
+
         PuzzleAttempt puzzle = new PuzzleAttempt(
                 UUID.randomUUID(),
                 userId,
@@ -498,7 +522,7 @@ public class MissionService {
                 mission.getDifficulty(),
                 generated.seed(),
                 now,
-                now.plus(generated.window()),
+                now.plus(window),
                 history.size() + 1);
 
         return puzzleRepository.save(puzzle);

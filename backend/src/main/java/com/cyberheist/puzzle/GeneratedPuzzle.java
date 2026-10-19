@@ -32,12 +32,20 @@ public record GeneratedPuzzle(long seed, PuzzleChallenge challenge, Duration win
         }
     }
 
-    /** Drops the answer and labels the challenge for the client. */
+    /**
+     * Drops the answer and labels the challenge for the client.
+     *
+     * <p>The reported length is measured from the attempt's own start and expiry
+     * rather than taken from {@link #window()}: those are the instants the server
+     * actually enforces against, so a client counting down from the reported
+     * number can never overshoot the deadline it is judged by.
+     */
     public PuzzleChallengeView viewOf(UUID puzzleId,
                                       MissionDifficulty difficulty,
                                       Instant startedAt,
                                       Instant expiresAt) {
         return PuzzleChallengeView.of(
-                puzzleId, challenge, difficulty, startedAt, expiresAt, (int) window.toSeconds());
+                puzzleId, challenge, difficulty, startedAt, expiresAt,
+                (int) Duration.between(startedAt, expiresAt).toSeconds());
     }
 }

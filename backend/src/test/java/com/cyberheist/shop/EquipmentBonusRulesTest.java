@@ -1,5 +1,6 @@
 package com.cyberheist.shop;
 
+import java.time.Duration;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -112,6 +113,62 @@ class EquipmentBonusRulesTest {
     }
 
     @Nested
+    @DisplayName("mission speed windows")
+    class MissionSpeedWindows {
+
+        @ParameterizedTest(name = "{0}s at +{1}% is {2}s")
+        @CsvSource({
+                "120, 0, 120",    // no bonus changes nothing
+                "120, 5, 114",    // the starter laptop
+                "120, 10, 108",   // RAPID_EXECUTION at max level
+                "120, 15, 102",   // skill plus the best non-legendary deck
+                "120, 25, 90",    // the strongest legal loadout in the shipped catalogue
+                "120, 30, 84",    // the ceiling itself
+                "120, 45, 84",    // above the ceiling is clamped, never exceeded
+                "150, 5, 143",    // 142.5 rounds half up
+                "60, 2, 59",      // 58.8 rounds to the nearest second
+                "60, 7, 56"       // 55.8 rounds up
+        })
+        void shortensByTheClampedPercent(int baseSeconds, int percent, int expectedSeconds) {
+            assertThat(EquipmentBonusService.applySpeedBonus(Duration.ofSeconds(baseSeconds), percent))
+                    .isEqualTo(Duration.ofSeconds(expectedSeconds));
+        }
+
+        @Test
+        @DisplayName("a zero or negative bonus leaves the window alone")
+        void zeroOrNegativeIsIdentity() {
+            assertThat(EquipmentBonusService.applySpeedBonus(Duration.ofSeconds(120), 0))
+                    .isEqualTo(Duration.ofSeconds(120));
+            assertThat(EquipmentBonusService.applySpeedBonus(Duration.ofSeconds(120), -25))
+                    .isEqualTo(Duration.ofSeconds(120));
+        }
+
+        @Test
+        @DisplayName("never produces a non-positive window")
+        void neverReachesZero() {
+            // 0.7s rounds up to 1s; GeneratedPuzzle requires a positive window.
+            assertThat(EquipmentBonusService.applySpeedBonus(Duration.ofSeconds(1),
+                    EquipmentBonusService.MAX_MISSION_SPEED)).isEqualTo(Duration.ofSeconds(1));
+        }
+
+        @Test
+        @DisplayName("is stable and never lengthens a window")
+        void isDeterministicAndNeverGrows() {
+            for (int base = 1; base <= 200; base++) {
+                for (int percent = -10; percent <= 60; percent++) {
+                    Duration result = EquipmentBonusService.applySpeedBonus(Duration.ofSeconds(base), percent);
+                    assertThat(result).as("base=%d percent=%d", base, percent)
+                            .isEqualTo(EquipmentBonusService.applySpeedBonus(Duration.ofSeconds(base), percent));
+                    assertThat(result).as("base=%d percent=%d must not grow", base, percent)
+                            .isLessThanOrEqualTo(Duration.ofSeconds(base));
+                    assertThat(result).as("base=%d percent=%d must be positive", base, percent)
+                            .isPositive();
+                }
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("caps")
     class Caps {
 
@@ -177,6 +234,68 @@ class EquipmentBonusRulesTest {
 
             assertThat(result.experience()).isEqualTo(150);
             assertThat(result.coins()).isEqualTo(250);
+        }
+
+        @Test
+        @DisplayName("ignores PUZZLE_BONUS: milestones and boss wins are not solved puzzles")
+        void plainApplyIgnoresPuzzleBonus() {
+            Reward base = new Reward(50, 25);
+            assertThat(RewardService.applyBonuses(base, Map.of(ItemEffectType.PUZZLE_BONUS, 10)))
+                    .isEqualTo(base);
+        }
+
+        @Test
+        @DisplayName("a puzzle bonus raises XP only, never coins")
+        void puzzleBonusTouchesExperienceOnly() {
+            Reward result = RewardService.applyPuzzleSolveBonuses(
+                    new Reward(50, 25), Map.of(ItemEffectType.PUZZLE_BONUS, 10));
+
+            assertThat(result.experience()).isEqualTo(55);
+            assertThat(result.coins()).isEqualTo(25);
+        }
+
+        @Test
+        @DisplayName("puzzle and experience bonuses sum before the single rounding step")
+        void puzzleBonusStacksAdditively() {
+            // 10% + 10% is 20%, giving 60. Compounding second would give 61
+            // (55 x 1.10 = 60.5, rounded up), which is not what a player was shown.
+            Reward result = RewardService.applyPuzzleSolveBonuses(
+                    new Reward(50, 25),
+                    Map.of(ItemEffectType.EXPERIENCE_BONUS, 10, ItemEffectType.PUZZLE_BONUS, 10));
+
+            assertThat(result.experience()).isEqualTo(60);
+            assertThat(result.coins()).isEqualTo(25);
+        }
+
+        @Test
+        @DisplayName("a solved mission's XP is bounded by the two separate ceilings")
+        void puzzleBonusStopsAtItsCap() {
+            // PlayerBonusService already clamps each type; this pins the combined
+            // maximum a mission solve can reach: base + 50% + 30% = base + 80%.
+            Reward result = RewardService.applyPuzzleSolveBonuses(
+                    new Reward(100, 200),
+                    Map.of(ItemEffectType.EXPERIENCE_BONUS, 50,
+                            ItemEffectType.PUZZLE_BONUS, 30,
+                            ItemEffectType.COIN_BONUS, 50));
+
+            assertThat(result.experience()).isEqualTo(180);
+            assertThat(result.coins()).isEqualTo(300);
+        }
+
+        @Test
+        @DisplayName("rounds the summed puzzle percentage half up")
+        void puzzleBonusRoundsHalfUp() {
+            Reward result = RewardService.applyPuzzleSolveBonuses(
+                    new Reward(25, 0), Map.of(ItemEffectType.PUZZLE_BONUS, 10));
+
+            assertThat(result.experience()).isEqualTo(28);
+        }
+
+        @Test
+        @DisplayName("a zero puzzle bonus is identity")
+        void zeroPuzzleBonusChangesNothing() {
+            Reward base = new Reward(50, 25);
+            assertThat(RewardService.applyPuzzleSolveBonuses(base, Map.of())).isEqualTo(base);
         }
     }
 }

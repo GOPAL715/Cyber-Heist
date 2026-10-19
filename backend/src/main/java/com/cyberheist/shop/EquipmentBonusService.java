@@ -1,5 +1,6 @@
 package com.cyberheist.shop;
 
+import java.time.Duration;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
@@ -14,11 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
  * The single place equipped-item bonuses are calculated.
  *
  * <h2>Why this class exists</h2>
- * Every gameplay number that equipment is allowed to influence - XP, coins,
- * energy cost, puzzle difficulty, mission speed - is derived here and read by
- * whichever service owns that mechanic. No other class may add a percentage to
- * a reward, so there is exactly one definition of "what is this player worth
- * right now" and it cannot drift between the dashboard and the mission flow.
+ * Every gameplay number that equipment is allowed to influence - XP and coins
+ * (including the solved-puzzle XP component), energy cost and a mission
+ * puzzle's window - is derived here and read by whichever service owns that
+ * mechanic. No other class may add a percentage to a reward, so there is exactly
+ * one definition of "what is this player worth right now" and it cannot drift
+ * between the dashboard and the mission flow.
  *
  * <h2>Authority</h2>
  * The percentages come from {@code item_effects}, which is seeded by migration
@@ -60,6 +62,15 @@ public class EquipmentBonusService {
 
     /** Energy never costs less than this, whatever the discount. */
     private static final int MINIMUM_ENERGY_COST = 1;
+
+    /**
+     * A puzzle window never becomes shorter than this, whatever the bonus.
+     *
+     * <p>Defensive only. The bonus is clamped to {@value #MAX_MISSION_SPEED}%,
+     * so a real window is always at least 70% of its base and this floor is
+     * unreachable through the shipped provider catalogue.
+     */
+    private static final int MINIMUM_PUZZLE_WINDOW_SECONDS = 1;
 
     private final PlayerEquipmentRepository equipmentRepository;
     private final PlayerInventoryRepository inventoryRepository;
@@ -183,5 +194,43 @@ public class EquipmentBonusService {
         int effective = Math.min(Math.max(percent, 0), MAX_ENERGY_EFFICIENCY);
         long discounted = ((long) baseCost * (100 - effective) + 50) / 100;
         return (int) Math.max(MINIMUM_ENERGY_COST, discounted);
+    }
+
+    /**
+     * Shortens a mission puzzle's window by a mission-speed bonus, rounding
+     * halves up to whole seconds.
+     *
+     * <pre>
+     * window = (baseSeconds * (100 - percent) + 50) / 100
+     * </pre>
+     *
+     * <p>A {@code 120}s window at {@code +5%} becomes {@code 114}s; at the
+     * {@value #MAX_MISSION_SPEED}% ceiling it becomes {@code 84}s. The bonus is
+     * clamped to {@code [0, MAX_MISSION_SPEED]}, so the result is always between
+     * 70% and 100% of the base and can never reach zero.
+     *
+     * <p>Whole seconds rather than milliseconds on purpose: a window is written
+     * to the database as one instant, reported as an integer
+     * {@code timeLimitSeconds}, and drawn by the client as a second countdown.
+     * Rounding once, in seconds, keeps those three representations of the same
+     * deadline exactly equal instead of leaving a sub-second remainder that the
+     * API would silently truncate.
+     *
+     * <p>Provider contracts produce whole-second windows, so the base conversion
+     * loses nothing in practice; the floor below is a guard for the positivity
+     * {@code GeneratedPuzzle} requires, not a rule a real puzzle can reach.
+     *
+     * <p>Advisory numbers are deliberately untouched: the mission catalogue's
+     * {@code estimated_duration_seconds} is presentation only and is not
+     * shortened here, because it enforces nothing.
+     */
+    public static Duration applySpeedBonus(Duration base, int percent) {
+        if (base == null || base.isNegative()) {
+            throw new IllegalArgumentException("A puzzle window must be a non-negative duration");
+        }
+        int effective = Math.min(Math.max(percent, 0), MAX_MISSION_SPEED);
+        long baseSeconds = base.toSeconds();
+        long shortened = (baseSeconds * (100 - effective) + 50) / 100;
+        return Duration.ofSeconds(Math.max(MINIMUM_PUZZLE_WINDOW_SECONDS, shortened));
     }
 }
