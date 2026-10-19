@@ -1,0 +1,144 @@
+package com.cyberheist.achievement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.cyberheist.IntegrationTestSupport;
+import com.cyberheist.player.PlayerProfile;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The achievement gallery and the milestones behind it.
+ *
+ * <p>The themes are the ones the design is built around: the catalogue is
+ * server-owned, progress is derived from real play rather than accumulated, an
+ * earned milestone is paid exactly once, and one player can never observe another's
+ * progress. Reading the gallery is also an evaluation, so a milestone reached
+ * offline is credited on the next read rather than being lost.
+ */
+class AchievementIntegrationTest extends IntegrationTestSupport {
+
+    private static final String CATALOGUE = "/api/v1/player/achievements";
+
+    @Test
+    @DisplayName("a fresh player sees the whole catalogue, locked and at zero")
+    void servesWholeCatalogue() throws Exception {
+        String token = signInNewPlayer("ach_first", "ach_first@example.com");
+
+        JsonNode catalogue = getData(token, CATALOGUE);
+
+        assertThat(catalogue).hasSize((int) achievementRepository.count());
+
+        JsonNode firstSteps = find(catalogue, "FIRST_STEPS");
+        assertThat(firstSteps.path("unlocked").asBoolean()).isFalse();
+        assertThat(firstSteps.path("progress").asLong()).isZero();
+        assertThat(firstSteps.path("requirement").asInt()).isEqualTo(1);
+        assertThat(firstSteps.path("percentComplete").asInt()).isZero();
+        assertThat(firstSteps.path("category").asText()).isEqualTo("MISSIONS");
+        assertThat(firstSteps.path("requirementType").asText()).isEqualTo("MISSIONS_COMPLETED");
+        // The reward shown is the catalogue's, applied to nothing yet.
+        assertThat(firstSteps.path("reward").path("experience").asLong()).isEqualTo(50);
+        assertThat(firstSteps.path("reward").path("coins").asLong()).isEqualTo(25);
+    }
+
+    @Test
+    @DisplayName("solving a mission unlocks the mission milestone and pays exactly once")
+    void unlocksAndPaysOnce() throws Exception {
+        String email = "ach_mission@example.com";
+        String token = signInNewPlayer("ach_mission", email);
+
+        completeMissionThroughPuzzle(token, "RECON_PERIMETER", email);
+
+        assertThat(find(getData(token, CATALOGUE), "FIRST_STEPS").path("unlocked").asBoolean())
+                .as("completing a mission should earn the first-mission milestone")
+                .isTrue();
+
+        PlayerProfile settled = profileOf(email);
+        long coins = settled.getCoins();
+        long xp = settled.getExperience();
+
+        // A second read re-measures the same facts, finds the milestone already
+        // earned, and pays nothing further.
+        JsonNode again = getData(token, CATALOGUE);
+        assertThat(find(again, "FIRST_STEPS").path("unlocked").asBoolean()).isTrue();
+        assertThat(profileOf(email).getCoins()).isEqualTo(coins);
+        assertThat(profileOf(email).getExperience()).isEqualTo(xp);
+
+        // Exactly one row carries the unlock, and it has a timestamp.
+        UUID userId = userIdOf(email);
+        UUID achievementId = achievementRepository.findByCodeAndActiveTrue("FIRST_STEPS")
+                .orElseThrow().getId();
+        PlayerAchievement row = playerAchievementRepository
+                .findByUserIdAndAchievementId(userId, achievementId)
+                .orElseThrow();
+        assertThat(row.isUnlocked()).isTrue();
+        assertThat(row.getUnlockedAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("a milestone already satisfied is credited on the next read, not missed")
+    void creditsRetroactively() throws Exception {
+        String email = "ach_retro@example.com";
+        String token = signInNewPlayer("ach_retro", email);
+
+        // Levelling through the real progression path changes the profile but does
+        // not, by itself, evaluate the catalogue.
+        applyExperience(email, levelCurve.xpRequiredFor(5));
+        assertThat(profileOf(email).getLevel()).isGreaterThanOrEqualTo(5);
+
+        // The read is what credits the level milestone; nothing had to replay the
+        // action that crossed the threshold.
+        assertThat(find(getData(token, CATALOGUE), "RISING_HACKER").path("unlocked").asBoolean())
+                .isTrue();
+    }
+
+    @Test
+    @DisplayName("detail and recent report earned milestones; an unknown code is a 404")
+    void detailRecentAndUnknown() throws Exception {
+        String email = "ach_detail@example.com";
+        String token = signInNewPlayer("ach_detail", email);
+        completeMissionThroughPuzzle(token, "RECON_PERIMETER", email);
+
+        JsonNode recent = getData(token, CATALOGUE + "/recent");
+        assertThat(recent).isNotEmpty();
+        assertThat(recent).anySatisfy(node ->
+                assertThat(node.path("code").asText()).isEqualTo("FIRST_STEPS"));
+
+        JsonNode detail = getData(token, CATALOGUE + "/FIRST_STEPS");
+        assertThat(detail.path("code").asText()).isEqualTo("FIRST_STEPS");
+        assertThat(detail.path("unlocked").asBoolean()).isTrue();
+
+        mockMvc.perform(authGet(CATALOGUE + "/NOT_A_CODE", token))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("the catalogue needs a token and never leaks another player's state")
+    void requiresTokenAndIsolatesPlayers() throws Exception {
+        mockMvc.perform(get(CATALOGUE)).andExpect(status().isUnauthorized());
+
+        String ownerEmail = "ach_owner_a@example.com";
+        String ownerToken = signInNewPlayer("ach_owner_a", ownerEmail);
+        completeMissionThroughPuzzle(ownerToken, "RECON_PERIMETER", ownerEmail);
+
+        // A second account has done nothing, and must see its own empty state rather
+        // than the first account's unlock.
+        String otherToken = signInNewPlayer("ach_owner_b", "ach_owner_b@example.com");
+
+        assertThat(find(getData(otherToken, CATALOGUE), "FIRST_STEPS").path("unlocked").asBoolean())
+                .isFalse();
+    }
+
+    private static JsonNode find(JsonNode catalogue, String code) {
+        for (JsonNode node : catalogue) {
+            if (code.equals(node.path("code").asText())) {
+                return node;
+            }
+        }
+        throw new AssertionError("Achievement " + code + " was not in the catalogue");
+    }
+}
