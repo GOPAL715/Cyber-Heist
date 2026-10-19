@@ -29,15 +29,35 @@ function signIn() {
   })
 }
 
+/**
+ * Installs the fetch spy for one test.
+ *
+ * <p>`vi.spyOn` falls through to the real `fetch` once the queued responses
+ * run out, and the app can legitimately issue more requests than a test
+ * scripts - a refused start reloads the board, for example. The fallback
+ * keeps every call inside its own test: an unplanned request gets a loud,
+ * deterministic failure instead of reaching the network and letting its late
+ * reply consume the next test's queue.
+ */
+function mockFetch(responses: Response[]) {
+  const spy = vi.spyOn(globalThis, 'fetch')
+  for (const response of responses) {
+    spy.mockResolvedValueOnce(response)
+  }
+  return spy.mockResolvedValue(
+    jsonResponse({ success: false, message: 'Unexpected request in test' }, 500),
+  )
+}
+
 function mockBoard(
   bosses: Boss[] = [boss(), lockedBoss(), coolingBoss()],
   history: BossEncounter[] = [],
 ) {
-  return vi
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-    .mockResolvedValueOnce(jsonResponse({ success: true, data: bosses }))
-    .mockResolvedValueOnce(jsonResponse({ success: true, data: history }))
+  return mockFetch([
+    jsonResponse({ success: true, data: tokens.user }),
+    jsonResponse({ success: true, data: bosses }),
+    jsonResponse({ success: true, data: history }),
+  ])
 }
 
 beforeEach(() => {
@@ -84,9 +104,8 @@ describe('BossBoardPage', () => {
   })
 
   it('shows a loading state before the board arrives', async () => {
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockReturnValueOnce(new Promise(() => {}))
+    mockFetch([jsonResponse({ success: true, data: tokens.user })])
+      .mockImplementation(() => new Promise<Response>(() => {}))
 
     renderWithProviders(<BossBoardPage />)
 
@@ -94,11 +113,10 @@ describe('BossBoardPage', () => {
   })
 
   it('surfaces a backend error when the board cannot be loaded', async () => {
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockResolvedValueOnce(
-        jsonResponse({ success: false, message: 'Boss network unavailable' }, 500),
-      )
+    mockFetch([
+      jsonResponse({ success: true, data: tokens.user }),
+      jsonResponse({ success: false, message: 'Boss network unavailable' }, 500),
+    ])
 
     renderWithProviders(<BossBoardPage />)
 
@@ -106,7 +124,13 @@ describe('BossBoardPage', () => {
   })
 
   it('renders recent history with its outcome', async () => {
-    mockBoard([boss()], [victoryEncounter(), defeatedEncounter({ bossName: 'Black Ice' })])
+    mockBoard([boss()], [
+      victoryEncounter(),
+      defeatedEncounter({
+        encounterId: 'cccccccc-3333-4333-8333-cccccccccccc',
+        bossName: 'Black Ice',
+      }),
+    ])
 
     renderWithProviders(<BossBoardPage />)
 
@@ -141,12 +165,12 @@ describe('BossBoardPage', () => {
 
   it('starts a boss with no request body', async () => {
     const user = userEvent.setup()
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [boss()] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: activeEncounter() }))
+    const fetchSpy = mockFetch([
+      jsonResponse({ success: true, data: tokens.user }),
+      jsonResponse({ success: true, data: [boss()] }),
+      jsonResponse({ success: true, data: [] }),
+      jsonResponse({ success: true, data: activeEncounter() }),
+    ])
 
     renderWithProviders(<BossBoardPage />)
 
@@ -169,13 +193,15 @@ describe('BossBoardPage', () => {
 
   it('shows the servers refusal when a boss cannot be entered', async () => {
     const user = userEvent.setup()
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [boss()] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(
-        jsonResponse({ success: false, message: 'Not enough energy: this boss costs 30' }, 400),
-      )
+    mockFetch([
+      jsonResponse({ success: true, data: tokens.user }),
+      jsonResponse({ success: true, data: [boss()] }),
+      jsonResponse({ success: true, data: [] }),
+      jsonResponse({ success: false, message: 'Not enough energy: this boss costs 30' }, 400),
+      // A refused start reloads the board before the reason is shown.
+      jsonResponse({ success: true, data: [boss()] }),
+      jsonResponse({ success: true, data: [] }),
+    ])
 
     renderWithProviders(<BossBoardPage />)
 
