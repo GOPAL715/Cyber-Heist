@@ -817,6 +817,17 @@ public abstract class IntegrationTestSupport {
                 java.time.Instant.now().minus(java.time.Duration.ofSeconds(130)), 60);
     }
 
+    /**
+     * Lapses an encounter so that its window closed at a given instant.
+     *
+     * <p>The cooldown a lapse earns is anchored at that close, so choosing the
+     * close chooses exactly where the cooldown sits relative to now. That is what
+     * puts an encounter either side of its own cooldown boundary.
+     */
+    protected void expireEncounterWindowClosedAt(String email, java.time.Instant closedAt) {
+        rewindowEncounter(email, closedAt.minusSeconds(60), 60);
+    }
+
     private void rewindowEncounter(String email, java.time.Instant started, long lengthSeconds) {
         UUID userId = userIdOf(email);
         BossEncounter encounter = bossEncounterRepository

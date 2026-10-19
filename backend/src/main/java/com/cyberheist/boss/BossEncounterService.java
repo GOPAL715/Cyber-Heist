@@ -438,8 +438,13 @@ public class BossEncounterService {
 
     private EncounterState lapse(BossEncounter encounter, Boss boss, Instant now) {
         puzzles.expireOpenBossPuzzles(encounter.getId(), now);
+        // The fight ended when the window closed, not when the player next
+        // looked at it. Anchoring the cooldown at the close means an abandoned
+        // encounter has been cooling down the whole time nobody was watching,
+        // instead of restarting the wait at lazy-resolution time.
+        Instant closedAt = encounter.getExpiresAt();
         encounter.expire(now);
-        applyCooldown(encounter, boss, EncounterStatus.EXPIRED, now);
+        applyCooldown(encounter, boss, EncounterStatus.EXPIRED, closedAt);
         encounters.save(encounter);
         log.info("Encounter {} for player {} lapsed after its window closed",
                 encounter.getId(), encounter.getUserId());
@@ -450,11 +455,12 @@ public class BossEncounterService {
     /**
      * Sets the cooldown from the boss's own configuration.
      *
-     * <p>Computed from the server clock at the moment the encounter ends, so a
+     * <p>Anchored to the server-clock instant the encounter actually ended - the
+     * submission for a defeat or victory, the window close for a lapse - so a
      * client cannot shorten it and no scheduled job is needed.
      */
-    private void applyCooldown(BossEncounter encounter, Boss boss, EncounterStatus outcome, Instant now) {
-        encounter.startCooldown(now.plus(Duration.ofMinutes(boss.cooldownMinutesFor(outcome))));
+    private void applyCooldown(BossEncounter encounter, Boss boss, EncounterStatus outcome, Instant endedAt) {
+        encounter.startCooldown(endedAt.plus(Duration.ofMinutes(boss.cooldownMinutesFor(outcome))));
     }
 
     private void requireLevel(PlayerProfile profile, Boss boss) {
