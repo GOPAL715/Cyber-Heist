@@ -83,6 +83,12 @@ app:
       enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
       max-attempts: ${AUTH_RATE_LIMIT_MAX_ATTEMPTS:20}
       window: ${AUTH_RATE_LIMIT_WINDOW:PT1M}
+      # Reverse proxies whose X-Forwarded-For header may be believed, as an
+      # address or a CIDR block. Empty on purpose: this deployment has no proxy,
+      # so the peer address is the client's address and a header from any peer
+      # is ignored. Name the proxy here if one is put in front - an unconfigured
+      # proxy puts every client behind it in one shared bucket.
+      trusted-proxies: ${AUTH_RATE_LIMIT_TRUSTED_PROXIES:}
   player:
     initial-level: 1
     initial-experience: 0

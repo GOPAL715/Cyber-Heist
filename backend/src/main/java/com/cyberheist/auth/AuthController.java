@@ -41,10 +41,25 @@ public class AuthController {
         this.rateLimitFilter = rateLimitFilter;
     }
 
-    /** Registers a new player and returns the created account. */
+    /**
+     * Registers a new player and returns the created account.
+     *
+     * <p>Failed registrations count towards the same per-client rate limit as
+     * failed logins: enumeration probes (duplicate username, duplicate email)
+     * would otherwise be free to run unbounded. A success deliberately does not
+     * clear the window, because a successful signup says nothing about the
+     * client's prior probing.
+     */
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        UserResponse created = registrationService.register(request);
+    public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request,
+                                                             HttpServletRequest httpRequest) {
+        UserResponse created;
+        try {
+            created = registrationService.register(request);
+        } catch (RuntimeException ex) {
+            rateLimitFilter.recordFailure(rateLimitFilter.clientKey(httpRequest));
+            throw ex;
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.of(created, "Account created successfully"));
     }
@@ -58,10 +73,10 @@ public class AuthController {
             response = authService.login(request);
         } catch (RuntimeException ex) {
             // Only failed attempts count towards the rate limit.
-            rateLimitFilter.recordFailure(clientKey(httpRequest));
+            rateLimitFilter.recordFailure(rateLimitFilter.clientKey(httpRequest));
             throw ex;
         }
-        rateLimitFilter.recordSuccess(clientKey(httpRequest));
+        rateLimitFilter.recordSuccess(rateLimitFilter.clientKey(httpRequest));
         return ResponseEntity.ok(ApiResponse.of(response, "Login successful"));
     }
 
@@ -83,14 +98,5 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Map<String, Boolean>>> logout(@Valid @RequestBody LogoutRequest request) {
         authService.logout(request.refreshToken());
         return ResponseEntity.ok(ApiResponse.of(Map.of("revoked", true), "Logged out successfully"));
-    }
-
-    private String clientKey(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        String remote = request.getRemoteAddr();
-        return remote == null ? "unknown" : remote;
     }
 }

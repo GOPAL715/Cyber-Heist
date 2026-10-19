@@ -1,17 +1,31 @@
 package com.cyberheist.security;
 
+import com.cyberheist.auth.AuthController;
+import com.cyberheist.auth.AuthService;
+import com.cyberheist.auth.RegistrationService;
+import com.cyberheist.auth.dto.RegisterRequest;
+import com.cyberheist.auth.dto.UserResponse;
 import com.cyberheist.config.RateLimitProperties;
+import com.cyberheist.exception.ConflictException;
+import com.cyberheist.user.Role;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Unit tests for the fixed-window authentication rate limiter. */
 class AuthRateLimitFilterTest {
@@ -24,7 +38,12 @@ class AuthRateLimitFilterTest {
     }
 
     private AuthRateLimitFilter filterWith(int maxAttempts, Duration window, Instant now) {
-        RateLimitProperties properties = new RateLimitProperties(true, maxAttempts, window);
+        return filterWith(maxAttempts, window, now, List.of());
+    }
+
+    private AuthRateLimitFilter filterWith(int maxAttempts, Duration window, Instant now,
+                                            List<String> trustedProxies) {
+        RateLimitProperties properties = new RateLimitProperties(true, maxAttempts, window, trustedProxies);
         return new AuthRateLimitFilter(properties, objectMapper(),
                 Clock.fixed(now, ZoneOffset.UTC));
     }
@@ -96,7 +115,7 @@ class AuthRateLimitFilterTest {
     @Test
     @DisplayName("does nothing when rate limiting is disabled")
     void disabledFilterIsInert() throws Exception {
-        RateLimitProperties disabled = new RateLimitProperties(false, 1, Duration.ofMinutes(1));
+        RateLimitProperties disabled = new RateLimitProperties(false, 1, Duration.ofMinutes(1), List.of());
         AuthRateLimitFilter filter = new AuthRateLimitFilter(disabled, objectMapper(),
                 Clock.fixed(START, ZoneOffset.UTC));
 
@@ -107,6 +126,242 @@ class AuthRateLimitFilterTest {
         assertThat(isAllowed(filter, "1.2.3.4")).isTrue();
     }
 
+    @Test
+    @DisplayName("a failed registration counts towards the same per-client limit as a failed login")
+    void failedRegistrationsCountTowardsTheLimit() throws Exception {
+        AuthRateLimitFilter filter = filterWith(2, Duration.ofMinutes(1), START);
+
+        RegistrationService registration = mock(RegistrationService.class);
+        when(registration.register(any(RegisterRequest.class)))
+                .thenThrow(new ConflictException("Email is already registered"));
+        AuthController controller = new AuthController(registration, mock(AuthService.class), filter);
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("9.9.9.9");
+        RegisterRequest payload = new RegisterRequest("probe", "probe@example.com", "S3cret!pass");
+
+        // Two enumeration probes fill the window, exactly as failed logins would.
+        for (int i = 0; i < 2; i++) {
+            assertThatThrownBy(() -> controller.register(payload, request))
+                    .isInstanceOf(ConflictException.class);
+        }
+
+        assertThat(isAllowed(filter, "9.9.9.9")).isFalse();
+    }
+
+    @Test
+    @DisplayName("a successful registration does not clear the client's failure history")
+    void successfulRegistrationDoesNotResetTheWindow() throws Exception {
+        AuthRateLimitFilter filter = filterWith(2, Duration.ofMinutes(1), START);
+
+        RegistrationService registration = mock(RegistrationService.class);
+        UserResponse created = new UserResponse(UUID.randomUUID(), "alice",
+                "alice@example.com", Role.PLAYER);
+        when(registration.register(any(RegisterRequest.class))).thenReturn(created);
+        AuthController controller = new AuthController(registration, mock(AuthService.class), filter);
+
+        filter.recordFailure("9.9.9.9");
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("9.9.9.9");
+        controller.register(new RegisterRequest("alice", "alice@example.com", "S3cret!pass"), request);
+
+        // The probe is still counted: the next failure reaches the limit, which
+        // it would not if creating an account had wiped the window.
+        assertThat(isAllowed(filter, "9.9.9.9")).isTrue();
+        filter.recordFailure("9.9.9.9");
+        assertThat(isAllowed(filter, "9.9.9.9")).isFalse();
+    }
+
+    @Test
+    @DisplayName("a forwarded client address is honoured when the request came from a configured proxy")
+    void forwardedAddressIsHonouredFromAConfiguredProxy() {
+        // Two hops: the peer and the proxy in front of it are both named, so the
+        // chain resolves to the client at its far end.
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("127.0.0.1", "10.0.0.4"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("127.0.0.1");
+        request.addHeader("X-Forwarded-For", "203.0.113.7, 10.0.0.4");
+
+        // The first entry is the original client; the proxy addresses after it
+        // are not the key.
+        assertThat(filter.clientKey(request)).isEqualTo("203.0.113.7");
+    }
+
+    @Test
+    @DisplayName("a public reverse proxy is honoured when it is configured")
+    void forwardedAddressIsHonouredFromAConfiguredPublicProxy() {
+        // The deployment has no proxy, but an operator who puts one in front
+        // names it. A public address is configured exactly like a local one.
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("198.51.100.7"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("198.51.100.7");
+        request.addHeader("X-Forwarded-For", "203.0.113.7");
+
+        assertThat(filter.clientKey(request)).isEqualTo("203.0.113.7");
+    }
+
+    @Test
+    @DisplayName("clients behind a configured proxy do not share one limit")
+    void clientsBehindAConfiguredProxyAreNotOneBucket() throws Exception {
+        AuthRateLimitFilter filter = filterWith(2, Duration.ofMinutes(1), START,
+                List.of("198.51.100.7"));
+
+        MockHttpServletRequest first = new MockHttpServletRequest();
+        first.setRemoteAddr("198.51.100.7");
+        first.addHeader("X-Forwarded-For", "203.0.113.7");
+        filter.recordFailure(filter.clientKey(first));
+        filter.recordFailure(filter.clientKey(first));
+
+        MockHttpServletRequest second = new MockHttpServletRequest();
+        second.setRemoteAddr("198.51.100.7");
+        second.addHeader("X-Forwarded-For", "203.0.113.8");
+
+        // The first client has filled its window; the second is a different
+        // client and is untouched. One shared bucket would block them both.
+        assertThat(isAllowed(filter, "198.51.100.7", "203.0.113.7")).isFalse();
+        assertThat(isAllowed(filter, "198.51.100.7", "203.0.113.8")).isTrue();
+    }
+
+    @Test
+    @DisplayName("a forwarded header from a direct client is ignored, so it cannot choose its key")
+    void forwardedAddressIsIgnoredFromDirectClients() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START);
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("203.0.113.9");
+        request.addHeader("X-Forwarded-For", "198.51.100.1");
+
+        // Rotating the header must not move the client between windows, and a
+        // spoofed value must not pin a limit onto another address.
+        assertThat(filter.clientKey(request)).isEqualTo("203.0.113.9");
+    }
+
+    @Test
+    @DisplayName("a private-network peer is not trusted unless it is configured")
+    void forwardedAddressIsIgnoredFromAnUnconfiguredPrivatePeer() {
+        // Being on a private network is not evidence of being a proxy: any host
+        // on the LAN can send a header, so trust has to be granted by name.
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START);
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("10.0.0.9");
+        request.addHeader("X-Forwarded-For", "198.51.100.1");
+
+        assertThat(filter.clientKey(request)).isEqualTo("10.0.0.9");
+    }
+
+    @Test
+    @DisplayName("a private-network proxy is honoured once it is configured")
+    void forwardedAddressIsHonouredFromAConfiguredPrivateProxy() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("10.0.0.9"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("10.0.0.9");
+        request.addHeader("X-Forwarded-For", "198.51.100.1");
+
+        assertThat(filter.clientKey(request)).isEqualTo("198.51.100.1");
+    }
+
+    @Test
+    @DisplayName("a trusted proxy may be configured as a CIDR block")
+    void aTrustedProxyMayBeConfiguredAsACidrBlock() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("10.0.0.0/24"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("10.0.0.9");
+        request.addHeader("X-Forwarded-For", "198.51.100.1");
+
+        assertThat(filter.clientKey(request)).isEqualTo("198.51.100.1");
+    }
+
+    @Test
+    @DisplayName("a client cannot choose its key through a spoofed entry in the chain")
+    void aSpoofedChainEntryCannotChooseTheKey() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("198.51.100.7"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("198.51.100.7");
+        // The client sent the first entry; the proxy appended the address it
+        // actually saw. The right-most entry is the one the proxy vouched for.
+        request.addHeader("X-Forwarded-For", "192.0.2.66, 203.0.113.7");
+
+        assertThat(filter.clientKey(request)).isEqualTo("203.0.113.7");
+    }
+
+    @Test
+    @DisplayName("a malformed forwarded entry is not used as the key")
+    void aMalformedForwardedEntryIsNotUsedAsTheKey() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("198.51.100.7"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("198.51.100.7");
+        request.addHeader("X-Forwarded-For", "not-an-address");
+
+        // It is not an address, so it cannot become a bucket of its own, and it
+        // is not a name either - a name would turn this into a DNS lookup.
+        assertThat(filter.clientKey(request)).isEqualTo("198.51.100.7");
+    }
+
+    @Test
+    @DisplayName("a configured proxy with no forwarded header falls back to the peer")
+    void aMissingForwardedHeaderFallsBackToThePeer() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("198.51.100.7"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("198.51.100.7");
+
+        assertThat(filter.clientKey(request)).isEqualTo("198.51.100.7");
+    }
+
+    @Test
+    @DisplayName("an IPv6 forwarded address is honoured")
+    void anIpv6ForwardedAddressIsHonoured() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("2001:db8::1"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("2001:db8::1");
+        request.addHeader("X-Forwarded-For", "2001:db8:0:0:0:0:0:2");
+
+        assertThat(filter.clientKey(request)).isEqualTo("2001:db8:0:0:0:0:0:2");
+    }
+
+    @Test
+    @DisplayName("the same address written differently is still one client")
+    void theSameAddressWrittenDifferentlyIsOneClient() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START,
+                List.of("198.51.100.7"));
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("198.51.100.7");
+        request.addHeader("X-Forwarded-For", "2001:0db8:0000:0000:0000:0000:0000:0002");
+
+        // A client that cannot keep one spelling of its address cannot spread
+        // itself over several buckets either.
+        assertThat(filter.clientKey(request)).isEqualTo("2001:db8:0:0:0:0:0:2");
+    }
+
+    @Test
+    @DisplayName("with no forwarded header the peer address is the key")
+    void peerAddressIsTheDefaultKey() {
+        AuthRateLimitFilter filter = filterWith(3, Duration.ofMinutes(1), START);
+
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("198.51.100.23");
+
+        assertThat(filter.clientKey(request)).isEqualTo("198.51.100.23");
+    }
+
     /**
      * Drives the filter through the real servlet filter contract.
      *
@@ -114,8 +369,20 @@ class AuthRateLimitFilterTest {
      * HTTP status it actually writes.
      */
     private boolean isAllowed(AuthRateLimitFilter filter, String clientKey) throws Exception {
+        return isAllowed(filter, clientKey, null);
+    }
+
+    /**
+     * The same, for a request that arrives from a peer and may carry a
+     * forwarded header.
+     */
+    private boolean isAllowed(AuthRateLimitFilter filter, String peerAddress,
+                              String forwardedFor) throws Exception {
         var request = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/v1/auth/login");
-        request.setRemoteAddr(clientKey);
+        request.setRemoteAddr(peerAddress);
+        if (forwardedFor != null) {
+            request.addHeader("X-Forwarded-For", forwardedFor);
+        }
         var response = new org.springframework.mock.web.MockHttpServletResponse();
         var chain = new org.springframework.mock.web.MockFilterChain();
 

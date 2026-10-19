@@ -868,6 +868,7 @@ cp .env.example .env
 | `AUTH_RATE_LIMIT_ENABLED` | no | `true` | Toggle auth rate limiting |
 | `AUTH_RATE_LIMIT_MAX_ATTEMPTS` | no | `20` | Attempts per window |
 | `AUTH_RATE_LIMIT_WINDOW` | no | `PT1M` | Window length |
+| `AUTH_RATE_LIMIT_TRUSTED_PROXIES` | no | - | Comma-separated reverse proxies whose `X-Forwarded-For` is trusted (address or CIDR) |
 | `ENERGY_REGEN_ENABLED` | no | `true` | Toggle energy regeneration |
 | `ENERGY_REGEN_AMOUNT` | no | `1` | Energy per interval |
 | `ENERGY_REGEN_INTERVAL_MINUTES` | no | `5` | Interval length |
@@ -1864,7 +1865,7 @@ unanswered puzzle, unknown puzzle) are errors.
 | Error leakage | Stack traces, SQL and JWT internals are logged server-side only. |
 | CORS | Explicit origin list. Never `*`. |
 | CSRF | Disabled by design: the API is stateless bearer-token only, with no ambient credential to ride on. |
-| Rate limiting | Fixed-window counter per client IP on `/auth/login` and `/auth/register`; only failures count, so a correct login never locks a user out. |
+| Rate limiting | Fixed-window counter per client IP on `/auth/login` and `/auth/register`; only failures count, so a correct login never locks a user out. Failed registrations count too (a duplicate username/email is the `409` case that matters), so username/email enumeration is throttled; a successful registration deliberately does not clear the window. The client key is the peer address, unless the peer is a proxy named in `AUTH_RATE_LIMIT_TRUSTED_PROXIES` — this deployment has no proxy, so a header from any peer is ignored. A configured proxy's `X-Forwarded-For` is read as a chain, and the client is the right-most entry that is not itself a configured proxy, so a client cannot choose its own key by sending the header. An unconfigured proxy puts every client behind it in one shared bucket, which the server logs so the misconfiguration is visible. |
 | SQL injection | Not possible — all access goes through parameterised JPA queries. |
 
 ---
