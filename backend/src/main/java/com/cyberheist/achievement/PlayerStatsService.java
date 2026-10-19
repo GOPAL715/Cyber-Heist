@@ -13,7 +13,6 @@ import com.cyberheist.puzzle.PuzzleType;
 import com.cyberheist.shop.PlayerEquipmentRepository;
 import com.cyberheist.shop.PlayerInventoryRepository;
 import com.cyberheist.skill.PlayerSkillRepository;
-import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
@@ -172,11 +171,5 @@ public class PlayerStatsService {
             return;
         }
         builder.measure(requirement, puzzles.countSolvedMissionPuzzlesOfType(userId, type));
-    }
-
-    /** Exposed for the daily system, which counts completions in a date window. */
-    @Transactional(readOnly = true)
-    public long dailyCompletionsSince(UUID userId, Instant since) {
-        return dailyProgress.findCompletedSince(userId, since).size();
     }
 }

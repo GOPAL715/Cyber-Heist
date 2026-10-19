@@ -100,11 +100,4 @@ public interface PuzzleAttemptRepository extends JpaRepository<PuzzleAttempt, UU
             + "and a.puzzleType = :puzzleType")
     long countSolvedMissionPuzzlesOfType(@Param("userId") UUID userId,
                                          @Param("puzzleType") PuzzleType puzzleType);
-
-    /** Puzzles solved since an instant, for a same-day daily objective. */
-    @Query("select count(a) from PuzzleAttempt a where a.userId = :userId "
-            + "and a.status = 'SUCCEEDED' and a.missionId is not null "
-            + "and a.submittedAt >= :since")
-    long countSolvedMissionPuzzlesSince(@Param("userId") UUID userId,
-                                        @Param("since") Instant since);
 }

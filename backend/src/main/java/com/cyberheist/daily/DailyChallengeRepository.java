@@ -2,7 +2,6 @@ package com.cyberheist.daily;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -16,8 +15,4 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface DailyChallengeRepository extends JpaRepository<DailyChallenge, UUID> {
 
     List<DailyChallenge> findByChallengeDateOrderByCodeAsc(LocalDate challengeDate);
-
-    Optional<DailyChallenge> findByChallengeDateAndCode(LocalDate challengeDate, String code);
-
-    long countByChallengeDate(LocalDate challengeDate);
 }

@@ -7,7 +7,6 @@ import com.cyberheist.game.MilestoneUnlock;
 import com.cyberheist.player.PlayerProfile;
 import com.cyberheist.player.PlayerProfileRepository;
 import com.cyberheist.reward.Reward;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -167,26 +166,4 @@ public class StreakService {
         };
     }
 
-    /**
-     * A player's current streak length, zero if they have never been active.
-     *
-     * <p>Read without recording anything, so merely opening a page does not count as
-     * activity. Only {@link #recordActivity} advances it, and that is called from real
-     * game actions.
-     */
-    @Transactional(readOnly = true)
-    public int currentLength(UUID userId) {
-        return streaks.findByUserId(userId).map(PlayerStreak::getCurrentStreak).orElse(0);
-    }
-
-    /** Whether a streak row already exists, used by the tests and the service itself. */
-    @Transactional(readOnly = true)
-    public boolean hasStreak(UUID userId) {
-        return streaks.findByUserId(userId).isPresent();
-    }
-
-    /** The instant used for milestone awards. */
-    Instant now() {
-        return calendar.now();
-    }
 }

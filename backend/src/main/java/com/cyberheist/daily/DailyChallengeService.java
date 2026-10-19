@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,19 +74,6 @@ public class DailyChallengeService {
         this.calendar = calendar;
         this.properties = properties;
         this.milestoneRewards = milestoneRewards;
-    }
-
-    /**
-     * Today's objectives, creating the day if this is the first request for it.
-     *
-     * <p>Concurrency: two players opening the page at the same moment on a fresh date
-     * both find the day missing and both try to create it. One wins; the other hits
-     * the unique constraint, discards its own rows and re-reads. The discarded rows
-     * are never visible because the losing transaction is the one that rolls back.
-     */
-    @Transactional
-    public List<DailyChallenge> today() {
-        return forDate(calendar.today());
     }
 
     /**
@@ -282,11 +268,5 @@ public class DailyChallengeService {
             existing.put(row.getDailyChallengeId(), row);
         }
         return existing;
-    }
-
-    /** A player's progress on one objective, if they have opened it. */
-    @Transactional(readOnly = true)
-    public Optional<DailyChallengeProgress> progressFor(UUID userId, UUID challengeId) {
-        return progress.findByUserIdAndDailyChallengeId(userId, challengeId);
     }
 }

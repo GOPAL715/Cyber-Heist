@@ -72,8 +72,4 @@ public class ProgressionService {
                 0
         );
     }
-
-    public LevelCurve levelCurve() {
-        return levelCurve;
-    }
 }

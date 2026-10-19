@@ -161,12 +161,6 @@ public class AchievementService {
         return unlocked;
     }
 
-    /** Evaluates using the caller's already-loaded profile. */
-    @Transactional
-    public List<MilestoneUnlock> evaluate(UUID userId) {
-        return evaluate(userId, null);
-    }
-
     /** The active catalogue with this player's state against each entry. */
     @Transactional(readOnly = true)
     public List<AchievementView> catalogueFor(UUID userId, PlayerProfile profile) {
