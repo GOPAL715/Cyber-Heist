@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -11,24 +9,8 @@ import {
 import { ApiError } from '@/services/apiClient'
 import { authService, userService } from '@/services'
 import { clearSession, loadSession, saveSession } from '@/services/sessionStorage'
-import type { AuthState, AuthTokens, AuthUser, LoginPayload, RegisterPayload } from '@/types'
-
-export interface AuthContextValue {
-  user: AuthUser | null
-  isAuthenticated: boolean
-  /** True while the stored session is being validated on first load. */
-  isInitialising: boolean
-  login: (payload: LoginPayload) => Promise<void>
-  register: (payload: RegisterPayload) => Promise<void>
-  logout: () => Promise<void>
-  /**
-   * Sends a request with a valid access token, transparently refreshing it
-   * once if it has expired.
-   */
-  authorizedRequest: <T>(operation: (token: string) => Promise<T>) => Promise<T>
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+import type { AuthState, AuthTokens, LoginPayload, RegisterPayload } from '@/types'
+import { AuthContext, type AuthContextValue } from './auth'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthState | null>(null)
@@ -177,11 +159,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-/** Access the auth state from any component below {@link AuthProvider}. */
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth must be used within an AuthProvider')
-  return context
 }

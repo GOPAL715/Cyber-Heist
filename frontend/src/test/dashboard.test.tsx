@@ -9,6 +9,7 @@ import type {
   Mission,
   PlayerProfile,
 } from '@/types'
+import type { DailyOverview } from '@/types/phase7'
 import { mission } from './missionFixtures'
 
 /**
@@ -108,15 +109,48 @@ const openBoss: {
 }
 
 /**
+ * Today's objectives as the server sends them.
+ *
+ * <p>The dashboard renders these verbatim - progress, requirement and streak all
+ * come from the backend, never the client's own count.
+ */
+const dailyOverview: DailyOverview = {
+  date: '2026-01-15',
+  challenges: [
+    {
+      code: 'DAILY_MISSIONS_2',
+      title: 'Complete 2 missions',
+      description: 'Run two operations today.',
+      requirementType: 'MISSIONS_COMPLETED',
+      progress: 1,
+      requirement: 2,
+      percentComplete: 50,
+      completed: false,
+      completedAt: null,
+      reward: { experience: 40, coins: 30 },
+    },
+  ],
+  streak: {
+    current: 2,
+    longest: 4,
+    milestones: [
+      { days: 3, reward: { experience: 0, coins: 25 }, claimed: false, reached: false },
+    ],
+    nextMilestoneDays: 3,
+  },
+}
+
+/**
  * Mocks the calls the dashboard makes in order: session restore, then the
- * profile, loadout, boss list and achievements fetched together, then the
- * mission board list.
+ * profile, loadout, boss list, achievements and daily overview fetched together,
+ * then the mission board list.
  */
 function mockDashboardRequests(overrides: {
   profile?: PlayerProfile
   loadout?: EquipmentLoadout
   bosses?: typeof openBoss[]
   missions?: Mission[]
+  daily?: DailyOverview
 } = {}) {
   return vi
     .spyOn(globalThis, 'fetch')
@@ -132,6 +166,9 @@ function mockDashboardRequests(overrides: {
     )
     .mockResolvedValueOnce(
       jsonResponse({ success: true, data: [] }),
+    )
+    .mockResolvedValueOnce(
+      jsonResponse({ success: true, data: overrides.daily ?? dailyOverview }),
     )
     .mockResolvedValueOnce(
       jsonResponse({
@@ -250,6 +287,8 @@ describe('DashboardPage', () => {
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [openBoss] }))
       // Achievements, for the dashboard's milestone summary.
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
+      // Daily overview, for the dashboard's challenge panel.
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: dailyOverview }))
       // Mission board list.
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [availableMission] }))
 
@@ -267,6 +306,7 @@ describe('DashboardPage', () => {
         expect.stringContaining('/api/v1/player/equipment'),
         expect.stringContaining('/api/v1/player/bosses'),
         expect.stringContaining('/api/v1/player/achievements'),
+        expect.stringContaining('/api/v1/player/daily'),
         expect.stringContaining('/api/v1/player/missions'),
       ]),
     )
@@ -342,5 +382,19 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(/next boss/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /view bosses/i })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /the firewall/i })).not.toBeInTheDocument()
+  })
+
+  it('shows the day\'s challenges and streak from the server', async () => {
+    signIn()
+    mockDashboardRequests()
+
+    renderWithProviders(<DashboardPage />)
+
+    const panel = await screen.findByLabelText('Daily challenges')
+    // Progress and requirement come from the server, not a client tally.
+    expect(within(panel).getByText('Complete 2 missions')).toBeInTheDocument()
+    expect(within(panel).getByText('1 / 2')).toBeInTheDocument()
+    expect(within(panel).getByText(/0 of 1 completed today/i)).toBeInTheDocument()
+    expect(within(panel).getByText(/2 day streaks/i)).toBeInTheDocument()
   })
 })

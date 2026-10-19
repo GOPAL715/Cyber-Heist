@@ -46,10 +46,23 @@ export interface DailyOverview {
   streak: StreakView;
 }
 
+/** One reward attached to a streak threshold. */
+export interface StreakMilestone {
+  days: number;
+  reward: Reward;
+  /** Whether this account has already been paid for that milestone. */
+  claimed: boolean;
+  /** Whether the current streak is at or past it. */
+  reached: boolean;
+}
+
 /** The streak the server reports: current and longest consecutive days. */
 export interface StreakView {
   current: number;
   longest: number;
+  milestones: StreakMilestone[];
+  /** The next threshold in sight, or null once every milestone is reached. */
+  nextMilestoneDays: number | null;
 }
 
 /** A payout decided entirely on the server. */

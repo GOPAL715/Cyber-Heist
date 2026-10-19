@@ -3,7 +3,7 @@ import { Alert, FullPageLoader } from '@/components/ui'
 import { MissionCard, MissionFilters } from '@/components/missions'
 import { PuzzlePanel, PuzzleResultOverlay } from '@/components/puzzle'
 import { OUTCOME_HEADLINES } from '@/components/puzzleConstants'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { missionService } from '@/services'
 import type {

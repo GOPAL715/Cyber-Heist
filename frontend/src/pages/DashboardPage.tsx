@@ -7,11 +7,11 @@ import { MissionBoard } from '@/components/MissionBoard'
 import { LoadoutPanel } from '@/components/equipment'
 import { DifficultyBadge } from '@/components/bosses'
 import { availabilityLabel } from '@/components/bossConstants'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
-import { bossService, equipmentService, playerService, achievementService } from '@/services'
+import { bossService, equipmentService, playerService, achievementService, dailyService } from '@/services'
 import type { Boss, EquipmentLoadout, PlayerProfile } from '@/types'
-import type { Achievement } from '@/types/phase7'
+import type { Achievement, DailyOverview } from '@/types/phase7'
 
 export function DashboardPage() {
   const { user, authorizedRequest, isInitialising } = useAuth()
@@ -20,21 +20,24 @@ export function DashboardPage() {
   const [loadout, setLoadout] = useState<EquipmentLoadout | null>(null)
   const [nextBoss, setNextBoss] = useState<Boss | null>(null)
   const [achievements, setAchievements] = useState<Achievement[]>([])
+  const [daily, setDaily] = useState<DailyOverview | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const loadPlayer = useCallback(async () => {
     try {
-      const [profileData, loadoutData, bossList, achievementsData] = await Promise.all([
+      const [profileData, loadoutData, bossList, achievementsData, dailyData] = await Promise.all([
         authorizedRequest((token) => playerService.profile(token)),
         authorizedRequest((token) => equipmentService.loadout(token)),
         authorizedRequest((token) => bossService.list(token)),
         authorizedRequest((token) => achievementService.list(token)),
+        authorizedRequest((token) => dailyService.today(token)),
       ])
       setProfile(profileData)
       setLoadout(loadoutData)
       setNextBoss(bossList.find((boss) => boss.canStart) ?? null)
       setAchievements(achievementsData)
+      setDaily(dailyData)
     } catch (loadError) {
       setError(loadError instanceof ApiError ? loadError.message : 'Unable to load your profile.')
     }
@@ -90,14 +93,14 @@ export function DashboardPage() {
             label='Coins'
             value={profile.coins}
             accent='neon'
-            icon='ðŸ’°'
+            icon='\uD83D\uDCB0'
           />
 
           <StatCard
             label='Skill Points'
             value={profile.skillPoints}
             accent='neon'
-            icon='âœ¨'
+            icon='\u2728'
           />
 
           <EnergyMeter
@@ -162,7 +165,7 @@ export function DashboardPage() {
               </span>
             </div>
             <p className='mt-1 text-xs text-slate-400'>
-              {nextBoss.stageCount} stages Â· entry {nextBoss.energyCost} energy Â· requires level{' '}
+              {nextBoss.stageCount} stages &middot; entry {nextBoss.energyCost} energy &middot; requires level{' '}
               {nextBoss.requiredLevel}
             </p>
           </Link>
@@ -185,14 +188,34 @@ export function DashboardPage() {
             View all
           </Link>
         </div>
-        <p className='text-sm text-slate-400'>
-          Complete your challenges to earn daily rewards.
-        </p>
-        <div className='mt-4'>
-          <p className='text-sm text-slate-500'>
-            Visit the daily page to see today's challenges and track your streak.
+        <div className='flex items-center justify-between mb-3'>
+          <p className='text-sm text-slate-400'>
+            {daily
+              ? `${daily.challenges.filter((c) => c.completed).length} of ${daily.challenges.length} completed today`
+              : 'Visit the daily page to see today\u2019s challenges.'}
           </p>
+          {daily && (
+            <p className='text-sm text-slate-400'>
+              <span aria-hidden='true'>&#128293;</span> {daily.streak.current} day
+              {daily.streak.current === 1 ? ' streak' : ' streaks'}
+            </p>
+          )}
         </div>
+        {daily && (
+          <div className='space-y-2'>
+            {daily.challenges.map((challenge) => (
+              <div key={challenge.code} className='flex items-center justify-between gap-3'>
+                <span className={'text-sm ' + (challenge.completed ? 'text-emerald-400' : 'text-slate-300')}>
+                  {challenge.completed ? '\u2713 ' : ''}
+                  {challenge.title}
+                </span>
+                <span className='text-xs text-slate-500'>
+                  {challenge.progress} / {challenge.requirement}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className='panel p-6' aria-label='Achievements'>
@@ -220,7 +243,7 @@ export function DashboardPage() {
                   {achievement.name}
                 </p>
                 <p className={'text-xs ' + (achievement.unlocked ? 'text-emerald-400' : 'text-slate-500')}>
-                  {achievement.unlocked ? 'âœ“ Unlocked' : 'ðŸ”’ Locked'}
+                  {achievement.unlocked ? '\u2713 Unlocked' : '\uD83D\uDD12 Locked'}
                 </p>
               </div>
             </div>
