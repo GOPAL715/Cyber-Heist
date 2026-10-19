@@ -1,6 +1,5 @@
 package com.cyberheist.daily;
 
-import com.cyberheist.game.BusinessCalendar;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -42,12 +41,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class DailyChallengeSelector {
 
-    private final BusinessCalendar calendar;
-
-    public DailyChallengeSelector(BusinessCalendar calendar) {
-        this.calendar = calendar;
-    }
-
     /**
      * The deterministic seed for a date.
      *
@@ -75,10 +68,5 @@ public class DailyChallengeSelector {
         Collections.shuffle(shuffled, new Random(seedFor(date, dailySeedKey)));
         int take = Math.min(perDay, shuffled.size());
         return List.copyOf(shuffled.subList(0, take));
-    }
-
-    /** Today's date, per the configured business timezone. */
-    public LocalDate today() {
-        return calendar.today();
     }
 }
