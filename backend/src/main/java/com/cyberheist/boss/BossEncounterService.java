@@ -265,6 +265,17 @@ public class BossEncounterService {
         puzzle.submit(PuzzleAttemptStatus.SUCCEEDED, now);
         puzzles.save(puzzle);
 
+        // Phase 7. This is the only line that turns a stage into a solved
+        // puzzle, so it is the only line that counts one.
+        //
+        // The count is written inside this transaction and under the locks taken
+        // above - the profile, then the encounter, then the puzzle - so it moves
+        // with the stage or not at all, and a request that did not win the
+        // transition to SUCCEEDED never reaches this line at all. A duplicate
+        // submission finds the puzzle already answered, or the encounter already
+        // past this stage, and returns without counting anything.
+        milestoneService.bossStageSolved(userId);
+
         // The damage is read from boss_stages. Nothing about it came from the
         // request: there is no damage field in the submission DTO.
         BossStage cleared = stages.findByBossIdAndStageNumber(boss.getId(), encounter.getCurrentStage())

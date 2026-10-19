@@ -87,16 +87,45 @@ public class PlayerMilestoneService {
     public List<MilestoneUnlock> missionSolved(UUID userId, PlayerProfile profile,
                                                long earnedXp, long earnedCoins) {
         dailyChallenges.recordEvent(userId, DailyMetric.MISSIONS_COMPLETED, 1);
-        dailyChallenges.recordEvent(userId, DailyMetric.PUZZLES_SOLVED, 1);
+        countPuzzleSolved(userId);
         dailyChallenges.recordEvent(userId, DailyMetric.XP_EARNED, earnedXp);
         dailyChallenges.recordEvent(userId, DailyMetric.COINS_EARNED, earnedCoins);
         return evaluateAll(userId, profile, "mission solved");
     }
 
-    /** A puzzle was solved inside a boss phase. */
-    public List<MilestoneUnlock> puzzleSolved(UUID userId, PlayerProfile profile) {
+    /**
+     * A puzzle was solved inside a boss stage.
+     *
+     * <p>Counts as one puzzle against today's total, and does nothing else.
+     *
+     * <p>The narrow contract is the point, not an accident. A boss stage is one
+     * step of a fight that is still running and may still be lost, so the
+     * milestone evaluation a mission completion performs - unlocking
+     * achievements, completing daily objectives, paying their rewards - would
+     * land in the middle of that fight if it ran here. The XP such a payout
+     * carries would cross a level boundary before the boss's own reward does,
+     * which would move the level-up out of the victory response that describes
+     * it and would change what a boss victory is worth. The approved change is
+     * the daily puzzle total, so that is all this records.
+     *
+     * <p>The objective still completes. A daily objective is measured against
+     * the counters, not against the moment they moved, so the evaluation a boss
+     * victory already performs reads these totals and pays whatever they have
+     * made due.
+     */
+    public void bossStageSolved(UUID userId) {
+        countPuzzleSolved(userId);
+    }
+
+    /**
+     * The one place a solved puzzle is counted.
+     *
+     * <p>Both paths - a mission's puzzle and a boss stage's puzzle - go through
+     * here, so "one solved puzzle is one puzzle today" has a single definition
+     * instead of two that have to be kept in step.
+     */
+    private void countPuzzleSolved(UUID userId) {
         dailyChallenges.recordEvent(userId, DailyMetric.PUZZLES_SOLVED, 1);
-        return evaluateAll(userId, profile, "puzzle solved");
     }
 
     /** A boss was defeated. */
