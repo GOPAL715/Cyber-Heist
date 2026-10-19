@@ -97,6 +97,7 @@ class PuzzleLifecycleIntegrationTest extends IntegrationTestSupport {
 
         assertThat(result.path("outcome").asText()).isEqualTo("SOLVED");
         assertThat(result.path("missionCompleted").asBoolean()).isTrue();
+        assertThat(result.path("canRetry").asBoolean()).isFalse();
         assertThat(result.path("rewards").path("experience").asLong()).isEqualTo(mission.getXpReward());
         assertThat(result.path("rewards").path("coins").asLong()).isEqualTo(mission.getCoinReward());
 
@@ -181,6 +182,9 @@ class PuzzleLifecycleIntegrationTest extends IntegrationTestSupport {
         assertThat(result.path("rewards").path("experience").asLong()).isZero();
         assertThat(result.path("rewards").path("coins").asLong()).isZero();
         assertThat(result.path("missionCompleted").asBoolean()).isFalse();
+        // A missed window leaves the mission open: starting it again is how the
+        // player gets a fresh challenge.
+        assertThat(result.path("canRetry").asBoolean()).isTrue();
 
         PlayerProfile after = profileOf("expiry@example.com");
         assertThat(after.getExperience()).isEqualTo(before.getExperience());
@@ -307,6 +311,37 @@ class PuzzleLifecycleIntegrationTest extends IntegrationTestSupport {
         assertThat(active.path("sequence")).isEqualTo(start.path("puzzle").path("sequence"));
         assertThat(active.path("question").asText())
                 .isEqualTo(start.path("puzzle").path("question").asText());
+    }
+
+    @Test
+    @DisplayName("the active-puzzle endpoint never serves a spent attempt")
+    void activePuzzleRefusesSpentAttempts() throws Exception {
+        String token = signInNewPlayer("spent", "spent@example.com");
+        UUID missionId = missionId("RECON_PERIMETER");
+
+        startMission(token, "RECON_PERIMETER");
+        var failed = latestPuzzle("spent@example.com", missionId);
+        submitPuzzle(token, missionId, failed.getPuzzleId(), "DEFINITELY-WRONG");
+
+        // The failed attempt is spent: reporting it would hand the client a
+        // challenge the server will refuse.
+        mockMvc.perform(authGet("/api/v1/player/missions/" + missionId + "/puzzle", token))
+                .andExpect(status().isNotFound());
+
+        // Restarting issues a live attempt, which is served again.
+        JsonNode restarted = startMission(token, "RECON_PERIMETER");
+        JsonNode active = objectMapper.readTree(mockMvc.perform(
+                        authGet("/api/v1/player/missions/" + missionId + "/puzzle", token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(active.path("puzzleId").asText())
+                .isEqualTo(restarted.path("puzzle").path("puzzleId").asText());
+
+        // Solving it closes the mission, so there is nothing left to recover.
+        var live = latestPuzzle("spent@example.com", missionId);
+        submitPuzzle(token, missionId, live.getPuzzleId(), correctAnswerFor(live));
+        mockMvc.perform(authGet("/api/v1/player/missions/" + missionId + "/puzzle", token))
+                .andExpect(status().isNotFound());
     }
 
     @Test
