@@ -18,7 +18,8 @@ A cyberpunk-themed browser game.
 - **Phase 14** — random-opponent matchmaking and presence.
 - **Phase 15** — generative puzzle families (Anagram, Arithmetic).
 - **Phase 16** — profile flair (titles and avatars).
-- **Phase 17 (current)** — The Oracle boss and elite generative missions.
+- **Phase 17** — The Oracle boss and elite generative missions.
+- **Phase 18 (current)** — weekly tournament seasons with settled prizes.
 
 Implemented gameplay loop:
 
@@ -1030,6 +1031,18 @@ browsers), with personalized state broadcasts to both seats on every
 transition. REST remains the source of truth and the fallback transport;
 no broker is involved, so the socket layer is single-instance today (see
 `DuelSocketRegistry`).
+
+**Weekly tournaments** (Phase 18) turn duel results into a season: each
+business week (Monday to Monday) is a circuit, scored from the duels table
+itself — win 3 points, draw 1 — so standings
+(`GET /player/tournaments/current`, or `/{seasonStart}` for any past Monday)
+always agree with the duels actually played. When a season ends, the first
+tournament read settles it lazily (no scheduler): the top three players with
+at least one win are paid 500/300/150 XP and 1,000/600/300 coins through the
+ordinary bonus-and-grant pipeline, exactly once — the settlement and award
+tables' unique constraints make a second payment impossible, and the settled
+view shows the snapshot amounts that were credited. A player who has not
+played this season has no standing rather than an invented rank.
 
 ---
 

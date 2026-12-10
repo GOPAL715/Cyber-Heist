@@ -395,6 +395,61 @@ export interface Leaderboard {
   totalPlayers: number
 }
 
+/** One ranked player in a tournament season. Points: 3 per win, 1 per draw. */
+export interface TournamentEntry {
+  rank: number
+  userId: string
+  username: string
+  level: number
+  points: number
+  wins: number
+  losses: number
+  draws: number
+  played: number
+  /** Prize tier in line for (1..3), or 0 when none. Server-assigned. */
+  prizeRank: number
+  /** Base prize for that tier, before the winner's bonuses. */
+  prizeExperience: number
+  prizeCoins: number
+  /** Equipped title display name (Phase 16), when worn. */
+  title?: string
+  avatarEmoji?: string
+}
+
+/** What a prize rank pays, before bonuses. */
+export interface TournamentPrizeInfo {
+  rank: number
+  experience: number
+  coins: number
+}
+
+/** A prize as settled: amounts actually credited under the final snapshot. */
+export interface TournamentAward {
+  prizeRank: number
+  userId: string
+  username: string
+  points: number
+  wins: number
+  experienceAwarded: number
+  coinsAwarded: number
+}
+
+/**
+ * One tournament season. `self` is absent (not a fabricated rank) when the
+ * caller has not played a decided duel this season; `awards` is empty
+ * until the season settles.
+ */
+export interface TournamentSeason {
+  seasonStart: string
+  seasonEnd: string
+  status: 'LIVE' | 'SETTLED' | 'PENDING_SETTLEMENT'
+  entries: TournamentEntry[]
+  self: TournamentEntry | null
+  totalPlayers: number
+  prizeCatalogue: TournamentPrizeInfo[]
+  awards: TournamentAward[]
+}
+
 /** One directed friend request, as either side sees it. */
 export interface FriendRequestView {
   id: string
