@@ -49,6 +49,10 @@ public class Item extends AuditableEntity {
     @Column(name = "stackable", nullable = false)
     private boolean stackable;
 
+    /** Set membership (Phase 9), or {@code null} when the item belongs to no set. */
+    @Column(name = "set_code", length = 32)
+    private String setCode;
+
     protected Item() {
     }
 
@@ -62,4 +66,5 @@ public class Item extends AuditableEntity {
     public long getPrice() { return price; }
     public boolean isActive() { return active; }
     public boolean isStackable() { return stackable; }
+    public String getSetCode() { return setCode; }
 }

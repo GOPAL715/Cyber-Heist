@@ -14,6 +14,7 @@ public record ShopItemResponse(
         ItemCategory category,
         ItemRarity rarity,
         EquipmentSlot slot,
+        String setCode,
         long price,
         boolean owned,
         List<EffectView> effects

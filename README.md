@@ -9,7 +9,8 @@ A cyberpunk-themed browser game.
 - **Phase 5** — the skill tree and player abilities.
 - **Phase 6** — the boss catalogue and multi-stage encounters.
 - **Phase 7** — achievements, daily challenges and login/activity streaks.
-- **Phase 8 (current)** — consumables and leaderboards.
+- **Phase 8** — consumables and leaderboards.
+- **Phase 9 (current)** — item sets.
 
 Implemented gameplay loop:
 
@@ -29,7 +30,7 @@ And, every action feeds the milestone system:
 > reward → continue progress
 
 Friends, social feeds, multiplayer, PvP, AI-generated content,
-item sets, payments and microtransactions are **out of scope**
+payments and microtransactions are **out of scope**
 and are not implemented. The schema and code are laid out so those systems can
 be added later without a redesign.
 
@@ -987,6 +988,13 @@ profiles, boss encounters, achievements — with one window-function query
 per board: `level`, `coins`, `bosses`, `achievements`. Each response holds
 the top 50 plus the caller's own row and exact rank, and the total player
 count. Boards are a closed set; an unknown name is a 400.
+
+**Item sets** (Phase 9) group gear by `items.set_code`. Equipping pieces of
+one set grants cumulative threshold bonuses from `set_effects` (3-piece and
+5-piece), summed raw with equipment and skill bonuses by
+`PlayerBonusService` and capped once like every other source. Three sets
+are seeded — Scavenger, Ghost, Singularity — and the loadout screen reports
+each set's progress and which thresholds are active.
 
 ---
 

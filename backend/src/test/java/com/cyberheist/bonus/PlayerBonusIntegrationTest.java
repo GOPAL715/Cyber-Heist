@@ -38,7 +38,7 @@ class PlayerBonusIntegrationTest extends IntegrationTestSupport {
     @DisplayName("combined capping")
     class CombinedCap {
 
-        private final PlayerBonusService service = new PlayerBonusService(null, null);
+        private final PlayerBonusService service = new PlayerBonusService(null, null, null);
 
         @Test
         @DisplayName("an empty player has no bonuses at all")

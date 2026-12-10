@@ -315,6 +315,8 @@ export interface ShopItem {
   slot?: EquipmentSlot
   /** Authoritative cost in coins. Never computed on the client. */
   price: number
+  /** Set code when the item belongs to a set (Phase 9); omitted otherwise. */
+  setCode?: string
   /** True when the caller already owns it. Gear cannot be bought again; consumables stack. */
   owned: boolean
   effects: ItemEffect[]
@@ -391,6 +393,8 @@ export interface InventoryItem {
   rarity: ItemRarity
   /** Slot for equipment; consumables have none (field omitted by the API). */
   slot?: EquipmentSlot
+  /** Set code when the item belongs to a set (Phase 9); omitted otherwise. */
+  setCode?: string
   quantity: number
   equipped: boolean
   /** The slot it occupies, or null when it is not equipped. */
@@ -415,10 +419,28 @@ export interface ActiveBonus {
   percent: number
 }
 
+/** One cumulative set threshold and the bonuses it grants when met. */
+export interface LoadoutSetThreshold {
+  piecesRequired: number
+  effects: ActiveBonus[]
+  active: boolean
+}
+
+/** One set's standing in the loadout: pieces equipped and thresholds met. */
+export interface LoadoutSetView {
+  code: string
+  name: string
+  description: string
+  equippedPieces: number
+  totalPieces: number
+  thresholds: LoadoutSetThreshold[]
+}
+
 /** The whole loadout, including empty slots and the active bonuses. */
 export interface EquipmentLoadout {
   equipment: EquipmentSlotView[]
   bonuses: ActiveBonus[]
+  sets: LoadoutSetView[]
 }
 
 // ---------------------------------------------------------------------------

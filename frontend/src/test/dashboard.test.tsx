@@ -71,6 +71,7 @@ const loadout: EquipmentLoadout = {
     { slot: 'NETWORK', item: null },
   ],
   bonuses: [{ type: 'MISSION_SPEED', percent: 5 }],
+  sets: [],
 }
 
 /**

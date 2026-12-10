@@ -135,6 +135,43 @@ describe('InventoryPage', () => {
     expect(bonuses).toHaveTextContent('+10% XP')
   })
 
+  it('shows set progress with active and locked thresholds from the loadout', async () => {
+    mockPage({
+      loadout: {
+        ...equipmentLoadout(),
+        sets: [
+          {
+            code: 'GHOST',
+            name: 'Ghost Protocol Gear',
+            description: 'Low signature, colder signals.',
+            equippedPieces: 3,
+            totalPieces: 5,
+            thresholds: [
+              {
+                piecesRequired: 3,
+                effects: [{ type: 'MISSION_SPEED', percent: 5 }],
+                active: true,
+              },
+              {
+                piecesRequired: 5,
+                effects: [{ type: 'PUZZLE_BONUS', percent: 10 }],
+                active: false,
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    renderWithProviders(<InventoryPage />)
+
+    const sets = await screen.findByLabelText('Set bonuses')
+    expect(sets).toHaveTextContent('Ghost Protocol Gear')
+    expect(sets).toHaveTextContent('3/5 equipped')
+    expect(sets).toHaveTextContent('3pc: +5% Mission Speed — active')
+    expect(sets).toHaveTextContent('5pc: +10% Puzzle — locked')
+  })
+
   it('equips an owned item and re-reads the server state', async () => {
     const user = userEvent.setup()
     const fetchSpy = vi
@@ -199,6 +236,7 @@ describe('InventoryPage', () => {
               view.slot === 'MAIN_DEVICE' ? { slot: view.slot, item: null } : view,
             ),
             bonuses: [],
+            sets: [],
           },
         }),
       )

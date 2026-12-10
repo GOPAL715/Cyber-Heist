@@ -108,6 +108,7 @@ export function equipmentLoadout(overrides: Partial<EquipmentLoadout> = {}): Equ
       { slot: 'NETWORK', item: null },
     ],
     bonuses: [{ type: 'MISSION_SPEED', percent: 5 }],
+    sets: [],
     ...overrides,
   }
 }
@@ -151,5 +152,6 @@ export function richLoadout(): EquipmentLoadout {
       { type: 'MISSION_SPEED', percent: 5 },
       { type: 'EXPERIENCE_BONUS', percent: 10 },
     ],
+    sets: [],
   }
 }

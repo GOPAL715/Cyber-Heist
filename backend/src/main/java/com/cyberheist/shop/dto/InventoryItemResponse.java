@@ -15,6 +15,7 @@ public record InventoryItemResponse(
         ItemCategory category,
         ItemRarity rarity,
         EquipmentSlot slot,
+        String setCode,
         int quantity,
         boolean equipped,
         EquipmentSlot equippedIn,

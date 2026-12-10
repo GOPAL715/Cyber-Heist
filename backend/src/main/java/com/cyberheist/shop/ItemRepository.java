@@ -11,4 +11,7 @@ public interface ItemRepository extends JpaRepository<Item, UUID> {
 
     /** Resolves the starter item and any other item addressed by its code. */
     Optional<Item> findByCode(String code);
+
+    /** How many catalogue items belong to a set (its denominator on the loadout screen). */
+    long countBySetCode(String setCode);
 }

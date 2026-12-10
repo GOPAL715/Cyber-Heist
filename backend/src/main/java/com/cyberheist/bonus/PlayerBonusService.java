@@ -2,6 +2,7 @@ package com.cyberheist.bonus;
 
 import com.cyberheist.shop.EquipmentBonusService;
 import com.cyberheist.shop.ItemEffectType;
+import com.cyberheist.shop.SetBonusService;
 import com.cyberheist.skill.SkillBonusService;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -17,13 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
  * <pre>
  *   Player
  *     ├── EquipmentBonusService  ─┐
- *     └── SkillBonusService      ─┴─▶ PlayerBonusService ─▶ Missions / Energy
+ *     ├── SkillBonusService       ├─▶ PlayerBonusService ─▶ Missions / Energy
+ *     └── SetBonusService        ─┘
  * </pre>
  *
- * <p>Phase 4 had a single source of bonuses. Phase 5 adds a second, and this
- * class is what stops that turning into two competing answers. Anything that
- * modifies a reward or a cost reads from here; nothing adds a percentage to a
- * number on its own.
+ * <p>Phase 4 had a single source of bonuses. Phase 5 adds a second and
+ * Phase 9 a third (set thresholds), and this class is what stops that
+ * turning into competing answers. Anything that modifies a reward or a
+ * cost reads from here; nothing adds a percentage to a number on its own.
  *
  * <h2>Why the cap is applied here</h2>
  * Each source is summed raw and the <em>combined</em> total is then clamped. The
@@ -44,11 +46,14 @@ public class PlayerBonusService {
 
     private final EquipmentBonusService equipmentBonusService;
     private final SkillBonusService skillBonusService;
+    private final SetBonusService setBonusService;
 
     public PlayerBonusService(EquipmentBonusService equipmentBonusService,
-                              SkillBonusService skillBonusService) {
+                              SkillBonusService skillBonusService,
+                              SetBonusService setBonusService) {
         this.equipmentBonusService = equipmentBonusService;
         this.skillBonusService = skillBonusService;
+        this.setBonusService = setBonusService;
     }
 
     /**
@@ -62,7 +67,9 @@ public class PlayerBonusService {
      */
     @Transactional(readOnly = true)
     public Map<ItemEffectType, Integer> bonusesFor(UUID userId) {
-        return cap(equipmentBonusService.bonusesFor(userId), skillBonusService.bonusesFor(userId));
+        return cap(equipmentBonusService.bonusesFor(userId),
+                skillBonusService.bonusesFor(userId),
+                setBonusService.bonusesFor(userId));
     }
 
     /** The effective bonus of one type, or zero when nothing contributes. */
@@ -80,18 +87,29 @@ public class PlayerBonusService {
      */
     @Transactional(readOnly = true)
     public Breakdown breakdownFor(UUID userId) {
-        return new Breakdown(equipmentBonusService.bonusesFor(userId), skillBonusService.bonusesFor(userId));
+        return new Breakdown(equipmentBonusService.bonusesFor(userId),
+                skillBonusService.bonusesFor(userId),
+                setBonusService.bonusesFor(userId));
     }
 
     /** Sums two raw totals and clamps the result. Package-private for testing. */
     Map<ItemEffectType, Integer> cap(Map<ItemEffectType, Integer> equipment,
                                      Map<ItemEffectType, Integer> skills) {
-        if (equipment.isEmpty() && skills.isEmpty()) {
+        return cap(equipment, skills, Map.of());
+    }
+
+    /** Sums all raw source totals and clamps the combined result once. */
+    Map<ItemEffectType, Integer> cap(Map<ItemEffectType, Integer> equipment,
+                                     Map<ItemEffectType, Integer> skills,
+                                     Map<ItemEffectType, Integer> sets) {
+        if (equipment.isEmpty() && skills.isEmpty() && sets.isEmpty()) {
             return Collections.emptyMap();
         }
         Map<ItemEffectType, Integer> combined = new EnumMap<>(ItemEffectType.class);
         for (ItemEffectType type : ItemEffectType.values()) {
-            int total = equipment.getOrDefault(type, 0) + skills.getOrDefault(type, 0);
+            int total = equipment.getOrDefault(type, 0)
+                    + skills.getOrDefault(type, 0)
+                    + sets.getOrDefault(type, 0);
             int capped = EquipmentBonusService.capBonus(type, total);
             if (capped > 0) {
                 combined.put(type, capped);
@@ -110,7 +128,10 @@ public class PlayerBonusService {
      *
      * @param equipment equipment totals
      * @param skills    skill totals
+     * @param sets      set-threshold totals (Phase 9)
      */
-    public record Breakdown(Map<ItemEffectType, Integer> equipment, Map<ItemEffectType, Integer> skills) {
+    public record Breakdown(Map<ItemEffectType, Integer> equipment,
+                            Map<ItemEffectType, Integer> skills,
+                            Map<ItemEffectType, Integer> sets) {
     }
 }
