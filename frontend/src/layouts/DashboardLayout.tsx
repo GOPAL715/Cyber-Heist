@@ -15,6 +15,7 @@ const NAV_LINKS = [
   { to: '/achievements', label: 'Achievements' },
   { to: '/daily', label: 'Daily' },
   { to: '/leaderboards', label: 'Leaderboards' },
+  { to: '/tournaments', label: 'Tournaments' },
   { to: '/friends', label: 'Friends' },
   { to: '/duels', label: 'Duels' },
   { to: '/inventory', label: 'Inventory' },

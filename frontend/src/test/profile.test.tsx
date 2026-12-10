@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { saveSession } from '@/services/sessionStorage'
@@ -56,6 +56,13 @@ function mockApi() {
         owned: false,
         equipped: false,
       },
+      {
+        code: 'CIRCUIT_CHAMPION',
+        name: 'Circuit Champion',
+        description: 'Win a weekly tournament season.',
+        owned: true,
+        equipped: state.titleCode === 'CIRCUIT_CHAMPION',
+      },
     ],
     avatarOptions: ['🥷', '🦊'],
     currentTitleCode: state.titleCode,
@@ -86,7 +93,12 @@ function mockApi() {
         data: {
           ...profileBase,
           titleCode: state.titleCode,
-          titleName: state.titleCode === 'FIRST_STEPS' ? 'Trailblazer' : undefined,
+          titleName:
+            state.titleCode === 'FIRST_STEPS'
+              ? 'Trailblazer'
+              : state.titleCode === 'CIRCUIT_CHAMPION'
+                ? 'Circuit Champion'
+                : undefined,
           avatarEmoji: state.avatar,
         },
       })
@@ -123,10 +135,18 @@ describe('ProfilePage flair', () => {
     expect(trailblazer).toHaveTextContent('Complete your first mission.')
     expect(screen.getByRole('article', { name: 'Legend' })).toHaveTextContent('Locked')
 
-    await user.click(await screen.findByRole('button', { name: 'Equip' }))
+    await user.click(within(trailblazer).getByRole('button', { name: 'Equip' }))
 
     expect(await screen.findByText(/now wearing: Trailblazer/i)).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Trailblazer' })).toHaveTextContent('Worn')
+
+    // Tournament titles (Phase 19) sit in the same picker, owned from
+    // settled seasons: equipping the champion title replaces the worn one.
+    const champion = screen.getByRole('article', { name: 'Circuit Champion' })
+    expect(champion).toHaveTextContent('Win a weekly tournament season.')
+    await user.click(within(champion).getByRole('button', { name: 'Equip' }))
+    expect(await screen.findByText(/now wearing: Circuit Champion/i)).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Circuit Champion' })).toHaveTextContent('Worn')
 
     await user.click(screen.getByRole('button', { name: 'Avatar 🦊' }))
 

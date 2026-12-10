@@ -82,4 +82,30 @@ public class BusinessCalendar {
     public java.time.Instant startOfTomorrow() {
         return today().plusDays(1).atStartOfDay(zone).toInstant();
     }
+
+    /**
+     * The Monday of the current business week (Phase 18).
+     *
+     * <p>Tournament seasons are business weeks, so the season boundary is
+     * decided here alongside every other business-date decision - never
+     * from a client-supplied date or a device clock.
+     */
+    public java.time.LocalDate currentSeasonStart() {
+        return today().with(java.time.DayOfWeek.MONDAY);
+    }
+
+    /** The Monday of the business week containing {@code date}. */
+    public java.time.LocalDate seasonStartOf(java.time.LocalDate date) {
+        return date.with(java.time.DayOfWeek.MONDAY);
+    }
+
+    /** The instant a season (identified by its Monday) begins. */
+    public java.time.Instant startOfSeason(java.time.LocalDate seasonStart) {
+        return seasonStart.atStartOfDay(zone).toInstant();
+    }
+
+    /** The instant a season ends - the next season's start, for half-open ranges. */
+    public java.time.Instant startOfNextSeason(java.time.LocalDate seasonStart) {
+        return seasonStart.plusWeeks(1).atStartOfDay(zone).toInstant();
+    }
 }

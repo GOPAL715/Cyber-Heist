@@ -3,13 +3,19 @@ package com.cyberheist.player;
 import java.util.Optional;
 
 /**
- * Display titles a player can wear (Phase 16).
+ * Display titles a player can wear (Phase 16, tournament titles Phase 19).
  *
- * <p>Each title is earned by unlocking the achievement of the same code —
- * the achievement is the grant, the title is only its public name. The
- * catalogue is deliberately small and code-defined: a title nobody can
- * earn yet would be dead UI, and achievements already carry the earning
- * rules in the database.
+ * <p>The Phase 16 titles are earned by unlocking the achievement of the
+ * same code — the achievement is the grant, the title is only its public
+ * name. The Phase 19 titles are earned from settled weekly tournament
+ * prizes instead ({@code tournament_prize_awards} is their grant), for
+ * players who finish in the top three or win a season outright.
+ *
+ * <p>The catalogue is deliberately small and code-defined: a title nobody
+ * can earn yet would be dead UI, and both sources already carry their
+ * earning rules in authoritative rows. Ownership is always derived from
+ * those rows at read time (see {@code ProfileFlairService}); nothing here
+ * is a second, storable grant.
  */
 public enum PlayerTitle {
 
@@ -20,7 +26,10 @@ public enum PlayerTitle {
     FIELD_PHARMACIST("Field Pharmacist", "Use 25 consumables."),
     FIRST_DUEL_WON("Duelist", "Win your first puzzle duel."),
     HOARDER("Hoarder", "Own every item in the catalogue."),
-    LEGEND("Legend", "Reach level 50.");
+    LEGEND("Legend", "Reach level 50."),
+    PODIUM_FINISH("Podium Finisher", "Finish in a weekly tournament's top three."),
+    CIRCUIT_CHAMPION("Circuit Champion", "Win a weekly tournament season."),
+    THREE_TIME_CHAMPION("Three-Time Champion", "Win three weekly tournament seasons.");
 
     private final String displayName;
     private final String description;
@@ -30,7 +39,11 @@ public enum PlayerTitle {
         this.description = description;
     }
 
-    /** The achievement code that grants this title (the enum constant name). */
+    /**
+     * The granting row's code family (the enum constant name): an
+     * achievement code for the Phase 16 titles, a tournament finish for
+     * the Phase 19 ones.
+     */
     public String code() {
         return name();
     }

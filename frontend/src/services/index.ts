@@ -37,6 +37,7 @@ import type {
   ShopItem,
   SkillTree,
   SkillUnlockResult,
+  TournamentSeason,
 } from '@/types'
 import type { Achievement, DailyOverview } from '@/types/phase7'
 
@@ -276,6 +277,22 @@ export const equipmentService = {
 export const leaderboardService = {
   board(token: string, board: LeaderboardBoardName): Promise<Leaderboard> {
     return request<Leaderboard>(`/api/v1/player/leaderboards/${board}`, { token })
+  },
+}
+
+/**
+ * Tournament reads (Phase 18).
+ *
+ * <p>The season is named by its Monday; the client never computes one. It
+ * asks for the current season, then walks backwards week by week from the
+ * server-given start date.
+ */
+export const tournamentService = {
+  current(token: string): Promise<TournamentSeason> {
+    return request<TournamentSeason>('/api/v1/player/tournaments/current', { token })
+  },
+  season(token: string, seasonStart: string): Promise<TournamentSeason> {
+    return request<TournamentSeason>(`/api/v1/player/tournaments/${seasonStart}`, { token })
   },
 }
 

@@ -5,5 +5,7 @@ public enum ActivityType {
     ACHIEVEMENT_UNLOCKED,
     BOSS_VICTORY,
     LEVEL_UP,
-    DUEL_WON
+    DUEL_WON,
+    /** A weekly tournament prize was paid (Phase 18). */
+    TOURNAMENT_PRIZE
 }

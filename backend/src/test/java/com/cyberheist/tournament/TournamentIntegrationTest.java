@@ -1,0 +1,273 @@
+package com.cyberheist.tournament;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.cyberheist.IntegrationTestSupport;
+import com.cyberheist.duel.Duel;
+import com.cyberheist.duel.DuelRepository;
+import com.cyberheist.game.BusinessCalendar;
+import com.cyberheist.mission.MissionDifficulty;
+import com.cyberheist.player.PlayerProfile;
+import com.cyberheist.puzzle.PuzzleType;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Weekly tournaments (Phase 18): standings derived from decided duels,
+ * and the exactly-once settlement of an ended season's top three.
+ *
+ * <p>Fixtures are seeded far above anything gameplay in the shared suite
+ * database produces (the same approach the leaderboard fixtures take), so
+ * ranks are asserted relatively through each player's own {@code self} row
+ * rather than by assuming an empty board. The previous-season test is the
+ * only one that writes last week's duels, which is what makes its
+ * settlement standings exact.
+ */
+class TournamentIntegrationTest extends IntegrationTestSupport {
+
+    @Autowired
+    private DuelRepository duelRepository;
+
+    @Autowired
+    private BusinessCalendar calendar;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private List<Duel> decidedDuels = new ArrayList<>();
+
+    /** Queues a decided duel; call {@link #flushDuels()} to persist the batch. */
+    private void recordDecidedDuel(UUID challengerId, UUID opponentId, UUID winnerId, Instant completedAt) {
+        Duel duel = new Duel(UUID.randomUUID(), challengerId, opponentId,
+                PuzzleType.CIPHER, MissionDifficulty.EASY);
+        duel.activate(completedAt.minus(Duration.ofHours(1)));
+        duel.complete(winnerId, completedAt);
+        decidedDuels.add(duel);
+    }
+
+    private void recordWins(UUID winnerId, UUID loserId, int wins, Instant firstCompletedAt) {
+        for (int i = 0; i < wins; i++) {
+            recordDecidedDuel(winnerId, loserId, winnerId, firstCompletedAt.plus(Duration.ofMinutes(i)));
+        }
+    }
+
+    private void flushDuels() {
+        duelRepository.saveAll(decidedDuels);
+        duelRepository.flush();
+        decidedDuels = new ArrayList<>();
+    }
+
+    private JsonNode currentSeason(String token) throws Exception {
+        return getData(token, "/api/v1/player/tournaments/current");
+    }
+
+    private JsonNode season(String token, LocalDate seasonStart) throws Exception {
+        return getData(token, "/api/v1/player/tournaments/" + seasonStart);
+    }
+
+    private boolean ownsTitle(JsonNode flair, String code) {
+        for (JsonNode title : flair.path("titles")) {
+            if (code.equals(title.path("code").asText())) {
+                return title.path("owned").asBoolean();
+            }
+        }
+        return false;
+    }
+
+    private JsonNode entryOf(JsonNode season, String username) {
+        for (JsonNode entry : season.path("entries")) {
+            if (username.equals(entry.path("username").asText())) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    @DisplayName("live standings are derived from this season's decided duels (win 3, draw 1)")
+    void liveStandingsDerivedFromDecidedDuels() throws Exception {
+        String tokenA = signInNewPlayer("tourn_a", "tourn_a@example.com");
+        String tokenB = signInNewPlayer("tourn_b", "tourn_b@example.com");
+        String tokenC = signInNewPlayer("tourn_c", "tourn_c@example.com");
+        UUID a = userIdOf("tourn_a@example.com");
+        UUID b = userIdOf("tourn_b@example.com");
+        UUID c = userIdOf("tourn_c@example.com");
+
+        Instant monday = calendar.startOfSeason(calendar.currentSeasonStart()).plus(Duration.ofHours(1));
+        recordWins(a, b, 30, monday);
+        recordWins(b, c, 20, monday.plus(Duration.ofHours(2)));
+        recordWins(c, a, 10, monday.plus(Duration.ofHours(3)));
+        for (int i = 0; i < 2; i++) {
+            recordDecidedDuel(a, c, null, monday.plus(Duration.ofHours(4)).plus(Duration.ofMinutes(i)));
+        }
+        // Boundary proof: a duel decided next season is not this season's,
+        // however decisive. (Last season's boundary is the settlement test.)
+        recordDecidedDuel(a, c, a, calendar.startOfNextSeason(calendar.currentSeasonStart()));
+        flushDuels();
+
+        // An undecided duel between the same pair changes nothing.
+        Duel open = new Duel(UUID.randomUUID(), a, c, PuzzleType.CIPHER, MissionDifficulty.EASY);
+        open.activate(monday.plus(Duration.ofHours(5)));
+        duelRepository.saveAndFlush(open);
+
+        JsonNode season = currentSeason(tokenA);
+        assertThat(season.path("seasonStart").asText()).isEqualTo(calendar.currentSeasonStart().toString());
+        assertThat(season.path("seasonEnd").asText())
+                .isEqualTo(calendar.currentSeasonStart().plusWeeks(1).toString());
+        assertThat(season.path("status").asText()).isEqualTo("LIVE");
+        assertThat(season.path("awards").size()).isZero();
+        assertThat(season.at("/prizeCatalogue/0/coins").asLong()).isEqualTo(1000);
+        assertThat(season.at("/prizeCatalogue/2/experience").asLong()).isEqualTo(150);
+
+        JsonNode selfA = season.path("self");
+        assertThat(selfA.path("username").asText()).isEqualTo("tourn_a");
+        assertThat(selfA.path("points").asLong()).isEqualTo(30L * 3 + 2);
+        assertThat(selfA.path("wins").asLong()).isEqualTo(30);
+        assertThat(selfA.path("losses").asLong()).isEqualTo(10);
+        assertThat(selfA.path("draws").asLong()).isEqualTo(2);
+        assertThat(selfA.path("played").asLong()).isEqualTo(42);
+        assertThat(selfA.path("prizeRank").asInt()).isEqualTo(1);
+        assertThat(selfA.path("prizeCoins").asLong()).isEqualTo(1000);
+
+        JsonNode selfB = currentSeason(tokenB).path("self");
+        assertThat(selfB.path("points").asLong()).isEqualTo(60);
+        assertThat(selfB.path("prizeRank").asInt()).isEqualTo(2);
+        assertThat(selfB.path("prizeExperience").asLong()).isEqualTo(300);
+
+        JsonNode selfC = currentSeason(tokenC).path("self");
+        assertThat(selfC.path("points").asLong()).isEqualTo(10L * 3 + 2);
+        assertThat(selfC.path("prizeRank").asInt()).isEqualTo(3);
+
+        // Relative order in the shared database: A ahead of B ahead of C.
+        assertThat(selfA.path("rank").asLong()).isLessThan(selfB.path("rank").asLong());
+        assertThat(selfB.path("rank").asLong()).isLessThan(selfC.path("rank").asLong());
+
+        JsonNode entryA = entryOf(season, "tourn_a");
+        assertThat(entryA).isNotNull();
+        assertThat(entryA.path("rank").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("an ended season settles once: top three paid, snapshot kept, repeat reads pay nothing")
+    void endedSeasonSettlesTopThreeExactlyOnce() throws Exception {
+        String tokenP1 = signInNewPlayer("tourn_p1", "tourn_p1@example.com");
+        String tokenP2 = signInNewPlayer("tourn_p2", "tourn_p2@example.com");
+        signInNewPlayer("tourn_p3", "tourn_p3@example.com");
+        String tokenP4 = signInNewPlayer("tourn_p4", "tourn_p4@example.com");
+        UUID p1 = userIdOf("tourn_p1@example.com");
+        UUID p2 = userIdOf("tourn_p2@example.com");
+        UUID p3 = userIdOf("tourn_p3@example.com");
+        UUID p4 = userIdOf("tourn_p4@example.com");
+
+        LocalDate previousMonday = calendar.currentSeasonStart().minusWeeks(1);
+        Instant tuesday = calendar.startOfSeason(previousMonday).plus(Duration.ofDays(1));
+        recordWins(p1, p2, 3, tuesday);
+        recordWins(p2, p3, 2, tuesday.plus(Duration.ofHours(1)));
+        recordWins(p3, p4, 1, tuesday.plus(Duration.ofHours(2)));
+        recordDecidedDuel(p4, p1, null, tuesday.plus(Duration.ofHours(3))); // P4's only point.
+        flushDuels();
+
+        PlayerProfile p1Before = profileOf("tourn_p1@example.com");
+        PlayerProfile p2Before = profileOf("tourn_p2@example.com");
+        PlayerProfile p3Before = profileOf("tourn_p3@example.com");
+        PlayerProfile p4Before = profileOf("tourn_p4@example.com");
+
+        JsonNode settled = season(tokenP2, previousMonday);
+        assertThat(settled.path("seasonStart").asText()).isEqualTo(previousMonday.toString());
+        assertThat(settled.path("status").asText()).isEqualTo("SETTLED");
+
+        // The awards are the settlement snapshot: ranks, points, wins, and
+        // the amounts actually credited (fresh players: no bonuses).
+        JsonNode awards = settled.path("awards");
+        assertThat(awards.size()).isEqualTo(3);
+        assertThat(awards.get(0).path("username").asText()).isEqualTo("tourn_p1");
+        assertThat(awards.get(0).path("prizeRank").asInt()).isEqualTo(1);
+        assertThat(awards.get(0).path("points").asInt()).isEqualTo(10);
+        assertThat(awards.get(0).path("wins").asInt()).isEqualTo(3);
+        assertThat(awards.get(0).path("coinsAwarded").asLong()).isEqualTo(1000);
+        assertThat(awards.get(0).path("experienceAwarded").asLong()).isEqualTo(500);
+        assertThat(awards.get(1).path("username").asText()).isEqualTo("tourn_p2");
+        assertThat(awards.get(1).path("coinsAwarded").asLong()).isEqualTo(600);
+        assertThat(awards.get(2).path("username").asText()).isEqualTo("tourn_p3");
+        assertThat(awards.get(2).path("coinsAwarded").asLong()).isEqualTo(300);
+        assertThat(awards.get(2).path("experienceAwarded").asLong()).isEqualTo(150);
+
+        // Balances moved by exactly the prizes - and P4, winless, got nothing.
+        assertThat(profileOf("tourn_p1@example.com").getCoins() - p1Before.getCoins()).isEqualTo(1000);
+        assertThat(profileOf("tourn_p1@example.com").getExperience() - p1Before.getExperience()).isEqualTo(500);
+        assertThat(profileOf("tourn_p2@example.com").getCoins() - p2Before.getCoins()).isEqualTo(600);
+        assertThat(profileOf("tourn_p3@example.com").getCoins() - p3Before.getCoins()).isEqualTo(300);
+        assertThat(profileOf("tourn_p4@example.com").getCoins()).isEqualTo(p4Before.getCoins());
+        assertThat(profileOf("tourn_p4@example.com").getExperience()).isEqualTo(p4Before.getExperience());
+
+        // The winless fourth place still has a standing, just no prize tier.
+        JsonNode selfP4 = season(tokenP4, previousMonday).path("self");
+        assertThat(selfP4.path("rank").asLong()).isEqualTo(4);
+        assertThat(selfP4.path("points").asLong()).isEqualTo(1);
+        assertThat(selfP4.path("prizeRank").asInt()).isZero();
+
+        // The settlement also minted wearable titles (Phase 19): the winner
+        // owns Circuit Champion (and Podium Finisher), the runner-up only
+        // the podium - derived from these very award rows, no extra grant.
+        JsonNode winnerFlair = getData(tokenP1, "/api/v1/player/flair");
+        assertThat(ownsTitle(winnerFlair, "CIRCUIT_CHAMPION")).isTrue();
+        assertThat(ownsTitle(winnerFlair, "PODIUM_FINISH")).isTrue();
+        assertThat(ownsTitle(winnerFlair, "THREE_TIME_CHAMPION")).isFalse();
+        JsonNode runnerUpFlair = getData(tokenP2, "/api/v1/player/flair");
+        assertThat(ownsTitle(runnerUpFlair, "PODIUM_FINISH")).isTrue();
+        assertThat(ownsTitle(runnerUpFlair, "CIRCUIT_CHAMPION")).isFalse();
+
+        // Repeat reads - of the settled season and of the live one - pay nothing again.
+        season(tokenP1, previousMonday);
+        currentSeason(tokenP1);
+        assertThat(profileOf("tourn_p1@example.com").getCoins() - p1Before.getCoins()).isEqualTo(1000);
+        assertThat(profileOf("tourn_p1@example.com").getExperience() - p1Before.getExperience()).isEqualTo(500);
+        Long awardRows = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM tournament_prize_awards WHERE season_start = ?",
+                Long.class, java.sql.Date.valueOf(previousMonday));
+        assertThat(awardRows).isEqualTo(3L);
+        Long settlementRows = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM tournament_settlements WHERE season_start = ?",
+                Long.class, java.sql.Date.valueOf(previousMonday));
+        assertThat(settlementRows).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("a player who has not played this season has no standing, not an invented rank")
+    void unrankedPlayerHasNoSelfRow() throws Exception {
+        String token = signInNewPlayer("tourn_idle", "tourn_idle@example.com");
+
+        JsonNode season = currentSeason(token);
+
+        assertThat(season.path("status").asText()).isEqualTo("LIVE");
+        // Nulls are omitted from the JSON, so an unranked caller has no self key at all.
+        assertThat(season.path("self").isNull() || season.path("self").isMissingNode()).isTrue();
+    }
+
+    @Test
+    @DisplayName("seasons must start on a Monday and cannot be in the future")
+    void invalidSeasonsRejected() throws Exception {
+        String token = signInNewPlayer("tourn_valid", "tourn_valid@example.com");
+
+        LocalDate wednesday = calendar.currentSeasonStart().plusDays(2);
+        mockMvc.perform(authGet("/api/v1/player/tournaments/" + wednesday, token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Tournament seasons start on a Monday"));
+
+        LocalDate futureMonday = calendar.currentSeasonStart().plusWeeks(1);
+        mockMvc.perform(authGet("/api/v1/player/tournaments/" + futureMonday, token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("That tournament season has not started yet"));
+    }
+}
