@@ -1023,6 +1023,8 @@ cp .env.example .env
 | `AUTH_RATE_LIMIT_ENABLED` | no | `true` | Toggle auth rate limiting |
 | `AUTH_RATE_LIMIT_MAX_ATTEMPTS` | no | `20` | Attempts per window |
 | `AUTH_RATE_LIMIT_WINDOW` | no | `PT1M` | Window length |
+| `AUTH_RATE_LIMIT_STORE` | no | `memory` | `memory` (per-instance) or `redis` (shared counters across instances; falls back to in-memory if Redis is unreachable) |
+| `REDIS_HOST` / `REDIS_PORT` | no | `localhost` / `6379` | Redis for the `redis` rate-limit store |
 | `AUTH_RATE_LIMIT_TRUSTED_PROXIES` | no | - | Comma-separated reverse proxies whose `X-Forwarded-For` is trusted (address or CIDR) |
 | `ENERGY_REGEN_ENABLED` | no | `true` | Toggle energy regeneration |
 | `ENERGY_REGEN_AMOUNT` | no | `1` | Energy per interval |
@@ -1082,6 +1084,9 @@ docker compose up --build
   `/api/` to the backend, so the browser works against a single origin and
   the Docker build intentionally uses an empty `VITE_API_BASE_URL` (the
   host-dev value in `.env` is ignored for the image build)
+- Redis (internal only, no published port) — the backend runs with
+  `AUTH_RATE_LIMIT_STORE=redis`, so auth rate-limit counters are shared
+  across instances (with AOF persistence)
 
 `docker compose up -d postgres` (Option A above) still starts only the
 database. Stop everything with `docker compose down` (add `-v` to also

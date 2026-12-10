@@ -19,23 +19,18 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Fixed-window rate limiter for the authentication endpoints.
  *
- * <p>Guards credential stuffing and username enumeration. Keyed by client IP,
- * tracked in memory: adequate for a single Phase 1 instance. Horizontal
- * scaling would move this state to a shared store.
+ * <p>Guards credential stuffing and username enumeration. Keyed by client IP;
+ * the counters themselves live in a {@link RateLimitStore} — in memory for a
+ * single instance, or in Redis (shared by every instance, with an in-memory
+ * fallback if Redis is unreachable) when scaled horizontally.
  *
  * <p>Only failed attempts are counted, so a legitimate user who signs in
  * correctly is never locked out by their own history.
@@ -67,19 +62,14 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private final RateLimitProperties properties;
     private final ObjectMapper objectMapper;
-    private final Clock clock;
+    private final RateLimitStore store;
     private final List<TrustedProxy> trustedProxies;
-    private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
     @Autowired
-    public AuthRateLimitFilter(RateLimitProperties properties, ObjectMapper objectMapper) {
-        this(properties, objectMapper, Clock.systemUTC());
-    }
-
-    AuthRateLimitFilter(RateLimitProperties properties, ObjectMapper objectMapper, Clock clock) {
+    public AuthRateLimitFilter(RateLimitProperties properties, ObjectMapper objectMapper, RateLimitStore store) {
         this.properties = properties;
         this.objectMapper = objectMapper;
-        this.clock = clock;
+        this.store = store;
         this.trustedProxies = parseTrustedProxies(properties.trustedProxies());
     }
 
@@ -110,31 +100,16 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         if (!properties.enabled()) {
             return;
         }
-        windows.compute(clientKey, (key, existing) -> {
-            Instant now = clock.instant();
-            if (existing == null || existing.isExpired(now, properties.window())) {
-                return new Window(now, new AtomicInteger(1));
-            }
-            existing.attempts().incrementAndGet();
-            return existing;
-        });
+        store.recordFailure(clientKey, properties.window());
     }
 
     /** Clears the failure history, called after a successful login. */
     public void recordSuccess(String clientKey) {
-        windows.remove(clientKey);
+        store.recordSuccess(clientKey);
     }
 
     private boolean isBlocked(String clientKey) {
-        Window window = windows.get(clientKey);
-        if (window == null) {
-            return false;
-        }
-        if (window.isExpired(clock.instant(), properties.window())) {
-            windows.remove(clientKey, window);
-            return false;
-        }
-        return window.attempts().get() >= properties.maxAttempts();
+        return store.isBlocked(clientKey, properties.window(), properties.maxAttempts());
     }
 
     private void writeTooManyRequests(HttpServletResponse response, HttpServletRequest request) throws IOException {
@@ -324,13 +299,6 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             }
             int mask = (0xFF << (8 - remainingBits)) & 0xFF;
             return (address[wholeBytes] & mask) == (candidate[wholeBytes] & mask);
-        }
-    }
-
-    /** Small mutable counter plus the instant the current window opened. */
-    private record Window(Instant startedAt, AtomicInteger attempts) {
-        boolean isExpired(Instant now, Duration window) {
-            return Duration.between(startedAt, now).compareTo(window) >= 0;
         }
     }
 }

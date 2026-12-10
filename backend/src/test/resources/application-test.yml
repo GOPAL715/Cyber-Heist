@@ -34,6 +34,13 @@ app:
       max-attempts: 20
       window: PT1M
 
+management:
+  health:
+    redis:
+      # Tests run the memory rate-limit store with no Redis server present;
+      # the health endpoint must not report DOWN for an unused dependency.
+      enabled: false
+
 logging:
   level:
     root: WARN

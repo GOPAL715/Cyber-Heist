@@ -33,6 +33,15 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
 
+  data:
+    redis:
+      # Only contacted when app.security.rate-limit.store=redis; the Lettuce
+      # connection is lazy, so the default memory store needs no server here.
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: ${REDIS_TIMEOUT:2s}
+
   jackson:
     default-property-inclusion: non_null
     serialization:
@@ -68,6 +77,13 @@ management:
       probes:
         enabled: true
       show-details: never
+  health:
+    redis:
+      # With the memory store there may be no Redis server at all (local
+      # dev); set MANAGEMENT_HEALTH_REDIS_ENABLED=false there so /actuator/
+      # health is not DOWN for an optional dependency. Docker sets the
+      # redis store, where health reporting it is correct.
+      enabled: ${MANAGEMENT_HEALTH_REDIS_ENABLED:true}
 
 # --------------------------- Application config ---------------------------
 app:
@@ -86,6 +102,10 @@ app:
       enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
       max-attempts: ${AUTH_RATE_LIMIT_MAX_ATTEMPTS:20}
       window: ${AUTH_RATE_LIMIT_WINDOW:PT1M}
+      # memory: per-instance counters (default, no infrastructure).
+      # redis: counters shared by every instance - required when scaled out.
+      # The Redis store degrades to in-memory counting if Redis is unreachable.
+      store: ${AUTH_RATE_LIMIT_STORE:memory}
       # Reverse proxies whose X-Forwarded-For header may be believed, as an
       # address or a CIDR block. Empty on purpose: this deployment has no proxy,
       # so the peer address is the client's address and a header from any peer

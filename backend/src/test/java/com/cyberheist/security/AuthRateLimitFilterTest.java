@@ -6,6 +6,7 @@ import com.cyberheist.auth.RegistrationService;
 import com.cyberheist.auth.dto.RegisterRequest;
 import com.cyberheist.auth.dto.UserResponse;
 import com.cyberheist.config.RateLimitProperties;
+import com.cyberheist.config.RateLimitStoreType;
 import com.cyberheist.exception.ConflictException;
 import com.cyberheist.user.Role;
 import tools.jackson.databind.ObjectMapper;
@@ -44,9 +45,10 @@ class AuthRateLimitFilterTest {
 
     private AuthRateLimitFilter filterWith(int maxAttempts, Duration window, Instant now,
                                             List<String> trustedProxies) {
-        RateLimitProperties properties = new RateLimitProperties(true, maxAttempts, window, trustedProxies);
+        RateLimitProperties properties = new RateLimitProperties(true, maxAttempts, window, trustedProxies,
+                RateLimitStoreType.MEMORY);
         return new AuthRateLimitFilter(properties, objectMapper(),
-                Clock.fixed(now, ZoneOffset.UTC));
+                new InMemoryRateLimitStore(Clock.fixed(now, ZoneOffset.UTC)));
     }
 
     @Test
@@ -116,9 +118,10 @@ class AuthRateLimitFilterTest {
     @Test
     @DisplayName("does nothing when rate limiting is disabled")
     void disabledFilterIsInert() throws Exception {
-        RateLimitProperties disabled = new RateLimitProperties(false, 1, Duration.ofMinutes(1), List.of());
+        RateLimitProperties disabled = new RateLimitProperties(false, 1, Duration.ofMinutes(1), List.of(),
+                RateLimitStoreType.MEMORY);
         AuthRateLimitFilter filter = new AuthRateLimitFilter(disabled, objectMapper(),
-                Clock.fixed(START, ZoneOffset.UTC));
+                new InMemoryRateLimitStore(Clock.fixed(START, ZoneOffset.UTC)));
 
         for (int i = 0; i < 50; i++) {
             filter.recordFailure("1.2.3.4");

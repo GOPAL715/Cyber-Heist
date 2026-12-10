@@ -8,10 +8,11 @@ import java.util.List;
 /**
  * Rate limiting for the authentication endpoints.
  *
- * <p>Implemented as a small in-memory fixed-window counter, which is enough for
- * Phase 1. A shared store (Redis) is only required once the backend is scaled
- * horizontally.
+ * <p>Counters live in the store selected by {@code store}: in memory by
+ * default (single instance, no infrastructure), or in Redis when the backend
+ * runs horizontally so every instance enforces the same limit.
  *
+ * @param store          where the fixed-window counters are kept
  * @param trustedProxies the reverse proxies whose {@code X-Forwarded-For} header
  *                       may be believed. Empty by default: this deployment has no
  *                       proxy, so the peer address is the client's address. An
@@ -25,7 +26,8 @@ public record RateLimitProperties(
         boolean enabled,
         int maxAttempts,
         Duration window,
-        List<String> trustedProxies
+        List<String> trustedProxies,
+        RateLimitStoreType store
 ) {
     public RateLimitProperties {
         if (maxAttempts <= 0) {
@@ -33,5 +35,6 @@ public record RateLimitProperties(
         }
         window = window == null || window.isNegative() || window.isZero() ? Duration.ofMinutes(1) : window;
         trustedProxies = trustedProxies == null ? List.of() : List.copyOf(trustedProxies);
+        store = store == null ? RateLimitStoreType.MEMORY : store;
     }
 }

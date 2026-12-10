@@ -23,6 +23,23 @@ services:
     networks:
       - cyber-heist
 
+  redis:
+    image: redis:8-alpine
+    container_name: cyber-heist-redis
+    restart: unless-stopped
+    # Internal only (no published port): holds the shared auth rate-limit
+    # counters. AOF persistence so limits survive a restart.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - cyber-heist
+
   backend:
     build: ./backend
     container_name: cyber-heist-backend
@@ -39,10 +56,14 @@ services:
       # client address from X-Forwarded-For; the subnet contains only these
       # three containers.
       AUTH_RATE_LIMIT_TRUSTED_PROXIES: ${AUTH_RATE_LIMIT_TRUSTED_PROXIES:-172.28.0.0/16}
+      AUTH_RATE_LIMIT_STORE: ${AUTH_RATE_LIMIT_STORE:-redis}
+      REDIS_HOST: redis
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1"]
@@ -72,6 +93,8 @@ services:
 
 volumes:
   postgres_data:
+    driver: local
+  redis_data:
     driver: local
 
 networks:

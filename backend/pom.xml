@@ -70,6 +70,14 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Shared rate-limit counters when AUTH_RATE_LIMIT_STORE=redis.
+             The connection is lazy, so the memory store (the default) runs
+             fine with no Redis server present. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!-- Health probes for orchestrators; only health/info are exposed over HTTP. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
