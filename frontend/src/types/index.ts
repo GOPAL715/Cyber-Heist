@@ -381,6 +381,31 @@ export interface Leaderboard {
   totalPlayers: number
 }
 
+/** One directed friend request, as either side sees it. */
+export interface FriendRequestView {
+  id: string
+  fromUsername: string
+  toUsername: string
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED'
+  createdAt: string
+}
+
+/** A friend's headline standing, as shown in the friends list. */
+export interface FriendSummary {
+  userId: string
+  username: string
+  level: number
+  experience: number
+  coins: number
+  bossVictories: number
+  achievementsUnlocked: number
+}
+
+/** A friend's profile (visible only to accepted friends). */
+export interface FriendProfile extends FriendSummary {
+  memberSince: string
+}
+
 /** An owned item, with its equipped state resolved server-side. */
 export interface InventoryItem {
   /** Identifies the ownership row. This is what an equip request sends. */

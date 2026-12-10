@@ -8,6 +8,7 @@ import { DailyPage } from '@/pages/DailyPage'
 import { AchievementsPage } from '@/pages/AchievementsPage'
 import { InventoryPage } from '@/pages/InventoryPage'
 import { LeaderboardPage } from '@/pages/LeaderboardPage'
+import { FriendsPage } from '@/pages/FriendsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MissionsPage } from '@/pages/MissionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -55,6 +56,7 @@ export function AppRoutes() {
           />
           <Route path="/inventory" element={<InventoryPage />} />
           <Route path="/leaderboards" element={<LeaderboardPage />} />
+          <Route path="/friends" element={<FriendsPage />} />
           <Route path="/achievements" element={<AchievementsPage />} />
           <Route path="/daily" element={<DailyPage />} />
           <Route path="/profile" element={<ProfilePage />} />

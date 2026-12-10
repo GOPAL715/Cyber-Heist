@@ -8,6 +8,9 @@ import type {
   BossStageSubmissionPayload,
   ConsumableUseResult,
   EquipmentLoadout,
+  FriendProfile,
+  FriendRequestView,
+  FriendSummary,
   EquipmentSlot,
   InventoryItem,
   Leaderboard,
@@ -232,6 +235,61 @@ export const equipmentService = {
 export const leaderboardService = {
   board(token: string, board: LeaderboardBoardName): Promise<Leaderboard> {
     return request<Leaderboard>(`/api/v1/player/leaderboards/${board}`, { token })
+  },
+}
+
+/**
+ * Friend graph calls.
+ *
+ * <p>Sending a request states only a username; accepting and declining
+ * state only which request id to answer. Whether the pair ends up friends
+ * (including sending back to a pending sender, which accepts) is decided
+ * server-side and reported in the response status.
+ */
+export const friendService = {
+  send(token: string, username: string): Promise<FriendRequestView> {
+    return request<FriendRequestView>('/api/v1/player/friends/requests', {
+      method: 'POST',
+      token,
+      body: { username },
+    })
+  },
+
+  incoming(token: string): Promise<FriendRequestView[]> {
+    return request<FriendRequestView[]>('/api/v1/player/friends/requests/incoming', { token })
+  },
+
+  outgoing(token: string): Promise<FriendRequestView[]> {
+    return request<FriendRequestView[]>('/api/v1/player/friends/requests/outgoing', { token })
+  },
+
+  accept(token: string, requestId: string): Promise<FriendRequestView> {
+    return request<FriendRequestView>(`/api/v1/player/friends/requests/${requestId}/accept`, {
+      method: 'POST',
+      token,
+    })
+  },
+
+  decline(token: string, requestId: string): Promise<FriendRequestView> {
+    return request<FriendRequestView>(`/api/v1/player/friends/requests/${requestId}/decline`, {
+      method: 'POST',
+      token,
+    })
+  },
+
+  list(token: string): Promise<FriendSummary[]> {
+    return request<FriendSummary[]>('/api/v1/player/friends', { token })
+  },
+
+  profile(token: string, userId: string): Promise<FriendProfile> {
+    return request<FriendProfile>(`/api/v1/player/friends/${userId}/profile`, { token })
+  },
+
+  remove(token: string, userId: string): Promise<void> {
+    return request<void>(`/api/v1/player/friends/${userId}`, {
+      method: 'DELETE',
+      token,
+    })
   },
 }
 

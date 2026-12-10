@@ -10,7 +10,8 @@ A cyberpunk-themed browser game.
 - **Phase 6** — the boss catalogue and multi-stage encounters.
 - **Phase 7** — achievements, daily challenges and login/activity streaks.
 - **Phase 8** — consumables and leaderboards.
-- **Phase 9 (current)** — item sets.
+- **Phase 9** — item sets.
+- **Phase 10 (current)** — friends.
 
 Implemented gameplay loop:
 
@@ -29,7 +30,7 @@ And, every action feeds the milestone system:
 > Play → make progress → **unlock achievement / complete daily** → receive
 > reward → continue progress
 
-Friends, social feeds, multiplayer, PvP, AI-generated content,
+Social feeds, multiplayer, PvP, AI-generated content,
 payments and microtransactions are **out of scope**
 and are not implemented. The schema and code are laid out so those systems can
 be added later without a redesign.
@@ -995,6 +996,12 @@ one set grants cumulative threshold bonuses from `set_effects` (3-piece and
 `PlayerBonusService` and capped once like every other source. Three sets
 are seeded — Scavenger, Ghost, Singularity — and the loadout screen reports
 each set's progress and which thresholds are active.
+
+**Friends** (Phase 10) are one directed `friend_requests` row per pair:
+send by username, and sending back to a pending sender accepts theirs
+instead of creating a second row. Declined requests can be re-sent.
+Profiles are visible only to accepted friends (everyone else gets a 404),
+and unfriending deletes the row. There is no activity feed yet.
 
 ---
 
