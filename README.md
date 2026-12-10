@@ -961,12 +961,12 @@ an item by a stable id.
 
 | Concern | Choice |
 | --- | --- |
-| Language | Java 21 |
-| Framework | Spring Boot 3.5 |
+| Language | Java 25 |
+| Framework | Spring Boot 4.2 (Spring Framework 7, Hibernate 7, Jackson 3) |
 | Security | Spring Security + JJWT 0.12 (HS256) |
 | Persistence | Spring Data JPA / Hibernate |
-| Database | PostgreSQL 17+ |
-| Migrations | Flyway 11 |
+| Database | PostgreSQL 17+ (18 in Docker) |
+| Migrations | Flyway 12 |
 | Password hashing | BCrypt (cost 12) |
 | Build | Maven |
 | Tests | JUnit 5, MockMvc, AssertJ |
@@ -976,11 +976,11 @@ an item by a stable id.
 | Concern | Choice |
 | --- | --- |
 | Framework | React 19 + TypeScript |
-| Build | Vite 6 |
-| Styling | Tailwind CSS 3 |
+| Build | Vite 8 |
+| Styling | Tailwind CSS 4 (Vite plugin, CSS-first `@theme`) |
 | Routing | React Router 7 |
 | Tests | Vitest + Testing Library + jsdom |
-| Lint | ESLint 9 |
+| Lint | ESLint 10 |
 
 No state-management or HTTP library beyond `fetch` is used — the requirements do
 not justify them yet.
@@ -991,7 +991,7 @@ not justify them yet.
 
 | Tool | Version used |
 | --- | --- |
-| Java | 21 (tested on 21 and 25) |
+| Java | 25 |
 | Maven | 3.9+ |
 | Node.js | 20+ (tested on 24) |
 | npm | 10+ |
@@ -1102,7 +1102,7 @@ Open <http://localhost:5173>. The browser calls the API directly at
 ## Running the tests
 
 ```bash
-# Backend — 535 tests
+# Backend — 587 tests across 54 classes
 cd backend
 mvn test
 
@@ -1122,13 +1122,15 @@ and applies the *same* Flyway migrations (V1–V8), so no external service is
 required and the schema under test is the schema that ships.
 
 The same suite also runs against a real PostgreSQL server. Point the
-`SPRING_DATASOURCE_*` variables at a disposable database **whose name starts
-with `heist_test`**, set `HEIST_TEST_RESET_DB=true`, and `IntegrationTestSupport`
-drops and recreates the `public` schema before Flyway rebuilds it — so the
-suite is rerunnable against the same database:
+`SPRING_DATASOURCE_*` variables at a disposable database **named exactly
+`heist_test`**, published on an explicitly approved loopback port, set
+`HEIST_TEST_RESET_DB=true` and `HEIST_TEST_RESET_DB_PORT` to that same port, and
+`IntegrationTestSupport` drops and recreates the `public` schema before Flyway
+rebuilds it — so the suite is rerunnable against the same database:
 
 ```powershell
 $env:HEIST_TEST_RESET_DB = 'true'
+$env:HEIST_TEST_RESET_DB_PORT = '5433'
 $env:SPRING_DATASOURCE_URL = 'jdbc:postgresql://localhost:5433/heist_test'
 $env:SPRING_DATASOURCE_USERNAME = 'cyberheist'
 $env:SPRING_DATASOURCE_PASSWORD = '<password>'
@@ -1137,13 +1139,22 @@ $env:SPRING_JPA_DATABASE_PLATFORM = 'org.hibernate.dialect.PostgreSQLDialect'
 mvn test
 ```
 
-The reset runs only when both the flag **and** the `heist_test` name guard
-hold; any other database is refused rather than touched.
+The reset reads the **effective** `spring.datasource.url` that Spring will use,
+not a separate variable, and runs only when every guard holds: the flag is
+exactly `true`, the URL is the canonical `jdbc:postgresql://` form with an
+explicit loopback host (`localhost`, `127.0.0.1` or `[::1]`) and explicit port,
+the path is exactly `/heist_test`, the approved port matches, and no datasource
+URL override disagrees. The name must be exact, so `heist_test_backup` is
+refused; port 5432 is always refused, and no other port is assumed safe —
+`HEIST_TEST_RESET_DB_PORT` is the operator's explicit approval. The documented
+disposable setup publishes PostgreSQL on 5433 (Compose defaults to 5432, which
+the guard refuses). Any other database is refused rather than touched, and error
+messages never repeat the URL or credentials.
 
 The frontend suite runs 171 tests across 14 files (`npm test`), all in jsdom
 against a mocked `fetch`.
 
-Current run of this repository: **backend 535 tests, 0 failures / 0 errors**
+Current run of this repository: **backend 587 tests across 54 classes, 0 failures / 0 errors**
 (29 added for the mission effects: 13 window rules and 6 solved-puzzle reward
 rules in `EquipmentBonusRulesTest`, 10 end-to-end cases in
 `MissionEffectsIntegrationTest`; 4 added in the security audit: 3 client-key
@@ -2225,7 +2236,7 @@ cyber-heist/
 │   │   └── db/migration/  V1 core · V2 mission system · V3 seed · V4 puzzles + regen
 │   │                      · V5 inventory + equipment + shop · V6 skill tree
 │   │                      · V7 boss encounters · V8 achievements + daily challenges
-│   ├── src/test/          535 tests
+│   ├── src/test/          587 tests across 54 classes
 │   ├── verify-live-achievements.ps1  Phase 7 live HTTP verification
 │   ├── verify-live-bosses.ps1   Phase 6 live HTTP verification
 │   ├── verify-live-skills.ps1  Phase 5 live HTTP verification

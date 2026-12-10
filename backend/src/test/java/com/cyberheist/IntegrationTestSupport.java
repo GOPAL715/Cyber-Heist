@@ -23,23 +23,20 @@ import com.cyberheist.skill.SkillRepository;
 import com.cyberheist.user.Role;
 import com.cyberheist.user.User;
 import com.cyberheist.user.UserRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,91 +49,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Shared plumbing for the integration tests: a booted application context, a
  * MockMvc, and helpers for registering and signing in test players.
+ *
+ * <p>The opt-in PostgreSQL reset is guarded by {@link TestDatabaseResetGuard},
+ * which validates the effective test datasource before dropping anything.
  */
 @AutoConfigureMockMvc
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = TestDatabaseResetGuard.class)
 public abstract class IntegrationTestSupport {
 
     protected static final String VALID_PASSWORD = "Str0ng!Passw0rd";
-
-    static {
-        resetDisposablePostgresIfRequested();
-    }
-
-    /**
-     * Makes the suite rerunnable against a PostgreSQL test database.
-     *
-     * <p>On H2 the database is fresh for every JVM, so the fixed usernames the
-     * tests use are harmless. A PostgreSQL database outlives the JVM, and a
-     * second run against the same one trips over the first run's accounts.
-     * When the operator asks for it, this drops and recreates the {@code public}
-     * schema before Spring starts, so Flyway migrates a clean slate.
-     *
-     * <p>The reset is strictly opt-in and double-guarded: it only runs when
-     * {@code HEIST_TEST_RESET_DB=true} <em>and</em> the configured datasource is
-     * a PostgreSQL database whose name starts with {@code heist_test}. That name
-     * is the explicit statement that the database is disposable. Anything else -
-     * H2, an unset flag, a differently named database - is left untouched, and
-     * the flag against a non-disposable target fails loudly instead of guessing.
-     */
-    private static void resetDisposablePostgresIfRequested() {
-        if (!"true".equalsIgnoreCase(System.getenv("HEIST_TEST_RESET_DB"))) {
-            return;
-        }
-        String url = firstNonBlank(
-                System.getenv("SPRING_DATASOURCE_URL"),
-                System.getProperty("spring.datasource.url"));
-        String database = disposableDatabaseName(url);
-        if (database == null) {
-            throw new IllegalStateException(
-                    "HEIST_TEST_RESET_DB was set, but the datasource is not a disposable "
-                            + "heist_test* PostgreSQL database (url: " + url + "). Refusing to reset.");
-        }
-        String username = firstNonBlank(
-                System.getenv("SPRING_DATASOURCE_USERNAME"),
-                System.getProperty("spring.datasource.username"),
-                "cyberheist");
-        String password = firstNonBlank(
-                System.getenv("SPRING_DATASOURCE_PASSWORD"),
-                System.getProperty("spring.datasource.password"),
-                "");
-        try (Connection connection = DriverManager.getConnection(url, username, password);
-             Statement statement = connection.createStatement()) {
-            statement.execute("DROP SCHEMA IF EXISTS public CASCADE");
-            statement.execute("CREATE SCHEMA public");
-            System.out.println("[IntegrationTestSupport] Reset the disposable PostgreSQL schema of '"
-                    + database + "' for a repeatable test run.");
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Unable to reset disposable test database " + database, ex);
-        }
-    }
-
-    private static String disposableDatabaseName(String url) {
-        if (url == null) {
-            return null;
-        }
-        java.net.URI uri;
-        try {
-            uri = java.net.URI.create(url.replace("jdbc:", ""));
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
-        if (!"postgresql".equals(uri.getScheme()) || uri.getPath() == null) {
-            return null;
-        }
-        String database = uri.getPath().replaceFirst("^/", "");
-        return database.toLowerCase(java.util.Locale.ROOT).startsWith("heist_test") ? database : null;
-    }
-
-    private static String firstNonBlank(String... candidates) {
-        for (String candidate : candidates) {
-            if (candidate != null && !candidate.isBlank()) {
-                return candidate;
-            }
-        }
-        return null;
-    }
 
     @Autowired
     protected MockMvc mockMvc;

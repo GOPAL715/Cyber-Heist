@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.15</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -15,10 +15,10 @@
     <artifactId>cyber-heist-backend</artifactId>
     <version>0.1.0</version>
     <name>cyber-heist-backend</name>
-    <description>Cyber Heist - Phase 1 backend (authentication and player foundation)</description>
+    <description>Cyber Heist backend - Spring Boot REST API (Java 25, Spring Boot 4)</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jjwt.version>0.12.6</jjwt.version>
     </properties>
@@ -27,7 +27,7 @@
         <!-- Web / JSON -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
         <!-- Bean Validation -->
@@ -48,15 +48,13 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
-        <!-- Schema migrations. Hibernate only validates; Flyway owns the schema. -->
+        <!-- Schema migrations. Hibernate only validates; Flyway owns the schema.
+             Boot 4 replaced the raw Flyway artifacts with a dedicated starter. -->
         <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-database-postgresql</artifactId>
-        </dependency>
+
 
         <!-- PostgreSQL driver -->
         <dependency>
@@ -98,9 +96,16 @@
         </dependency>
 
         <!-- ================= Test ================= -->
+        <!-- Boot 4: technology-specific test starters (each brings in
+             spring-boot-starter-test transitively). -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

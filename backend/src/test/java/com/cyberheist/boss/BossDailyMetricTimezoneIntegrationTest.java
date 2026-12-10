@@ -8,7 +8,7 @@ import com.cyberheist.daily.DailyMetric;
 import com.cyberheist.daily.PlayerDailyCounter;
 import com.cyberheist.daily.PlayerDailyCounterRepository;
 import com.cyberheist.game.GameProperties;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;

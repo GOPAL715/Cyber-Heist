@@ -4,7 +4,7 @@ import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.mission.MissionCategory;
 import com.cyberheist.mission.MissionDifficulty;
 import com.cyberheist.player.PlayerProfile;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

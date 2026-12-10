@@ -4,7 +4,7 @@ import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.player.PlayerProfile;
 import com.cyberheist.puzzle.PuzzleAttempt;
 import com.cyberheist.shop.EquipmentSlot;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

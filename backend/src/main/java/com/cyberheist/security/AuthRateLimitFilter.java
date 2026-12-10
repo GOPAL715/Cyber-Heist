@@ -2,7 +2,7 @@ package com.cyberheist.security;
 
 import com.cyberheist.common.ApiErrorResponse;
 import com.cyberheist.config.RateLimitProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

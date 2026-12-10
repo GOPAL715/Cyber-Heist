@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.game.GameProperties;
 import com.cyberheist.player.PlayerProfile;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.player.PlayerProfile;
 import com.cyberheist.puzzle.PuzzleAttempt;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;

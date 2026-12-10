@@ -8,8 +8,8 @@ import com.cyberheist.auth.dto.UserResponse;
 import com.cyberheist.config.RateLimitProperties;
 import com.cyberheist.exception.ConflictException;
 import com.cyberheist.user.Role;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -32,9 +32,10 @@ class AuthRateLimitFilterTest {
 
     private static final Instant START = Instant.parse("2026-01-01T00:00:00Z");
 
-    /** Mirrors the ObjectMapper Spring Boot auto-configures, which includes the JSR-310 module. */
+    /** Mirrors the JsonMapper Spring Boot auto-configures. Jackson 3 databind
+        handles java.time natively, so no datatype module is needed. */
     private static ObjectMapper objectMapper() {
-        return new ObjectMapper().registerModule(new JavaTimeModule());
+        return JsonMapper.builder().build();
     }
 
     private AuthRateLimitFilter filterWith(int maxAttempts, Duration window, Instant now) {

@@ -12,7 +12,7 @@ import com.cyberheist.daily.DailyMetric;
 import com.cyberheist.daily.PlayerDailyCounterRepository;
 import com.cyberheist.puzzle.PuzzleAttempt;
 import com.cyberheist.puzzle.PuzzleAttemptStatus;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;

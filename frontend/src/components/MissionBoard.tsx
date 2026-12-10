@@ -59,6 +59,11 @@ export function MissionBoard({ onPlayerUpdated }: { onPlayerUpdated: () => void 
 
   useEffect(() => {
     if (isInitialising) return
+    // Fetching the board on mount is the sanctioned effect use (syncing with
+    // the server, an external system); loadMissions' synchronous setError(null)
+    // is just clearing stale state before the request. This app intentionally
+    // has no query library, so the effect-driven fetch stays.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadMissions()
   }, [isInitialising, loadMissions])
 
