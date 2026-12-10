@@ -15,6 +15,8 @@ const bobSummary: FriendSummary = {
   bossVictories: 1,
   achievementsUnlocked: 4,
   online: true,
+  title: 'Boss Slayer',
+  avatarEmoji: '🥷',
 }
 
 /** Minimal WebSocket stand-in (see duels.test.tsx for the rationale). */
@@ -181,6 +183,8 @@ describe('FriendsPage', () => {
 
     const card = await screen.findByRole('article', { name: 'bob' })
     expect(card).toHaveTextContent('Online')
+    expect(card).toHaveTextContent('Boss Slayer')
+    expect(card).toHaveTextContent('🥷')
     await user.click(within(card).getByRole('button', { name: 'View profile' }))
 
     const panel = await screen.findByLabelText('bob profile')

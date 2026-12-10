@@ -45,6 +45,9 @@ public record PlayerProfileResponse(
         int energyRegenerationAmount,
         long energyRegenerationIntervalSeconds,
         Instant nextEnergyAt,
-        int skillPoints
+        int skillPoints,
+        String titleCode,
+        String titleName,
+        String avatarEmoji
 ) {
 }

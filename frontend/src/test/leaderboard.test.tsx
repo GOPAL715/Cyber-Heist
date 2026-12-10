@@ -22,6 +22,8 @@ function entry(overrides: Partial<LeaderboardEntry> = {}): LeaderboardEntry {
     coins: 3200,
     bossVictories: 3,
     achievementsUnlocked: 9,
+    title: 'Boss Slayer',
+    avatarEmoji: '👾',
     ...overrides,
   }
 }
@@ -65,6 +67,8 @@ describe('LeaderboardPage', () => {
     expect(screen.getByLabelText('Your rank')).toHaveTextContent('37')
     // Figures are the server's, rendered faithfully.
     expect(screen.getByText('4,750')).toBeInTheDocument()
+    expect(screen.getAllByText(/Boss Slayer/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/👾/).length).toBeGreaterThan(0)
   })
 
   it('switches boards on tab click and refetches', async () => {

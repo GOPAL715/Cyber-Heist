@@ -12,6 +12,7 @@ import type {
   DuelSubmitView,
   DuelView,
   EquipmentLoadout,
+  FlairView,
   FriendProfile,
   FriendRequestView,
   FriendSummary,
@@ -90,6 +91,39 @@ export const userService = {
 export const playerService = {
   profile(token: string): Promise<PlayerProfile> {
     return request<PlayerProfile>('/api/v1/player/profile', { token })
+  },
+
+  /** Flair picker state: title catalogue outcomes and avatar choices. */
+  flair(token: string): Promise<FlairView> {
+    return request<FlairView>('/api/v1/player/flair', { token })
+  },
+
+  /** Equips an earned title by code. */
+  equipTitle(token: string, code: string): Promise<FlairView> {
+    return request<FlairView>('/api/v1/player/flair/title', {
+      method: 'PUT',
+      token,
+      body: { code },
+    })
+  },
+
+  /** Clears the equipped title. */
+  clearTitle(token: string): Promise<FlairView> {
+    return request<FlairView>('/api/v1/player/flair/title', { method: 'DELETE', token })
+  },
+
+  /** Sets the avatar emoji from the server-offered set. */
+  setAvatar(token: string, emoji: string): Promise<FlairView> {
+    return request<FlairView>('/api/v1/player/avatar', {
+      method: 'PUT',
+      token,
+      body: { emoji },
+    })
+  },
+
+  /** Clears the avatar. */
+  clearAvatar(token: string): Promise<FlairView> {
+    return request<FlairView>('/api/v1/player/avatar', { method: 'DELETE', token })
   },
 }
 

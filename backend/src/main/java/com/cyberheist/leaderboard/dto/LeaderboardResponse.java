@@ -28,7 +28,9 @@ public record LeaderboardResponse(
             long experience,
             long coins,
             long bossVictories,
-            long achievementsUnlocked
+            long achievementsUnlocked,
+            String title,
+            String avatarEmoji
     ) {
     }
 }

@@ -4,13 +4,21 @@ import com.cyberheist.common.ApiResponse;
 import com.cyberheist.energy.EnergyService;
 import com.cyberheist.energy.EnergySnapshot;
 import com.cyberheist.exception.ResourceNotFoundException;
+import com.cyberheist.player.dto.AvatarRequest;
+import com.cyberheist.player.dto.EquipTitleRequest;
+import com.cyberheist.player.dto.FlairResponse;
 import com.cyberheist.player.dto.PlayerProfileResponse;
 import com.cyberheist.progression.ProgressionResult;
 import com.cyberheist.progression.ProgressionService;
 import com.cyberheist.security.CurrentUser;
 import com.cyberheist.user.User;
 import com.cyberheist.user.UserRepository;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,17 +40,20 @@ public class PlayerController {
     private final CurrentUser currentUser;
     private final ProgressionService progressionService;
     private final EnergyService energyService;
+    private final ProfileFlairService flairService;
 
     public PlayerController(PlayerProfileRepository profileRepository,
                             UserRepository userRepository,
                             CurrentUser currentUser,
                             ProgressionService progressionService,
-                            EnergyService energyService) {
+                            EnergyService energyService,
+                            ProfileFlairService flairService) {
         this.profileRepository = profileRepository;
         this.userRepository = userRepository;
         this.currentUser = currentUser;
         this.progressionService = progressionService;
         this.energyService = energyService;
+        this.flairService = flairService;
     }
 
     /**
@@ -85,7 +96,40 @@ public class PlayerController {
                 energy.regenerationAmount(),
                 energy.regenerationIntervalSeconds(),
                 energy.nextRegenerationAt(),
-                profile.getSkillPoints()
+                profile.getSkillPoints(),
+                profile.getTitleCode(),
+                PlayerTitle.displayNameOf(profile.getTitleCode()),
+                profile.getAvatarEmoji()
         ));
+    }
+
+    /** The caller's flair picker state: title catalogue outcomes and avatar choices. */
+    @GetMapping("/flair")
+    public ApiResponse<FlairResponse> flair() {
+        return ApiResponse.of(flairService.flair(currentUser.requireId()));
+    }
+
+    /** Equips an earned title by achievement code. */
+    @PutMapping("/flair/title")
+    public ApiResponse<FlairResponse> equipTitle(@Valid @RequestBody EquipTitleRequest request) {
+        return ApiResponse.of(flairService.equipTitle(currentUser.requireId(), request.code()), "Title equipped");
+    }
+
+    /** Clears the equipped title. */
+    @DeleteMapping("/flair/title")
+    public ApiResponse<FlairResponse> clearTitle() {
+        return ApiResponse.of(flairService.clearTitle(currentUser.requireId()), "Title cleared");
+    }
+
+    /** Sets the avatar emoji from the allowed set. */
+    @PutMapping("/avatar")
+    public ApiResponse<FlairResponse> setAvatar(@Valid @RequestBody AvatarRequest request) {
+        return ApiResponse.of(flairService.setAvatar(currentUser.requireId(), request.emoji()), "Avatar updated");
+    }
+
+    /** Clears the avatar. */
+    @DeleteMapping("/avatar")
+    public ApiResponse<FlairResponse> clearAvatar() {
+        return ApiResponse.of(flairService.clearAvatar(currentUser.requireId()), "Avatar cleared");
     }
 }

@@ -12,6 +12,8 @@ public record FriendProfileResponse(
         long coins,
         long bossVictories,
         long achievementsUnlocked,
-        Instant memberSince
+        Instant memberSince,
+        String title,
+        String avatarEmoji
 ) {
 }
