@@ -14,10 +14,13 @@ import java.time.Duration;
  * <p>{@code HttpOnly} is the point — a cross-site scripting flaw in the SPA
  * can read an access token from memory, but it cannot read, exfiltrate or
  * replay this cookie; it can only let the browser present it to the refresh
- * endpoint. {@code SameSite=Lax} additionally withholds it from cross-site
- * POSTs, which covers the cookie-authenticated refresh/logout endpoints
- * against CSRF while still sending it on same-site requests (including the
- * host-dev setup, where the SPA and API are same-site on different ports).
+ * endpoint. The default {@code SameSite=Lax} additionally withholds it from
+ * cross-site POSTs, which covers the cookie-authenticated refresh/logout
+ * endpoints against CSRF while still sending it on same-site requests
+ * (including the host-dev setup, where the SPA and API are same-site on
+ * different ports). Split-domain deployments configure {@code None} (with
+ * {@code Secure}) instead - see {@link CookieProperties} - trading that
+ * CSRF withholding for the cookie being sent cross-site at all.
  *
  * <p>The path is scoped to the auth endpoints that present it, and the
  * max-age matches the server-side refresh-token lifetime, so the browser
@@ -51,7 +54,7 @@ public class RefreshTokenCookie {
         return ResponseCookie.from(NAME, value)
                 .httpOnly(true)
                 .secure(cookieProperties.secure())
-                .sameSite("Lax")
+                .sameSite(cookieProperties.sameSite())
                 .path(PATH);
     }
 }

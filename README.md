@@ -1225,6 +1225,35 @@ docker compose up --build
 database. Stop everything with `docker compose down` (add `-v` to also
 delete the database volume).
 
+### Deploying to Render + Vercel
+
+The hosted split is **Render** for the backend and PostgreSQL, **Vercel**
+for the SPA. Both are wired as config-as-code in this repo; nothing is
+hard-coded to a domain.
+
+1. **Render (backend first).** Dashboard → *New → Blueprint* → select this
+   repo. `render.yaml` creates the free PostgreSQL database and the Docker
+   web service (health-checked at `/actuator/health`, listening on the
+   injected `$PORT`). Flyway migrates on first boot. Note the service URL
+   Render assigns (`https://cyber-heist-backend.onrender.com`-style).
+2. **Vercel (frontend).** Import this repo; `vercel.json` at the root
+   installs/builds from `frontend/` and rewrites SPA routes to
+   `index.html`. Before the first production build, set the environment
+   variable **`VITE_API_BASE_URL`** to the Render service URL from step 1
+   (it is baked in at build time). Deploy, then note the production domain
+   (`https://<project>.vercel.app`).
+3. **CORS + cookies.** Set `CORS_ALLOWED_ORIGINS` on the Render service to
+   the Vercel production origin and redeploy/restart it. The Blueprint
+   already sets `COOKIE_SECURE=true` and `COOKIE_SAME_SITE=None`: SPA and
+   API are different sites, so the refresh cookie only travels cross-site
+   with `None` + `Secure` (the server refuses to boot with `None` alone).
+   The duel WebSocket uses the same allowed-origins list.
+4. **Free-plan caveats.** The Render free web service sleeps when idle
+   (first request wakes it, slowly), and free PostgreSQL expires 30 days
+   after creation — upgrade the database plan before recycling an
+   established save. Rate limiting runs on the in-memory store (the
+   documented single-instance fallback).
+
 ---
 
 ## Running the backend

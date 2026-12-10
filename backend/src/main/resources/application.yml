@@ -61,7 +61,9 @@ spring:
       include-exception: false
 
 server:
-  port: ${SERVER_PORT:8080}
+  # SERVER_PORT wins locally (compose sets it); $PORT is what platforms
+  # like Render inject, so a bare container deploy listens where told.
+  port: ${SERVER_PORT:${PORT:8080}}
   servlet:
     context-path: /
 
@@ -118,6 +120,10 @@ app:
       # Secure = HTTPS-only refresh cookie. Set true in production; left
       # false by default so plain-HTTP local development works.
       secure: ${COOKIE_SECURE:false}
+      # Lax for same-origin/app deployments. Split-domain deployments
+      # (SPA and API on different domains) set None + COOKIE_SECURE=true
+      # so the browser sends the refresh cookie cross-site.
+      same-site: ${COOKIE_SAME_SITE:Lax}
       # Reverse proxies whose X-Forwarded-For header may be believed, as an
       # address or a CIDR block. Empty on purpose: this deployment has no proxy,
       # so the peer address is the client's address and a header from any peer
