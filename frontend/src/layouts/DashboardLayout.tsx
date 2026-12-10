@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { to: '/bosses', label: 'Bosses' },
   { to: '/achievements', label: 'Achievements' },
   { to: '/daily', label: 'Daily' },
+  { to: '/leaderboards', label: 'Leaderboards' },
   { to: '/inventory', label: 'Inventory' },
 ] as const
 

@@ -153,6 +153,19 @@ public class PlayerMilestoneService {
     }
 
     /**
+     * A consumable was used.
+     *
+     * <p>The lifetime count itself lives on the profile and is incremented by
+     * the caller in the same transaction; this records the daily counter and
+     * then evaluates, so a use can complete a daily objective and is measured
+     * by the consumable achievements like any other derived stat.
+     */
+    public List<MilestoneUnlock> consumableUsed(UUID userId, PlayerProfile profile) {
+        dailyChallenges.recordEvent(userId, DailyMetric.CONSUMABLES_USED, 1);
+        return evaluateAll(userId, profile, "consumable used");
+    }
+
+    /**
      * Catches up on anything that was due, with no new event.
      *
      * <p>This is what a player reading their achievements or opening the daily page

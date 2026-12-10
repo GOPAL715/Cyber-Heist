@@ -256,4 +256,61 @@ describe('InventoryPage', () => {
 
     expect(await screen.findByText(/do not own anything yet/i)).toBeInTheDocument()
   })
+
+  it('shows a Use action for consumables and reports the server outcome', async () => {
+    const user = userEvent.setup()
+    const energyCell = inventoryItem({
+      inventoryId: 'aaaaaaaa-0000-4000-8000-000000000010',
+      itemId: '21111111-0000-4000-8000-000000000017',
+      code: 'ENERGY_CELL',
+      name: 'Energy Cell',
+      category: 'CONSUMABLE',
+      rarity: 'UNCOMMON',
+      slot: undefined,
+      quantity: 2,
+      effects: [{ type: 'ENERGY_RESTORE', value: 60 }],
+    })
+    const fetchSpy = mockPage({ items: [energyCell] })
+      // Use result, then the refreshed inventory with one unit left.
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: {
+            inventoryItemId: energyCell.inventoryId,
+            itemCode: 'ENERGY_CELL',
+            effectType: 'ENERGY_RESTORE',
+            effectValue: 60,
+            experienceGranted: 0,
+            quantityRemaining: 1,
+            energy: 100,
+            coins: 880,
+            experience: 0,
+            level: 1,
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, data: { items: [{ ...energyCell, quantity: 1 }] } }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: equipmentLoadout() }))
+
+    renderWithProviders(<InventoryPage />)
+
+    const card = await screen.findByRole('article', { name: 'Energy Cell' })
+    expect(card).toHaveTextContent('Consumable')
+    expect(card).toHaveTextContent('×2')
+    expect(card).toHaveTextContent('+60 Energy')
+    expect(within(card).queryByRole('button', { name: 'Equip' })).not.toBeInTheDocument()
+
+    await user.click(within(card).getByRole('button', { name: 'Use' }))
+
+    expect(await screen.findByText(/energy restored to 100/i)).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Energy Cell' })).toHaveTextContent('×1')
+
+    // The use request carried no body: there is nothing for a client to state.
+    const useCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/inventory/'))
+    expect(useCall).toBeDefined()
+    const [, options] = useCall as [string, RequestInit]
+    expect(options.body).toBeUndefined()
+  })
 })

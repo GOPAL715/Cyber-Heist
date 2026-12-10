@@ -30,5 +30,6 @@ public enum AchievementRequirement {
     SKILL_LEVEL,
     BOSSES_DEFEATED,
     DAILY_CHALLENGES_COMPLETED,
-    LOGIN_STREAK
+    LOGIN_STREAK,
+    CONSUMABLES_USED
 }

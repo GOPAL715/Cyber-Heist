@@ -2,6 +2,7 @@ package com.cyberheist.shop;
 
 import com.cyberheist.common.ApiResponse;
 import com.cyberheist.security.CurrentUser;
+import com.cyberheist.shop.dto.ConsumableUseResponse;
 import com.cyberheist.shop.dto.EquipmentListResponse;
 import com.cyberheist.shop.dto.InventoryItemResponse;
 import com.cyberheist.shop.dto.InventoryListResponse;
@@ -35,15 +36,18 @@ public class InventoryController {
     private final InventoryService inventoryService;
     private final EquipmentService equipmentService;
     private final LoadoutService loadoutService;
+    private final ConsumableService consumableService;
     private final CurrentUser currentUser;
 
     public InventoryController(InventoryService inventoryService,
                                EquipmentService equipmentService,
                                LoadoutService loadoutService,
+                               ConsumableService consumableService,
                                CurrentUser currentUser) {
         this.inventoryService = inventoryService;
         this.equipmentService = equipmentService;
         this.loadoutService = loadoutService;
+        this.consumableService = consumableService;
         this.currentUser = currentUser;
     }
 
@@ -70,6 +74,20 @@ public class InventoryController {
         return ApiResponse.of(
                 equipmentService.equip(currentUser.requireId(), slot, request.inventoryItemId()),
                 "Equipped " + slot);
+    }
+
+    /**
+     * Uses one unit of an owned consumable.
+     *
+     * <p>No request body: the path carries only which owned row to consume.
+     * Whether it is consumable and what it does are catalogue facts the
+     * server reads itself.
+     */
+    @PostMapping("/inventory/{inventoryItemId}/use")
+    public ApiResponse<ConsumableUseResponse> useConsumable(@PathVariable UUID inventoryItemId) {
+        return ApiResponse.of(
+                consumableService.use(currentUser.requireId(), inventoryItemId),
+                "Consumable used");
     }
 
     /** Empties a slot. The item stays in the inventory. */

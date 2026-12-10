@@ -155,6 +155,10 @@ public class EquipmentBonusService {
             case ENERGY_EFFICIENCY -> MAX_ENERGY_EFFICIENCY;
             case MISSION_SPEED -> MAX_MISSION_SPEED;
             case PUZZLE_BONUS -> MAX_PUZZLE_BONUS;
+            // Phase 8 flat consumable grants are amounts, not percentages, and
+            // are never aggregated (consumables cannot be equipped). There is
+            // no percentage ceiling to apply.
+            case ENERGY_RESTORE, EXPERIENCE_FLAT -> Integer.MAX_VALUE;
         };
         return Math.max(0, Math.min(raw, ceiling));
     }

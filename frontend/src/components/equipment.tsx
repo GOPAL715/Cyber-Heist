@@ -63,7 +63,10 @@ interface ShopItemCardProps {
  * `item.price`, and the balance shown after a purchase comes back from it.
  */
 export function ShopItemCard({ item, coins, isBuying, onBuy }: ShopItemCardProps) {
-  const affordable = !item.owned && coins >= item.price
+  // Gear is one-per-player; consumables stack, so an owned consumable can
+  // always be bought again (the server charges per unit either way).
+  const isConsumable = item.category === 'CONSUMABLE'
+  const affordable = (isConsumable || !item.owned) && coins >= item.price
 
   return (
     <article className="panel flex h-full flex-col gap-3 p-4" aria-label={item.name}>
@@ -81,7 +84,7 @@ export function ShopItemCard({ item, coins, isBuying, onBuy }: ShopItemCardProps
       <div className="flex items-center justify-between gap-3 border-t border-slate-700/60 pt-3">
         <span className="text-sm font-bold tabular-nums text-amber-300">{item.price} coins</span>
 
-        {item.owned ? (
+        {item.owned && !isConsumable ? (
           <span className="text-xs font-semibold uppercase tracking-widest text-lime-400">
             Owned
           </span>
@@ -92,7 +95,13 @@ export function ShopItemCard({ item, coins, isBuying, onBuy }: ShopItemCardProps
             disabled={!affordable || isBuying}
             onClick={() => onBuy(item)}
           >
-            {isBuying ? 'Buying...' : affordable ? 'Buy' : 'Not enough coins'}
+            {isBuying
+              ? 'Buying...'
+              : affordable
+                ? isConsumable && item.owned
+                  ? 'Buy more'
+                  : 'Buy'
+                : 'Not enough coins'}
           </button>
         )}
       </div>
@@ -106,9 +115,11 @@ interface InventoryItemCardProps {
   isWorking: boolean
   onEquip: (item: InventoryItem) => void
   onUnequip: (slot: EquipmentSlot) => void
+  onUse: (item: InventoryItem) => void
 }
 
-export function InventoryItemCard({ item, isWorking, onEquip, onUnequip }: InventoryItemCardProps) {
+export function InventoryItemCard({ item, isWorking, onEquip, onUnequip, onUse }: InventoryItemCardProps) {
+  const isConsumable = item.category === 'CONSUMABLE'
   return (
     <article
       className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -125,13 +136,24 @@ export function InventoryItemCard({ item, isWorking, onEquip, onUnequip }: Inven
           )}
         </div>
 
-        <p className="text-xs uppercase tracking-widest text-slate-500">{slotLabel(item.slot)}</p>
+        <p className="text-xs uppercase tracking-widest text-slate-500">
+          {isConsumable ? `Consumable · ×${item.quantity}` : slotLabel(item.slot ?? '')}
+        </p>
         <p className="text-sm text-slate-400">{item.description}</p>
         <EffectList effects={item.effects} />
       </div>
 
       <div className="shrink-0">
-        {item.equipped && item.equippedIn ? (
+        {isConsumable ? (
+          <button
+            type="button"
+            className="btn-primary px-4 py-1.5 text-xs"
+            disabled={isWorking}
+            onClick={() => onUse(item)}
+          >
+            Use
+          </button>
+        ) : item.equipped && item.equippedIn ? (
           <button
             type="button"
             className="btn-secondary px-4 py-1.5 text-xs"

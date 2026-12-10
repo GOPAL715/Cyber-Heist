@@ -35,7 +35,9 @@ public class Item extends AuditableEntity {
     private ItemRarity rarity;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "equipment_slot", nullable = false, length = 16)
+    // Nullable since Phase 8: consumables have no slot (enforced by a CHECK
+    // constraint pairing category and slot in V9).
+    @Column(name = "equipment_slot", length = 16)
     private EquipmentSlot equipmentSlot;
 
     @Column(name = "price", nullable = false)

@@ -90,6 +90,9 @@ public class PlayerStatsService {
         if (needed.contains(AchievementRequirement.COINS_EARNED)) {
             builder.measure(AchievementRequirement.COINS_EARNED, profile.getCoinsEarned());
         }
+        if (needed.contains(AchievementRequirement.CONSUMABLES_USED)) {
+            builder.measure(AchievementRequirement.CONSUMABLES_USED, profile.getConsumablesUsed());
+        }
 
         if (needed.contains(AchievementRequirement.MISSIONS_COMPLETED)) {
             builder.measure(AchievementRequirement.MISSIONS_COMPLETED,

@@ -6,9 +6,12 @@ import type {
   BossDetail,
   BossEncounter,
   BossStageSubmissionPayload,
+  ConsumableUseResult,
   EquipmentLoadout,
   EquipmentSlot,
   InventoryItem,
+  Leaderboard,
+  LeaderboardBoardName,
   LoginPayload,
   Mission,
   MissionCategory,
@@ -210,6 +213,25 @@ export const equipmentService = {
       method: 'DELETE',
       token,
     })
+  },
+
+  /**
+   * Uses one unit of an owned consumable. Sends only the inventory row id:
+   * whether it is usable and what it grants are catalogue facts the server
+   * decides, and the response reports what was actually applied.
+   */
+  useConsumable(token: string, inventoryItemId: string): Promise<ConsumableUseResult> {
+    return request<ConsumableUseResult>(`/api/v1/player/inventory/${inventoryItemId}/use`, {
+      method: 'POST',
+      token,
+    })
+  },
+}
+
+/** Leaderboard reads. The board name is one of four server-defined values. */
+export const leaderboardService = {
+  board(token: string, board: LeaderboardBoardName): Promise<Leaderboard> {
+    return request<Leaderboard>(`/api/v1/player/leaderboards/${board}`, { token })
   },
 }
 

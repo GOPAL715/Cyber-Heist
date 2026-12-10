@@ -201,7 +201,7 @@ test('register, play a mission, beat a boss, shop, upgrade, log out and back in'
   await test.step('achievements show the milestones earned on the way', async () => {
     await page.getByRole('link', { name: 'Achievements' }).click()
     await page.waitForURL(/\/achievements/)
-    await expect(page.getByText(/^[1-9]\d* of 30 milestones earned$/)).toBeVisible()
+    await expect(page.getByText(/^[1-9]\d* of \d+ milestones earned$/)).toBeVisible()
     await expect(page.getByText('UNLOCKED').first()).toBeVisible()
   })
 

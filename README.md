@@ -8,7 +8,8 @@ A cyberpunk-themed browser game.
 - **Phase 4** — the item catalogue, shop, inventory and equipment.
 - **Phase 5** — the skill tree and player abilities.
 - **Phase 6** — the boss catalogue and multi-stage encounters.
-- **Phase 7 (current)** — achievements, daily challenges and login/activity streaks.
+- **Phase 7** — achievements, daily challenges and login/activity streaks.
+- **Phase 8 (current)** — consumables and leaderboards.
 
 Implemented gameplay loop:
 
@@ -27,8 +28,8 @@ And, every action feeds the milestone system:
 > Play → make progress → **unlock achievement / complete daily** → receive
 > reward → continue progress
 
-Leaderboards, friends, social feeds, multiplayer, PvP, AI-generated content,
-consumables, item sets, payments and microtransactions are **out of scope**
+Friends, social feeds, multiplayer, PvP, AI-generated content,
+item sets, payments and microtransactions are **out of scope**
 and are not implemented. The schema and code are laid out so those systems can
 be added later without a redesign.
 
@@ -955,6 +956,37 @@ Measured against the Phase 2 rewards — 15 missions paying **1133 coins** in to
 
 Item ids are fixed rather than generated, so tests and later phases can address
 an item by a stable id.
+
+---
+
+## Consumables and leaderboards (Phase 8)
+
+**Consumables** are stackable `CONSUMABLE` items with no equipment slot.
+Buying one again increments the quantity on the single inventory row
+instead of conflicting as a duplicate; using one (`POST
+/player/inventory/{inventoryItemId}/use`, no body) consumes a single unit
+and applies its one catalogue effect immediately:
+
+| Item | Price | Effect |
+| --- | --- | --- |
+| Small Energy Cell | 50 | `ENERGY_RESTORE` 30 energy |
+| Energy Cell | 120 | `ENERGY_RESTORE` 60 energy |
+| Data Spike | 400 | `EXPERIENCE_FLAT` 100 XP (bonuses apply) |
+| Overcharge Cell | 250 | `ENERGY_RESTORE` 100 energy |
+
+Energy is clamped to the maximum after regeneration is refreshed under the
+profile lock; XP pays through the same bonus-and-grant pipeline as milestone
+rewards. Uses increment the lifetime `consumables_used` counter (two
+achievements read it) and the `CONSUMABLES_USED` daily metric, through the
+same `PlayerMilestoneService` door as every other action. There is
+deliberately no coin-granting consumable: bought with coins, it would be an
+infinite-money loop by construction.
+
+**Leaderboards** (`GET /player/leaderboards/{board}`) rank recorded play —
+profiles, boss encounters, achievements — with one window-function query
+per board: `level`, `coins`, `bosses`, `achievements`. Each response holds
+the top 50 plus the caller's own row and exact rank, and the total player
+count. Boards are a closed set; an unknown name is a 400.
 
 ---
 

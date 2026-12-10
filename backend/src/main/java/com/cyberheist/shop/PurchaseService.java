@@ -84,9 +84,12 @@ public class PurchaseService {
         PlayerProfile profile = profiles.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ItemNotFoundException("Player profile not found"));
 
-        // One copy per player in Phase 4. Checked under the lock, so two
-        // simultaneous attempts to buy the same item cannot both pass.
-        if (inventory.findByUserIdAndItemId(userId, itemId).isPresent()) {
+        // Equipment is one copy per player (Phase 4), checked under the lock so
+        // two simultaneous attempts cannot both pass. Stackable consumables
+        // (Phase 8) are the exception: buying again adds a unit to the stack
+        // instead of conflicting, still charged at the catalogue price.
+        var existing = inventory.findByUserIdAndItemId(userId, itemId);
+        if (existing.isPresent() && !item.isStackable()) {
             throw new AlreadyOwnedException("You already own this item");
         }
 
@@ -100,8 +103,15 @@ public class PurchaseService {
         profile.spendCoins(price);
         profiles.save(profile);
 
-        PlayerInventoryItem granted = inventory.save(
-                new PlayerInventoryItem(UUID.randomUUID(), userId, itemId));
+        PlayerInventoryItem granted;
+        if (existing.isPresent()) {
+            granted = existing.get();
+            granted.incrementQuantity();
+            inventory.save(granted);
+        } else {
+            granted = inventory.save(
+                    new PlayerInventoryItem(UUID.randomUUID(), userId, itemId));
+        }
 
         log.info("Player {} bought {} for {} coins (balance now {})",
                 userId, item.getCode(), price, profile.getCoins());

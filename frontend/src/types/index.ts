@@ -258,7 +258,13 @@ export interface PuzzleSubmission {
 // ---------------------------------------------------------------------------
 
 /** Item categories, mirroring the backend `ItemCategory` enum. */
-export type ItemCategory = 'DEVICE' | 'PROCESSOR' | 'SECURITY' | 'SOFTWARE' | 'NETWORK'
+export type ItemCategory =
+  | 'DEVICE'
+  | 'PROCESSOR'
+  | 'SECURITY'
+  | 'SOFTWARE'
+  | 'NETWORK'
+  | 'CONSUMABLE'
 
 /** Item rarities, mirroring the backend `ItemRarity` enum. */
 export type ItemRarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'EPIC' | 'LEGENDARY'
@@ -281,6 +287,8 @@ export type ItemEffectType =
   | 'COIN_BONUS'
   | 'ENERGY_EFFICIENCY'
   | 'PUZZLE_BONUS'
+  | 'ENERGY_RESTORE'
+  | 'EXPERIENCE_FLAT'
 
 /**
  * One bonus on an item, as a percentage.
@@ -303,11 +311,11 @@ export interface ShopItem {
   description: string
   category: ItemCategory
   rarity: ItemRarity
-  /** The slot this item goes in, if it is equipment. */
-  slot: EquipmentSlot
+  /** The slot this item goes in; consumables have none (field omitted). */
+  slot?: EquipmentSlot
   /** Authoritative cost in coins. Never computed on the client. */
   price: number
-  /** True when the caller already owns it, so it cannot be bought again. */
+  /** True when the caller already owns it. Gear cannot be bought again; consumables stack. */
   owned: boolean
   effects: ItemEffect[]
 }
@@ -333,6 +341,44 @@ export interface PurchaseResult {
   coins: number
 }
 
+/** The server-reported outcome of using one consumable unit. */
+export interface ConsumableUseResult {
+  inventoryItemId: string
+  itemCode: string
+  effectType: ItemEffectType
+  effectValue: number
+  /** XP actually credited after bonuses; 0 for energy consumables. */
+  experienceGranted: number
+  quantityRemaining: number
+  energy: number
+  coins: number
+  experience: number
+  level: number
+}
+
+/** The boards the leaderboard endpoint serves, by path value. */
+export type LeaderboardBoardName = 'level' | 'coins' | 'bosses' | 'achievements'
+
+/** One ranked player. Ranks are unique ordinal positions on the board. */
+export interface LeaderboardEntry {
+  rank: number
+  userId: string
+  username: string
+  level: number
+  experience: number
+  coins: number
+  bossVictories: number
+  achievementsUnlocked: number
+}
+
+/** A board's top entries plus the caller's own standing on it. */
+export interface Leaderboard {
+  board: LeaderboardBoardName
+  entries: LeaderboardEntry[]
+  self: LeaderboardEntry | null
+  totalPlayers: number
+}
+
 /** An owned item, with its equipped state resolved server-side. */
 export interface InventoryItem {
   /** Identifies the ownership row. This is what an equip request sends. */
@@ -343,7 +389,8 @@ export interface InventoryItem {
   description: string
   category: ItemCategory
   rarity: ItemRarity
-  slot: EquipmentSlot
+  /** Slot for equipment; consumables have none (field omitted by the API). */
+  slot?: EquipmentSlot
   quantity: number
   equipped: boolean
   /** The slot it occupies, or null when it is not equipped. */
