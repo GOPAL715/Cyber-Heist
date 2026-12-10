@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -125,6 +126,20 @@ public class GlobalExceptionHandler {
         log.warn("Data integrity violation on {}: {}",
                 request.getRequestURI(), ex.getMostSpecificCause().getMessage());
         return build(HttpStatus.CONFLICT, "That request conflicts with existing data", request);
+    }
+
+    /**
+     * A concurrent transaction won the race this request lost (deadlock victim,
+     * lock timeout, or optimistic-version conflict). Semantically the same family
+     * as the constraint race above — the client’s state changed under it — so it
+     * is a 409 the caller can retry, never a 500.
+     */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleConcurrencyFailure(ConcurrencyFailureException ex,
+                                                                     HttpServletRequest request) {
+        log.warn("Concurrency failure on {}: {}", request.getRequestURI(), ex.toString());
+        return build(HttpStatus.CONFLICT,
+                "That request conflicts with a concurrent update — please retry", request);
     }
 
     /**

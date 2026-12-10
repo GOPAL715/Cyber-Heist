@@ -7,12 +7,14 @@ import com.cyberheist.daily.DailyChallengeService;
 import com.cyberheist.daily.DailyMetric;
 import com.cyberheist.daily.StreakService;
 import com.cyberheist.player.PlayerProfile;
+import com.cyberheist.player.PlayerProfileRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The single door between Phase 1-6 and Phase 7.
@@ -68,15 +70,18 @@ public class PlayerMilestoneService {
     private final DailyChallengeService dailyChallenges;
     private final StreakService streaks;
     private final ActivityService activity;
+    private final PlayerProfileRepository profiles;
 
     public PlayerMilestoneService(AchievementService achievements,
                                   DailyChallengeService dailyChallenges,
                                   StreakService streaks,
-                                  ActivityService activity) {
+                                  ActivityService activity,
+                                  PlayerProfileRepository profiles) {
         this.achievements = achievements;
         this.dailyChallenges = dailyChallenges;
         this.streaks = streaks;
         this.activity = activity;
+        this.profiles = profiles;
     }
 
     /**
@@ -195,11 +200,22 @@ public class PlayerMilestoneService {
      * event is not a shortcut around the rules - it is the same computation the
      * event path runs, and it pays exactly what it would have paid then.
      */
+    @Transactional
     public List<MilestoneUnlock> evaluateOnly(UUID userId, PlayerProfile profile) {
         return evaluateAll(userId, profile, "read");
     }
 
     private List<MilestoneUnlock> evaluateAll(UUID userId, PlayerProfile profile, String cause) {
+        // Serialize evaluation per player with the profile lock FIRST - the
+        // application's one lock order. The streak/daily/achievement services
+        // each take this lock when their caller does not already hold it, but
+        // without taking it here, before any of them touches their own rows,
+        // two concurrent evaluations could lock streak/daily rows in opposite
+        // orders and deadlock into a 500 instead of one clean 409. Callers
+        // that already hold the lock (missions, bosses, purchases...) re-lock
+        // the same row in the same transaction, which is a no-op.
+        profiles.findByUserIdForUpdate(userId);
+
         List<MilestoneUnlock> unlocked = new ArrayList<>();
 
         unlocked.addAll(streaks.recordActivity(userId, profile));
