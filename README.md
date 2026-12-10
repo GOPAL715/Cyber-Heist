@@ -11,7 +11,9 @@ A cyberpunk-themed browser game.
 - **Phase 7** — achievements, daily challenges and login/activity streaks.
 - **Phase 8** — consumables and leaderboards.
 - **Phase 9** — item sets.
-- **Phase 10 (current)** — friends.
+- **Phase 10** — friends.
+- **Phase 11** — friends activity feed.
+- **Phase 12 (current)** — async puzzle duels between friends.
 
 Implemented gameplay loop:
 
@@ -30,7 +32,7 @@ And, every action feeds the milestone system:
 > Play → make progress → **unlock achievement / complete daily** → receive
 > reward → continue progress
 
-Social feeds, multiplayer, PvP, AI-generated content,
+Social feeds, realtime multiplayer, AI-generated content,
 payments and microtransactions are **out of scope**
 and are not implemented. The schema and code are laid out so those systems can
 be added later without a redesign.
@@ -1001,7 +1003,18 @@ each set's progress and which thresholds are active.
 send by username, and sending back to a pending sender accepts theirs
 instead of creating a second row. Declined requests can be re-sent.
 Profiles are visible only to accepted friends (everyone else gets a 404),
-and unfriending deletes the row. There is no activity feed yet.
+and unfriending deletes the row. Friends also see an activity feed
+(achievement unlocks, boss victories, level-ups) recorded at the single
+doors those events pass through.
+
+**Async puzzle duels** (Phase 12) are best-of-one races against a friend:
+the challenger picks puzzle type and difficulty, the opponent accepts, and
+each side then plays the same kind of puzzle — own seed, own window —
+whenever they're ready. The faster correct answer wins (wrong answer or
+expired window loses; a duel unresolved 24h after activation expires,
+solver wins by forfeit or it draws). Attempts reuse `puzzle_attempts` with
+`duel_id` as the third owner; wins pay through the ordinary reward pipeline
+and count toward the `DUELS_WON` daily metric, achievements and feed.
 
 ---
 

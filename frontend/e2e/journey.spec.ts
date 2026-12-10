@@ -6,7 +6,9 @@ import { solvePuzzle, type PuzzleLike } from './support/puzzles'
 
 const execFileAsync = promisify(execFile)
 
-const BACKEND_URL = 'http://localhost:8080'
+// Mirrors playwright.config.ts: honour E2E_BACKEND_PORT so the journey can
+// run on a machine where 8080 is already taken by an unrelated dev server.
+const BACKEND_URL = `http://localhost:${process.env.E2E_BACKEND_PORT ?? '8080'}`
 const PASSWORD = 'Str0ng!Passw0rd'
 const e2eDatabase = resolveE2eDatabaseConfig(process.env)
 

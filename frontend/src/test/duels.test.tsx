@@ -1,0 +1,160 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DuelsPage } from '@/pages/DuelsPage'
+import { saveSession } from '@/services/sessionStorage'
+import { jsonResponse, renderWithProviders, tokens } from './helpers'
+import { sequencePuzzle } from './missionFixtures'
+import type { DuelView, FriendSummary } from '@/types'
+
+const bob: FriendSummary = {
+  userId: '33333333-3333-3333-3333-333333333333',
+  username: 'bob',
+  level: 7,
+  experience: 2400,
+  coins: 1500,
+  bossVictories: 1,
+  achievementsUnlocked: 4,
+}
+
+const pendingDuel: DuelView = {
+  id: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+  challengerId: bob.userId,
+  challengerUsername: 'bob',
+  opponentId: tokens.user.id,
+  opponentUsername: 'shadow',
+  puzzleType: 'SEQUENCE',
+  difficulty: 'EASY',
+  status: 'PENDING',
+  winnerUsername: null,
+  createdAt: '2026-12-10T00:00:00Z',
+  activatedAt: null,
+  completedAt: null,
+  myAttemptStatus: null,
+  myElapsedSeconds: null,
+  opponentAttemptStatus: 'NOT_STARTED',
+  opponentElapsedSeconds: null,
+}
+
+const activeDuel: DuelView = {
+  ...pendingDuel,
+  status: 'ACTIVE',
+  activatedAt: '2026-12-10T00:05:00Z',
+}
+
+/**
+ * URL-routed fake API (see friends.test.tsx for why: queue mocks misalign
+ * under parallel load and can fall through to the real network).
+ */
+function mockDuelsApi(options: { initialDuels?: DuelView[] } = {}) {
+  const state = { accepted: false, submitted: false }
+  const currentDuel = () => {
+    if (state.submitted) {
+      return {
+        ...activeDuel,
+        challengerId: tokens.user.id,
+        challengerUsername: 'shadow',
+        opponentId: bob.userId,
+        opponentUsername: 'bob',
+      }
+    }
+    return state.accepted ? activeDuel : pendingDuel
+  }
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = String(input)
+    const method = (init as RequestInit | undefined)?.method ?? 'GET'
+
+    if (url.includes('/api/v1/users/me')) {
+      return jsonResponse({ success: true, data: tokens.user })
+    }
+    if (url.includes('/api/v1/player/duels') && url.includes('/submit')) {
+      state.submitted = true
+      const duel = currentDuel()
+      return jsonResponse({
+        success: true,
+        data: {
+          duel: {
+            ...duel,
+            status: 'COMPLETED',
+            winnerUsername: 'shadow',
+            myAttemptStatus: 'SUCCEEDED',
+            myElapsedSeconds: 4,
+            opponentAttemptStatus: 'ACTIVE',
+          },
+          outcome: 'WON',
+        },
+      })
+    }
+    if (url.includes('/api/v1/player/duels') && url.includes('/start')) {
+      return jsonResponse({ success: true, data: { duel: currentDuel(), puzzle: sequencePuzzle() } })
+    }
+    if (url.includes('/api/v1/player/duels') && url.includes('/accept')) {
+      state.accepted = true
+      return jsonResponse({ success: true, data: currentDuel() })
+    }
+    if (url.includes('/api/v1/player/duels') && method === 'GET') {
+      const duel = currentDuel()
+      const list = state.submitted || state.accepted ? [duel] : (options.initialDuels ?? [pendingDuel])
+      return jsonResponse({ success: true, data: list })
+    }
+    if (url.includes('/api/v1/player/friends')) {
+      return jsonResponse({ success: true, data: [bob] })
+    }
+    return jsonResponse({ success: false, message: 'Not mocked: ' + url }, 404)
+  })
+}
+
+function signIn() {
+  saveSession({
+    accessToken: tokens.accessToken,
+    user: tokens.user,
+  })
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  signIn()
+})
+
+describe('DuelsPage', () => {
+  it('shows an incoming challenge and accepts it', async () => {
+    const user = userEvent.setup()
+    mockDuelsApi()
+
+    renderWithProviders(<DuelsPage />)
+
+    const cards = await screen.findAllByRole('article', { name: 'bob' })
+    const card = cards.find((candidate) => candidate.textContent?.includes('challenged you'))
+    if (!card) throw new Error('incoming duel card not found')
+    expect(card).toHaveTextContent('challenged you')
+
+    await user.click(within(card).getByRole('button', { name: 'Accept' }))
+
+    expect(await screen.findByText(/duel against bob accepted/i, {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeInTheDocument()
+  })
+
+  it('plays the issued puzzle and reports the win', async () => {
+    const user = userEvent.setup()
+    const myActive: DuelView = {
+      ...activeDuel,
+      challengerId: tokens.user.id,
+      challengerUsername: 'shadow',
+      opponentId: bob.userId,
+      opponentUsername: 'bob',
+    }
+    mockDuelsApi({ initialDuels: [myActive] })
+
+    renderWithProviders(<DuelsPage />)
+
+    const row = await screen.findByRole('article', { name: 'bob' })
+    await user.click(within(row).getByRole('button', { name: 'Play' }))
+
+    // The issued sequence puzzle renders its options; submitting the right
+    // one resolves the duel in the mock's scripted win.
+    await user.click(await screen.findByRole('radio', { name: '32' }))
+    await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+    expect(await screen.findByText(/you won the duel/i, {}, { timeout: 5000 })).toBeInTheDocument()
+  })
+})

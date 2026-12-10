@@ -42,7 +42,10 @@ import { resolveE2eDatabaseConfig } from './e2e/support/databaseSafety'
  *   SQL fixtures applied to the disposable database; earning them through the
  *   API would take far longer than a journey test should.
  */
-const BACKEND_URL = 'http://localhost:8080'
+// E2E_BACKEND_PORT exists for machines where 8080 is already taken by an
+// unrelated dev server; CI leaves it unset and gets the historical 8080.
+const BACKEND_PORT = process.env.E2E_BACKEND_PORT ?? '8080'
+const BACKEND_URL = `http://localhost:${BACKEND_PORT}`
 const FRONTEND_URL = 'http://localhost:5173'
 const e2eDatabase = resolveE2eDatabaseConfig(process.env)
 
@@ -65,6 +68,7 @@ export default defineConfig({
       timeout: 180_000,
       reuseExistingServer: false,
       env: {
+        SERVER_PORT: BACKEND_PORT,
         JWT_SECRET:
           process.env.E2E_JWT_SECRET ??
           'e2e-only-secret-value-that-is-long-enough-for-hmac-sha256-signing',

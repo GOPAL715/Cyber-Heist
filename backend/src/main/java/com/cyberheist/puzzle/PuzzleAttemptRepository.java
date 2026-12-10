@@ -68,6 +68,9 @@ public interface PuzzleAttemptRepository extends JpaRepository<PuzzleAttempt, UU
     /** Every puzzle generated for one encounter, in stage order. */
     List<PuzzleAttempt> findByBossEncounterIdOrderByAttemptNumberAsc(UUID bossEncounterId);
 
+    /** Both sides' puzzles for a duel (at most one per player). */
+    List<PuzzleAttempt> findByDuelId(UUID duelId);
+
     /**
      * Expires any still-open boss puzzle for an encounter.
      *

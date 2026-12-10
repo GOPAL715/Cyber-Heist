@@ -8,6 +8,9 @@ import type {
   BossStageSubmissionPayload,
   ActivityFeedItem,
   ConsumableUseResult,
+  DuelPlayView,
+  DuelSubmitView,
+  DuelView,
   EquipmentLoadout,
   FriendProfile,
   FriendRequestView,
@@ -19,6 +22,8 @@ import type {
   LoginPayload,
   Mission,
   MissionCategory,
+  MissionDifficulty,
+  PuzzleType,
   MissionCompletion,
   MissionStart,
   PlayerProfile,
@@ -296,6 +301,56 @@ export const friendService = {
   /** Friends' recent headline activity, newest first. */
   activity(token: string, limit = 20): Promise<ActivityFeedItem[]> {
     return request<ActivityFeedItem[]>(`/api/v1/player/friends/activity?limit=${limit}`, { token })
+  },
+}
+
+/**
+ * Async duel calls.
+ *
+ * <p>Creation states the opponent and the race terms; submission states a
+ * puzzle id and an answer. Seeds, windows, elapsed times, the winner and
+ * the payout are all server-derived and reported back, never computed here.
+ */
+export const duelService = {
+  create(
+    token: string,
+    opponentId: string,
+    puzzleType: PuzzleType,
+    difficulty: MissionDifficulty,
+  ): Promise<DuelView> {
+    return request<DuelView>('/api/v1/player/duels', {
+      method: 'POST',
+      token,
+      body: { opponentId, puzzleType, difficulty },
+    })
+  },
+
+  mine(token: string): Promise<DuelView[]> {
+    return request<DuelView[]>('/api/v1/player/duels', { token })
+  },
+
+  get(token: string, duelId: string): Promise<DuelPlayView> {
+    return request<DuelPlayView>(`/api/v1/player/duels/${duelId}`, { token })
+  },
+
+  accept(token: string, duelId: string): Promise<DuelView> {
+    return request<DuelView>(`/api/v1/player/duels/${duelId}/accept`, { method: 'POST', token })
+  },
+
+  decline(token: string, duelId: string): Promise<DuelView> {
+    return request<DuelView>(`/api/v1/player/duels/${duelId}/decline`, { method: 'POST', token })
+  },
+
+  start(token: string, duelId: string): Promise<DuelPlayView> {
+    return request<DuelPlayView>(`/api/v1/player/duels/${duelId}/start`, { method: 'POST', token })
+  },
+
+  submit(token: string, duelId: string, puzzleId: string, answer: string): Promise<DuelSubmitView> {
+    return request<DuelSubmitView>(`/api/v1/player/duels/${duelId}/submit`, {
+      method: 'POST',
+      token,
+      body: { puzzleId, answer },
+    })
   },
 }
 

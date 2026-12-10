@@ -172,6 +172,22 @@ public class PlayerMilestoneService {
     }
 
     /**
+     * A duel was won.
+     *
+     * <p>Counts the win and carries the actual payout into today's XP/coin
+     * totals, like a boss victory does; the lifetime win itself is counted
+     * by the achievements from the duels table. Losses record nothing — a
+     * duel loss is not progress toward anything.
+     */
+    public List<MilestoneUnlock> duelWon(UUID userId, PlayerProfile profile,
+                                         long earnedXp, long earnedCoins) {
+        dailyChallenges.recordEvent(userId, DailyMetric.DUELS_WON, 1);
+        dailyChallenges.recordEvent(userId, DailyMetric.XP_EARNED, earnedXp);
+        dailyChallenges.recordEvent(userId, DailyMetric.COINS_EARNED, earnedCoins);
+        return evaluateAll(userId, profile, "duel won");
+    }
+
+    /**
      * Catches up on anything that was due, with no new event.
      *
      * <p>This is what a player reading their achievements or opening the daily page
