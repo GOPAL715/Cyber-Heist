@@ -142,9 +142,17 @@ const dailyOverview: DailyOverview = {
 }
 
 /**
- * Mocks the calls the dashboard makes in order: session restore, then the
- * profile, loadout, boss list, achievements and daily overview fetched together,
- * then the mission board list.
+ * URL-routed fake for the calls the dashboard makes: session restore, then
+ * the profile, loadout, boss list, achievements and daily overview, then
+ * the mission board list.
+ *
+ * <p>Routing (rather than a queue of one-off responses) because the exact
+ * interleaving of the auth provider's restore/refresh with the page's own
+ * parallel fetches varies under load; a misaligned queue then hands each
+ * caller another endpoint's payload and the failure looks like a rendering
+ * bug. URL routing makes every response independent of call order and
+ * count, and an unmatched URL fails loudly as a 404 instead of falling
+ * through to the real network.
  */
 function mockDashboardRequests(overrides: {
   profile?: PlayerProfile
@@ -152,31 +160,41 @@ function mockDashboardRequests(overrides: {
   bosses?: typeof openBoss[]
   missions?: Mission[]
   daily?: DailyOverview
+  meUnauthorized?: boolean
+  profileError?: boolean
 } = {}) {
-  return vi
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: overrides.profile ?? profile }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: overrides.loadout ?? loadout }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: overrides.bosses ?? [openBoss] }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: [] }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: overrides.daily ?? dailyOverview }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({
-        success: true,
-        data: overrides.missions ?? [availableMission],
-      }),
-    )
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input)
+    if (url.includes('/api/v1/auth/refresh')) {
+      return jsonResponse({ success: true, data: tokens })
+    }
+    if (url.includes('/api/v1/users/me')) {
+      return overrides.meUnauthorized
+        ? jsonResponse({ success: false, message: 'Authentication required' }, 401)
+        : jsonResponse({ success: true, data: tokens.user })
+    }
+    if (url.includes('/api/v1/player/profile')) {
+      return overrides.profileError
+        ? jsonResponse({ success: false, message: 'Profile unavailable right now' }, 500)
+        : jsonResponse({ success: true, data: overrides.profile ?? profile })
+    }
+    if (url.includes('/api/v1/player/equipment')) {
+      return jsonResponse({ success: true, data: overrides.loadout ?? loadout })
+    }
+    if (url.includes('/api/v1/player/bosses')) {
+      return jsonResponse({ success: true, data: overrides.bosses ?? [openBoss] })
+    }
+    if (url.includes('/api/v1/player/achievements')) {
+      return jsonResponse({ success: true, data: [] })
+    }
+    if (url.includes('/api/v1/player/daily')) {
+      return jsonResponse({ success: true, data: overrides.daily ?? dailyOverview })
+    }
+    if (url.includes('/api/v1/player/missions')) {
+      return jsonResponse({ success: true, data: overrides.missions ?? [availableMission] })
+    }
+    return jsonResponse({ success: false, message: 'Not mocked: ' + url }, 404)
+  })
 }
 
 /** Persists a session so AuthProvider treats the visitor as signed in. */
@@ -273,24 +291,8 @@ describe('DashboardPage', () => {
     // The stored access token has expired, so restoring the session fails.
     signIn('expired-token')
 
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      // Session restore rejected.
-      .mockResolvedValueOnce(jsonResponse({ success: false, message: 'Authentication required' }, 401))
-      // Refresh using the stored refresh token.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens }))
-      // Profile with the rotated access token.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: profile }))
-      // Loadout, fetched alongside the profile.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: loadout }))
-      // Boss list, for the dashboard's next-boss pointer.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [openBoss] }))
-      // Achievements, for the dashboard's milestone summary.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      // Daily overview, for the dashboard's challenge panel.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: dailyOverview }))
-      // Mission board list.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [availableMission] }))
+    // Session restore is rejected, so recovery must refresh before loading.
+    const fetchSpy = mockDashboardRequests({ meUnauthorized: true })
 
     renderWithProviders(<DashboardPage />)
 
@@ -315,11 +317,7 @@ describe('DashboardPage', () => {
   it('shows an error message when the profile cannot be loaded', async () => {
     signIn()
 
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockResolvedValueOnce(
-        jsonResponse({ success: false, message: 'Profile unavailable right now' }, 500),
-      )
+    mockDashboardRequests({ profileError: true })
 
     renderWithProviders(<DashboardPage />)
 

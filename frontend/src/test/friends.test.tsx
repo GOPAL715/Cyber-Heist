@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { FriendsPage } from '@/pages/FriendsPage'
 import { saveSession } from '@/services/sessionStorage'
 import { jsonResponse, renderWithProviders, tokens } from './helpers'
-import type { FriendProfile, FriendRequestView, FriendSummary } from '@/types'
+import type { ActivityFeedItem, FriendProfile, FriendRequestView, FriendSummary } from '@/types'
 
 const bobSummary: FriendSummary = {
   userId: '33333333-3333-3333-3333-333333333333',
@@ -24,6 +24,81 @@ const bobRequest: FriendRequestView = {
   createdAt: '2026-12-10T00:00:00Z',
 }
 
+const carolActivity: ActivityFeedItem = {
+  id: '55555555-5555-5555-5555-555555555555',
+  userId: '66666666-6666-6666-6666-666666666666',
+  username: 'carol',
+  type: 'ACHIEVEMENT_UNLOCKED',
+  detail: 'First Steps',
+  createdAt: '2026-12-10T01:00:00Z',
+}
+
+/**
+ * URL-routed fake API with mutable social state.
+ *
+ * <p>Queue-based mocks proved fragile here: the page loads four lists in
+ * parallel and the auth provider restores concurrently, so the exact call
+ * order (and any retry) varies under load, a misaligned queue silently
+ * falls through to the real network, and the test fails against whatever
+ * happens to answer on the API port. Routing by URL with explicit state
+ * makes every response independent of call order and count.
+ */
+function mockApi(state: {
+  friends?: FriendSummary[]
+  incoming?: FriendRequestView[]
+  outgoing?: FriendRequestView[]
+  activity?: ActivityFeedItem[]
+  sendStatus?: number
+  sendMessage?: string
+  profile?: FriendProfile
+} = {}) {
+  const accepted = { value: false }
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const url = String(input)
+    const method = (init as RequestInit | undefined)?.method ?? 'GET'
+
+    if (url.includes('/users/me')) {
+      return jsonResponse({ success: true, data: tokens.user })
+    }
+    if (url.includes('/friends/requests/incoming')) {
+      return jsonResponse({ success: true, data: accepted.value ? [] : (state.incoming ?? []) })
+    }
+    if (url.includes('/friends/requests/outgoing')) {
+      return jsonResponse({ success: true, data: state.outgoing ?? [] })
+    }
+    if (url.includes('/friends/activity')) {
+      return jsonResponse({ success: true, data: state.activity ?? [] })
+    }
+    if (url.includes('/accept')) {
+      accepted.value = true
+      return jsonResponse({ success: true, data: { ...bobRequest, status: 'ACCEPTED' } })
+    }
+    if (url.includes('/decline')) {
+      return jsonResponse({ success: true, data: { ...bobRequest, status: 'DECLINED' } })
+    }
+    if (url.includes('/friends/requests') && method === 'POST') {
+      const status = state.sendStatus ?? 200
+      if (status !== 200) {
+        return jsonResponse({ success: false, message: state.sendMessage ?? 'Player not found' }, status)
+      }
+      return jsonResponse({
+        success: true,
+        data: { ...bobRequest, id: '77777777-7777-7777-7777-777777777777', fromUsername: 'shadow', toUsername: 'ghostline' },
+      })
+    }
+    if (url.includes('/profile')) {
+      return jsonResponse({ success: true, data: state.profile })
+    }
+    if (url.includes('/player/friends')) {
+      return jsonResponse({
+        success: true,
+        data: accepted.value ? [bobSummary] : (state.friends ?? []),
+      })
+    }
+    return jsonResponse({ success: false, message: 'Not mocked: ' + url }, 404)
+  })
+}
+
 function signIn() {
   saveSession({
     accessToken: tokens.accessToken,
@@ -39,35 +114,7 @@ beforeEach(() => {
 describe('FriendsPage', () => {
   it('renders incoming requests and accepts one, re-reading the lists', async () => {
     const user = userEvent.setup()
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [bobRequest] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(
-        jsonResponse({
-          success: true,
-          data: [
-            {
-              id: '55555555-5555-5555-5555-555555555555',
-              userId: '66666666-6666-6666-6666-666666666666',
-              username: 'carol',
-              type: 'ACHIEVEMENT_UNLOCKED',
-              detail: 'First Steps',
-              createdAt: '2026-12-10T01:00:00Z',
-            },
-          ],
-        }),
-      )
-      // Accept result, then the four refreshed lists with bob now a friend.
-      .mockResolvedValueOnce(
-        jsonResponse({ success: true, data: { ...bobRequest, status: 'ACCEPTED' } }),
-      )
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [bobSummary] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
+    const fetchSpy = mockApi({ incoming: [bobRequest], activity: [carolActivity] })
 
     renderWithProviders(<FriendsPage />)
 
@@ -92,13 +139,7 @@ describe('FriendsPage', () => {
       ...bobSummary,
       memberSince: '2026-01-15T00:00:00Z',
     }
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [bobSummary] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: profile }))
+    mockApi({ friends: [bobSummary], profile })
 
     renderWithProviders(<FriendsPage />)
 
@@ -114,15 +155,7 @@ describe('FriendsPage', () => {
 
   it('sends a request by username and surfaces server errors', async () => {
     const user = userEvent.setup()
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      .mockResolvedValueOnce(
-        jsonResponse({ success: false, message: 'Player not found' }, 404),
-      )
+    mockApi({ sendStatus: 404, sendMessage: 'Player not found' })
 
     renderWithProviders(<FriendsPage />)
 
