@@ -14,7 +14,9 @@ A cyberpunk-themed browser game.
 - **Phase 10** — friends.
 - **Phase 11** — friends activity feed.
 - **Phase 12** — async puzzle duels between friends.
-- **Phase 13 (current)** — realtime duel transport (WebSocket).
+- **Phase 13** — realtime duel transport (WebSocket).
+- **Phase 14** — random-opponent matchmaking and presence.
+- **Phase 15 (current)** — generative puzzle families (Anagram, Arithmetic).
 
 Implemented gameplay loop:
 
@@ -141,6 +143,8 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `PATTERN` | `puzzle/provider/PatternPuzzleProvider.java` | 3×3 or 4×4 symbol grid with one gap | 150–300 s |
 | `LOGIC` | `puzzle/provider/LogicPuzzleProvider.java` | Node/edge graph; one island head is the answer, all distractors lie on the reachable path | 180–330 s |
 | `TIMED` | `puzzle/provider/TimedPuzzleProvider.java` | Recall a displayed code before it is hidden | 45–12 s |
+| `ANAGRAM` | `puzzle/provider/AnagramPuzzleProvider.java` | Unscramble a banked word (length by difficulty) | 120–210 s |
+| `ARITHMETIC` | `puzzle/provider/ArithmeticPuzzleProvider.java` | Equation with one hidden value (two-step at HARD+) | 90–180 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 

@@ -106,7 +106,14 @@ export type MissionDifficulty = 'EASY' | 'MEDIUM' | 'HARD' | 'ELITE'
 export type MissionStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED'
 
 /** The puzzle families the backend engine can generate. */
-export type PuzzleType = 'CIPHER' | 'SEQUENCE' | 'PATTERN' | 'LOGIC' | 'TIMED'
+export type PuzzleType =
+  | 'CIPHER'
+  | 'SEQUENCE'
+  | 'PATTERN'
+  | 'LOGIC'
+  | 'TIMED'
+  | 'ANAGRAM'
+  | 'ARITHMETIC'
 
 /**
  * A mission as the server presents it, already decorated with the caller's
