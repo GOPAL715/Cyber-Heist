@@ -46,17 +46,21 @@ public record PuzzleSubmissionResponse(
                 rewards, progression, player, true, false, false);
     }
 
-    /** A failed or expired submission. Never carries a reward. */
+    /**
+     * A failed or expired submission. Never carries a reward.
+     *
+     * <p>{@code canRetry} is true for both: a wrong answer and a missed window
+     * both leave the mission open, and starting it again issues a fresh puzzle.
+     */
     public static PuzzleSubmissionResponse rejected(MissionCompletionResponse.MissionSummary mission,
                                                     PuzzleType puzzleType,
                                                     PuzzleOutcome outcome,
                                                     String message,
                                                     ProgressionResult progression,
                                                     EnergySnapshot player) {
-        boolean expired = outcome == PuzzleOutcome.EXPIRED;
         return new PuzzleSubmissionResponse(mission, puzzleType, outcome, message,
                 new MissionCompletionResponse.Rewards(0L, 0L), progression, player,
-                false, false, !expired);
+                false, false, true);
     }
 
     /** A repeat submission against an already-solved puzzle. Awards nothing. */

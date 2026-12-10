@@ -355,43 +355,43 @@ try {
         "level $($profile.level) with $($profile.experience) XP from $solved solved of $plays played (out of $($missions.Count) solvable of $($all.Count) missions)"
 
     <#
-      The level-6 gate cannot be crossed by this script, and the reason is worth
-      stating rather than working around. Level 6 needs roughly 1,319 XP; the
-      entire solvable mission catalogue yields about 1,170. The remaining XP sits
-      in CRYPTOGRAPHY missions, which are CIPHER puzzles whose plaintext is
-      random letters rather than words, so there is nothing in the prompt to
-      reason from. Writing the level straight into the database, or reading a
-      CIPHER answer out of a seed, would make the checks below pass while proving
-      nothing about the server.
-
-      So the encounter lifecycle - the single energy charge, a real defeat, the
+      The encounter lifecycle - the single energy charge, a real defeat, the
       defeat cooldown, the history row, the reward path - is covered by
-      BossEncounterIntegrationTest instead, against the real service with a
-      level-6 fixture. What this script verifies live is everything up to and
-      including the gate, which is where a client actually meets the feature
-      first.
+      BossEncounterIntegrationTest against the real service with a level-6
+      fixture, and deliberately not faked here. What this script verifies live
+      is everything up to and including the gate, which is where a client
+      actually meets the feature first.
+
+      The gate is asserted against whichever boss is next above the level the
+      player actually reached rather than a hard-coded "level 5": Phase 7
+      milestone payouts add XP on top of the mission rewards, so the mission
+      loop that used to stop just short of level 6 now crosses it. The rule
+      under test is unchanged - a boss above your level reports LOCKED, names
+      its own requirement, and refuses a start.
     #>
 
     # --------------------------------------- 5. the gate still holds after that
     $bosses = (Get '/api/v1/player/bosses' $tokenA).data
-    $firewall = $bosses | Where-Object { $_.code -eq 'THE_FIREWALL' }
-    Check '5. the gate still refuses the level-6 boss at level 5' `
-        ($firewall.canStart -eq $false -and $firewall.availability -eq 'LOCKED' `
-            -and $firewall.blockedReason -like '*level 6*') `
-        "availability $($firewall.availability), reason '$($firewall.blockedReason)'"
+    $nextLocked = $bosses |
+        Where-Object { $_.requiredLevel -gt $profile.level } |
+        Sort-Object requiredLevel | Select-Object -First 1
+    Check '5. the next boss gate refuses the level the player actually reached' `
+        ($nextLocked.canStart -eq $false -and $nextLocked.availability -eq 'LOCKED' `
+            -and $nextLocked.blockedReason -like "*level $($nextLocked.requiredLevel)*") `
+        "$($nextLocked.code) needs level $($nextLocked.requiredLevel); availability $($nextLocked.availability), reason '$($nextLocked.blockedReason)' at player level $($profile.level)"
 
-    $stillRefused = Post "/api/v1/player/bosses/$($firewall.id)/start" $tokenA $null
+    $stillRefused = Post "/api/v1/player/bosses/$($nextLocked.id)/start" $tokenA $null
     Check '5b. and the server still refuses the start' `
-        ($stillRefused.status -eq 400 -and $stillRefused.message -like '*level 6*') `
+        ($stillRefused.status -eq 400 -and $stillRefused.message -like "*level $($nextLocked.requiredLevel)*") `
         "status $($stillRefused.status), message '$($stillRefused.message)'"
 
-    $phantom = $bosses | Where-Object { $_.code -eq 'THE_PHANTOM' }
-    $phantomTry = Post "/api/v1/player/bosses/$($phantom.id)/start" $tokenA $null
+    $highest = $bosses | Sort-Object requiredLevel -Descending | Select-Object -First 1
+    $highestTry = Post "/api/v1/player/bosses/$($highest.id)/start" $tokenA $null
     Check '5c. a further boss names its own, higher gate' `
-        ($phantomTry.status -eq 400 -and $phantomTry.message -like '*level 10*') `
-        "status $($phantomTry.status), message '$($phantomTry.message)'"
+        ($highestTry.status -eq 400 -and $highestTry.message -like "*level $($highest.requiredLevel)*") `
+        "status $($highestTry.status), message '$($highestTry.message)'"
 
-    $detail = (Get "/api/v1/player/bosses/$($firewall.id)" $tokenA).data
+    $detail = (Get "/api/v1/player/bosses/$($nextLocked.id)" $tokenA).data
     Check '5d. detail reports the catalogue cooldowns' `
         ($detail.cooldownVictoryMinutes -eq 720 -and $detail.cooldownDefeatMinutes -eq 30) `
         "victory $($detail.cooldownVictoryMinutes) min, defeat $($detail.cooldownDefeatMinutes) min"

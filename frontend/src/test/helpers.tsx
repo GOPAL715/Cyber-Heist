@@ -23,7 +23,6 @@ export function renderWithProviders(
 /** A signed-in player, used across the auth and dashboard tests. */
 export const tokens: AuthTokens = {
   accessToken: 'access-token',
-  refreshToken: 'refresh-token',
   tokenType: 'Bearer',
   expiresIn: 900,
   user: {

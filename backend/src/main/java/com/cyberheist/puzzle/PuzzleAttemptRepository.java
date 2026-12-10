@@ -23,14 +23,19 @@ public interface PuzzleAttemptRepository extends JpaRepository<PuzzleAttempt, UU
      */
     List<PuzzleAttempt> findByUserIdAndMissionIdOrderByAttemptNumberAsc(UUID userId, UUID missionId);
 
+    /** Reads a puzzle by its public id, taking no lock. */
+    Optional<PuzzleAttempt> findByPuzzleId(UUID puzzleId);
+
     /**
      * Loads a puzzle for update, serialising concurrent submissions.
      *
      * <p>The pessimistic write lock is what makes the single-submission rule hold
      * under concurrency: two simultaneous submissions run one after the other,
-     * so the second observes {@code SUCCEEDED} and awards nothing. Locking the
-     * puzzle before the mission progress row also fixes a global lock order,
-     * which is what stops two requests from deadlocking.
+     * so the second observes {@code SUCCEEDED} and awards nothing.
+     *
+     * <p>Callers take it in the application's one global order - player profile,
+     * then mission progress or boss encounter, then puzzle attempt - so a start
+     * racing a submission over the same mission cannot deadlock.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from PuzzleAttempt a where a.puzzleId = :puzzleId")
@@ -95,11 +100,4 @@ public interface PuzzleAttemptRepository extends JpaRepository<PuzzleAttempt, UU
             + "and a.puzzleType = :puzzleType")
     long countSolvedMissionPuzzlesOfType(@Param("userId") UUID userId,
                                          @Param("puzzleType") PuzzleType puzzleType);
-
-    /** Puzzles solved since an instant, for a same-day daily objective. */
-    @Query("select count(a) from PuzzleAttempt a where a.userId = :userId "
-            + "and a.status = 'SUCCEEDED' and a.missionId is not null "
-            + "and a.submittedAt >= :since")
-    long countSolvedMissionPuzzlesSince(@Param("userId") UUID userId,
-                                        @Param("since") Instant since);
 }

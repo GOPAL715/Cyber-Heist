@@ -65,6 +65,9 @@ export function effectClasses(type: ItemEffectType): string {
     COIN_BONUS: 'border-amber-400/30 bg-amber-400/10 text-amber-300',
     ENERGY_EFFICIENCY: 'border-lime-400/30 bg-lime-400/10 text-lime-300',
     PUZZLE_BONUS: 'border-cyan-300/30 bg-cyan-300/10 text-cyan-200',
+    // Flat consumable grants share their gear counterparts' colours.
+    ENERGY_RESTORE: 'border-lime-400/30 bg-lime-400/10 text-lime-300',
+    EXPERIENCE_FLAT: 'border-neon/30 bg-neon/10 text-neon',
   }
   return classes[type]
 }

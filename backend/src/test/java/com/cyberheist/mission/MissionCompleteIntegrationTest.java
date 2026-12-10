@@ -2,7 +2,7 @@ package com.cyberheist.mission;
 
 import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.player.PlayerProfile;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -73,9 +73,12 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
         assertThat(solved.path("missionCompleted").asBoolean()).isTrue();
 
         PlayerProfile after = profileOf("completer@example.com");
-        assertThat(after.getExperience())
-                .isEqualTo(before.getExperience() + mission.getXpReward());
-        assertThat(after.getCoins()).isEqualTo(before.getCoins() + mission.getCoinReward());
+        // The response above reports the mission's own reward. The balance also
+        // carries whatever Phase 7 milestones this completion unlocked.
+        assertThat(after.getExperience()).isEqualTo(xpAfterMilestones(
+                "completer@example.com", before.getExperience(), mission.getXpReward()));
+        assertThat(after.getCoins()).isEqualTo(coinsAfterMilestones(
+                "completer@example.com", before.getCoins(), mission.getCoinReward()));
     }
 
     @Test
@@ -159,6 +162,7 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
         profileRepository.saveAndFlush(profile);
 
         UUID id = startFirstMission(token, "RECON_PERIMETER");
+        Mission mission = missionRepository.findById(id).orElseThrow();
         JsonNode progression = solvePuzzle(token, "leveler@example.com", id).path("progression");
 
         assertThat(progression.path("levelBefore").asInt()).isEqualTo(1);
@@ -169,8 +173,9 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
         assertThat(progression.path("levelsGained").asInt()).isEqualTo(1);
 
         PlayerProfile after = profileOf("leveler@example.com");
-        assertThat(after.getLevel()).isEqualTo(2);
-        assertThat(after.getExperience()).isEqualTo(110);
+        assertThat(after.getLevel()).isGreaterThanOrEqualTo(2);
+        assertThat(after.getExperience()).isEqualTo(xpAfterMilestones(
+                "leveler@example.com", 60L, mission.getXpReward()));
     }
 
     @Test
@@ -192,9 +197,10 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
         assertThat(replay.path("rewards").path("coins").asLong()).isZero();
 
         PlayerProfile after = profileOf("dupe@example.com");
-        assertThat(after.getExperience())
-                .isEqualTo(before.getExperience() + mission.getXpReward());
-        assertThat(after.getCoins()).isEqualTo(before.getCoins() + mission.getCoinReward());
+        assertThat(after.getExperience()).isEqualTo(xpAfterMilestones(
+                "dupe@example.com", before.getExperience(), mission.getXpReward()));
+        assertThat(after.getCoins()).isEqualTo(coinsAfterMilestones(
+                "dupe@example.com", before.getCoins(), mission.getCoinReward()));
     }
 
     @Test
@@ -215,9 +221,10 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
         }
 
         PlayerProfile after = profileOf("spam@example.com");
-        assertThat(after.getExperience())
-                .isEqualTo(before.getExperience() + mission.getXpReward());
-        assertThat(after.getCoins()).isEqualTo(before.getCoins() + mission.getCoinReward());
+        assertThat(after.getExperience()).isEqualTo(xpAfterMilestones(
+                "spam@example.com", before.getExperience(), mission.getXpReward()));
+        assertThat(after.getCoins()).isEqualTo(coinsAfterMilestones(
+                "spam@example.com", before.getCoins(), mission.getCoinReward()));
     }
 
     @Test
@@ -263,8 +270,10 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
         PlayerProfile after = profileOf("racer@example.com");
         assertThat(after.getExperience())
                 .as("XP must be awarded exactly once despite %d concurrent requests", threads)
-                .isEqualTo(before.getExperience() + mission.getXpReward());
-        assertThat(after.getCoins()).isEqualTo(before.getCoins() + mission.getCoinReward());
+                .isEqualTo(xpAfterMilestones(
+                        "racer@example.com", before.getExperience(), mission.getXpReward()));
+        assertThat(after.getCoins()).isEqualTo(coinsAfterMilestones(
+                "racer@example.com", before.getCoins(), mission.getCoinReward()));
     }
 
     @Test
@@ -293,8 +302,10 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.data.rewards.coins").value(0));
 
         PlayerProfile after = profileOf("bypass@example.com");
-        assertThat(after.getExperience()).isEqualTo(before.getExperience() + mission.getXpReward());
-        assertThat(after.getCoins()).isEqualTo(before.getCoins() + mission.getCoinReward());
+        assertThat(after.getExperience()).isEqualTo(xpAfterMilestones(
+                "bypass@example.com", before.getExperience(), mission.getXpReward()));
+        assertThat(after.getCoins()).isEqualTo(coinsAfterMilestones(
+                "bypass@example.com", before.getCoins(), mission.getCoinReward()));
     }
 
     @Test
@@ -345,8 +356,10 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.data.rewards.coins").value(mission.getCoinReward()));
 
         PlayerProfile after = profileOf("cheater@example.com");
-        assertThat(after.getExperience()).isEqualTo(before.getExperience() + mission.getXpReward());
-        assertThat(after.getCoins()).isEqualTo(before.getCoins() + mission.getCoinReward());
+        assertThat(after.getExperience()).isEqualTo(xpAfterMilestones(
+                "cheater@example.com", before.getExperience(), mission.getXpReward()));
+        assertThat(after.getCoins()).isEqualTo(coinsAfterMilestones(
+                "cheater@example.com", before.getCoins(), mission.getCoinReward()));
     }
 
     @Test
@@ -362,7 +375,8 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
             expected += missionRepository.findById(id).orElseThrow().getCoinReward();
         }
 
-        assertThat(profileOf("saver@example.com").getCoins()).isEqualTo(expected);
+        assertThat(profileOf("saver@example.com").getCoins())
+                .isEqualTo(coinsAfterMilestones("saver@example.com", expected, 0));
     }
 
     @Test
@@ -373,26 +387,37 @@ class MissionCompleteIntegrationTest extends IntegrationTestSupport {
 
         solvePuzzle(token, "reflect@example.com", id);
 
+        // The endpoint must report what the row it reads actually holds, Phase 7
+        // milestones included. Comparing against the stored profile keeps this a
+        // test of the endpoint rather than of the current catalogue's payouts.
+        PlayerProfile stored = profileOf("reflect@example.com");
+        assertThat(stored.getExperience()).isPositive();
         mockMvc.perform(authGet("/api/v1/player/profile", token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.experience").value(50))
-                .andExpect(jsonPath("$.data.level").value(1));
+                .andExpect(jsonPath("$.data.experience").value(stored.getExperience()))
+                .andExpect(jsonPath("$.data.level").value(stored.getLevel()));
     }
 
     @Test
-    @DisplayName("several missions in a row can level a player up more than once")
+    @DisplayName("several missions in a row keep levelling the player up")
     void repeatedPlayKeepsProgressing() throws Exception {
         String token = signInNewPlayer("grinder", "grinder@example.com");
 
-        // Level 1 missions total 165 XP, which crosses level 2 (100) only.
+        // Level 1 missions total 165 XP on their own, which crosses level 2 (100).
+        // The milestones those completions unlock add to the same running total.
         for (String code : new String[]{"RECON_PERIMETER", "RECON_NETWORK_MAP", "CRYPTO_TRANSMISSION"}) {
             UUID id = startFirstMission(token, code);
             solvePuzzle(token, "grinder@example.com", id);
         }
 
         PlayerProfile after = profileOf("grinder@example.com");
-        assertThat(after.getExperience()).isEqualTo(165);
-        assertThat(after.getLevel()).isEqualTo(2);
+        assertThat(after.getExperience())
+                .isEqualTo(165L + milestoneXpFor("grinder@example.com"));
+        // The level is whatever the curve says for that total; the point is that it
+        // moved, and moved by the curve rather than by a test-chosen number.
+        assertThat(after.getLevel())
+                .isEqualTo(levelCurve.levelFor(after.getExperience()));
+        assertThat(after.getLevel()).isGreaterThanOrEqualTo(2);
     }
 
     /**

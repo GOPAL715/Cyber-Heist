@@ -1,5 +1,7 @@
 package com.cyberheist.game;
 
+import com.cyberheist.activity.ActivityService;
+import com.cyberheist.activity.ActivityType;
 import com.cyberheist.achievement.AchievementService;
 import com.cyberheist.daily.DailyChallengeService;
 import com.cyberheist.daily.DailyMetric;
@@ -65,13 +67,16 @@ public class PlayerMilestoneService {
     private final AchievementService achievements;
     private final DailyChallengeService dailyChallenges;
     private final StreakService streaks;
+    private final ActivityService activity;
 
     public PlayerMilestoneService(AchievementService achievements,
                                   DailyChallengeService dailyChallenges,
-                                  StreakService streaks) {
+                                  StreakService streaks,
+                                  ActivityService activity) {
         this.achievements = achievements;
         this.dailyChallenges = dailyChallenges;
         this.streaks = streaks;
+        this.activity = activity;
     }
 
     /**
@@ -87,24 +92,54 @@ public class PlayerMilestoneService {
     public List<MilestoneUnlock> missionSolved(UUID userId, PlayerProfile profile,
                                                long earnedXp, long earnedCoins) {
         dailyChallenges.recordEvent(userId, DailyMetric.MISSIONS_COMPLETED, 1);
-        dailyChallenges.recordEvent(userId, DailyMetric.PUZZLES_SOLVED, 1);
+        countPuzzleSolved(userId);
         dailyChallenges.recordEvent(userId, DailyMetric.XP_EARNED, earnedXp);
         dailyChallenges.recordEvent(userId, DailyMetric.COINS_EARNED, earnedCoins);
         return evaluateAll(userId, profile, "mission solved");
     }
 
-    /** A puzzle was solved inside a boss phase. */
-    public List<MilestoneUnlock> puzzleSolved(UUID userId, PlayerProfile profile) {
+    /**
+     * A puzzle was solved inside a boss stage.
+     *
+     * <p>Counts as one puzzle against today's total, and does nothing else.
+     *
+     * <p>The narrow contract is the point, not an accident. A boss stage is one
+     * step of a fight that is still running and may still be lost, so the
+     * milestone evaluation a mission completion performs - unlocking
+     * achievements, completing daily objectives, paying their rewards - would
+     * land in the middle of that fight if it ran here. The XP such a payout
+     * carries would cross a level boundary before the boss's own reward does,
+     * which would move the level-up out of the victory response that describes
+     * it and would change what a boss victory is worth. The approved change is
+     * the daily puzzle total, so that is all this records.
+     *
+     * <p>The objective still completes. A daily objective is measured against
+     * the counters, not against the moment they moved, so the evaluation a boss
+     * victory already performs reads these totals and pays whatever they have
+     * made due.
+     */
+    public void bossStageSolved(UUID userId) {
+        countPuzzleSolved(userId);
+    }
+
+    /**
+     * The one place a solved puzzle is counted.
+     *
+     * <p>Both paths - a mission's puzzle and a boss stage's puzzle - go through
+     * here, so "one solved puzzle is one puzzle today" has a single definition
+     * instead of two that have to be kept in step.
+     */
+    private void countPuzzleSolved(UUID userId) {
         dailyChallenges.recordEvent(userId, DailyMetric.PUZZLES_SOLVED, 1);
-        return evaluateAll(userId, profile, "puzzle solved");
     }
 
     /** A boss was defeated. */
     public List<MilestoneUnlock> bossDefeated(UUID userId, PlayerProfile profile,
-                                              long earnedXp, long earnedCoins) {
+                                              long earnedXp, long earnedCoins, String bossName) {
         dailyChallenges.recordEvent(userId, DailyMetric.BOSSES_DEFEATED, 1);
         dailyChallenges.recordEvent(userId, DailyMetric.XP_EARNED, earnedXp);
         dailyChallenges.recordEvent(userId, DailyMetric.COINS_EARNED, earnedCoins);
+        activity.record(userId, ActivityType.BOSS_VICTORY, "Defeated " + bossName);
         return evaluateAll(userId, profile, "boss defeated");
     }
 
@@ -121,6 +156,19 @@ public class PlayerMilestoneService {
     /** Equipment changed. */
     public List<MilestoneUnlock> equipmentChanged(UUID userId, PlayerProfile profile) {
         return evaluateAll(userId, profile, "equipment changed");
+    }
+
+    /**
+     * A consumable was used.
+     *
+     * <p>The lifetime count itself lives on the profile and is incremented by
+     * the caller in the same transaction; this records the daily counter and
+     * then evaluates, so a use can complete a daily objective and is measured
+     * by the consumable achievements like any other derived stat.
+     */
+    public List<MilestoneUnlock> consumableUsed(UUID userId, PlayerProfile profile) {
+        dailyChallenges.recordEvent(userId, DailyMetric.CONSUMABLES_USED, 1);
+        return evaluateAll(userId, profile, "consumable used");
     }
 
     /**
@@ -155,6 +203,16 @@ public class PlayerMilestoneService {
 
         if (!unlocked.isEmpty()) {
             log.debug("Player {} unlocked {} milestone(s) after {}", userId, unlocked.size(), cause);
+        }
+
+        // Phase 11 feed: achievement unlocks are the feed-worthy subset (daily
+        // and streak unlocks stay out — the feed is friends' headline
+        // moments, not a payout ledger). Recorded here, inside the caller's
+        // transaction, so an unlock and its feed entry commit together.
+        for (MilestoneUnlock unlock : unlocked) {
+            if (unlock.kind() == MilestoneKind.ACHIEVEMENT) {
+                activity.record(userId, ActivityType.ACHIEVEMENT_UNLOCKED, unlock.name());
+            }
         }
         return unlocked;
     }

@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumMap;
@@ -46,19 +45,8 @@ public class PuzzleService {
 
     private final Map<PuzzleType, PuzzleProvider> providers = new EnumMap<>(PuzzleType.class);
 
-    private final Clock clock;
-
-    /**
-     * Spring entry point. The {@code Clock} overload exists for tests and is
-     * deliberately not annotated, so Spring always takes this one.
-     */
     @org.springframework.beans.factory.annotation.Autowired
     public PuzzleService(List<PuzzleProvider> discoveredProviders) {
-        this(discoveredProviders, Clock.systemUTC());
-    }
-
-    PuzzleService(List<PuzzleProvider> discoveredProviders, Clock clock) {
-        this.clock = clock;
         for (PuzzleProvider provider : discoveredProviders) {
             PuzzleProvider previous = providers.put(provider.type(), provider);
             if (previous != null) {
@@ -131,11 +119,6 @@ public class PuzzleService {
     /** Every registered type, used by tests and by future admin tooling. */
     public List<PuzzleType> supportedTypes() {
         return List.copyOf(providers.keySet());
-    }
-
-    /** Server time. All timing decisions use this, never a client clock. */
-    public Instant now() {
-        return clock.instant();
     }
 
     private PuzzleProvider require(PuzzleType type) {

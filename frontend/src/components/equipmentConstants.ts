@@ -29,12 +29,24 @@ export function effectLabel(type: ItemEffect['type']): string {
     COIN_BONUS: 'Coins',
     ENERGY_EFFICIENCY: 'Energy Efficiency',
     PUZZLE_BONUS: 'Puzzle',
+    ENERGY_RESTORE: 'Energy',
+    EXPERIENCE_FLAT: 'XP',
   }
   return labels[type]
 }
 
-/** Short sentence describing a bonus, e.g. "+10% XP". */
+/**
+ * Short sentence describing an effect, e.g. "+10% XP" for gear bonuses.
+ *
+ * <p>Consumable effects are flat amounts, not percentages, so they read
+ * "+30 Energy" / "+100 XP" — the value is the catalogue amount the server
+ * applies; bonuses on top of an XP consumable are reported in the use
+ * response, not guessed here.
+ */
 export function effectSummary(effect: ItemEffect): string {
+  if (effect.type === 'ENERGY_RESTORE' || effect.type === 'EXPERIENCE_FLAT') {
+    return `+${effect.value} ${effectLabel(effect.type)}`
+  }
   return `+${effect.value}% ${effectLabel(effect.type)}`
 }
 

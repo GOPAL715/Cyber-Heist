@@ -2,16 +2,18 @@ package com.cyberheist.auth;
 
 import com.cyberheist.auth.dto.AuthResponse;
 import com.cyberheist.auth.dto.LoginRequest;
-import com.cyberheist.auth.dto.LogoutRequest;
-import com.cyberheist.auth.dto.RefreshTokenRequest;
 import com.cyberheist.auth.dto.RegisterRequest;
 import com.cyberheist.auth.dto.UserResponse;
 import com.cyberheist.common.ApiResponse;
 import com.cyberheist.security.AuthRateLimitFilter;
+import com.cyberheist.security.RefreshTokenCookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,44 +34,69 @@ public class AuthController {
     private final RegistrationService registrationService;
     private final AuthService authService;
     private final AuthRateLimitFilter rateLimitFilter;
+    private final RefreshTokenCookie refreshTokenCookie;
 
     public AuthController(RegistrationService registrationService,
                           AuthService authService,
-                          AuthRateLimitFilter rateLimitFilter) {
+                          AuthRateLimitFilter rateLimitFilter,
+                          RefreshTokenCookie refreshTokenCookie) {
         this.registrationService = registrationService;
         this.authService = authService;
         this.rateLimitFilter = rateLimitFilter;
+        this.refreshTokenCookie = refreshTokenCookie;
     }
 
-    /** Registers a new player and returns the created account. */
+    /**
+     * Registers a new player and returns the created account.
+     *
+     * <p>Failed registrations count towards the same per-client rate limit as
+     * failed logins: enumeration probes (duplicate username, duplicate email)
+     * would otherwise be free to run unbounded. A success deliberately does not
+     * clear the window, because a successful signup says nothing about the
+     * client's prior probing.
+     */
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        UserResponse created = registrationService.register(request);
+    public ResponseEntity<ApiResponse<UserResponse>> register(@Valid @RequestBody RegisterRequest request,
+                                                             HttpServletRequest httpRequest) {
+        UserResponse created;
+        try {
+            created = registrationService.register(request);
+        } catch (RuntimeException ex) {
+            rateLimitFilter.recordFailure(rateLimitFilter.clientKey(httpRequest));
+            throw ex;
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.of(created, "Account created successfully"));
     }
 
-    /** Exchanges credentials for an access/refresh token pair. */
+    /**
+     * Exchanges credentials for an access token in the body and the refresh
+     * token in an {@code HttpOnly} cookie. The refresh token never appears in
+     * a body, so no script can read it.
+     */
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request,
                                                           HttpServletRequest httpRequest) {
-        AuthResponse response;
+        AuthService.IssuedSession issued;
         try {
-            response = authService.login(request);
+            issued = authService.login(request);
         } catch (RuntimeException ex) {
             // Only failed attempts count towards the rate limit.
-            rateLimitFilter.recordFailure(clientKey(httpRequest));
+            rateLimitFilter.recordFailure(rateLimitFilter.clientKey(httpRequest));
             throw ex;
         }
-        rateLimitFilter.recordSuccess(clientKey(httpRequest));
-        return ResponseEntity.ok(ApiResponse.of(response, "Login successful"));
+        rateLimitFilter.recordSuccess(rateLimitFilter.clientKey(httpRequest));
+        return withRefreshCookie(issued, "Login successful");
     }
 
-    /** Rotates the refresh token and issues a new access token. */
+    /**
+     * Rotates the refresh token presented in the cookie and issues a new
+     * access token (body) with the rotated cookie.
+     */
     @PostMapping("/refresh")
-    public ResponseEntity<ApiResponse<AuthResponse>> refresh(@Valid @RequestBody RefreshTokenRequest request) {
-        return ResponseEntity.ok(ApiResponse.of(authService.refresh(request.refreshToken()),
-                "Token refreshed"));
+    public ResponseEntity<ApiResponse<AuthResponse>> refresh(
+            @CookieValue(value = RefreshTokenCookie.NAME, required = false) String refreshToken) {
+        return withRefreshCookie(authService.refresh(refreshToken), "Token refreshed");
     }
 
     /**
@@ -80,17 +107,20 @@ public class AuthController {
      * credential being presented, so it is always verified.
      */
     @PostMapping("/logout")
-    public ResponseEntity<ApiResponse<Map<String, Boolean>>> logout(@Valid @RequestBody LogoutRequest request) {
-        authService.logout(request.refreshToken());
-        return ResponseEntity.ok(ApiResponse.of(Map.of("revoked", true), "Logged out successfully"));
+    public ResponseEntity<ApiResponse<Map<String, Boolean>>> logout(
+            @CookieValue(value = RefreshTokenCookie.NAME, required = false) String refreshToken) {
+        authService.logout(refreshToken);
+        ResponseCookie cleared = refreshTokenCookie.clear();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                .body(ApiResponse.of(Map.of("revoked", true), "Logged out successfully"));
     }
 
-    private String clientKey(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        String remote = request.getRemoteAddr();
-        return remote == null ? "unknown" : remote;
+    /** Attaches the rotated refresh cookie to an issued-session response. */
+    private ResponseEntity<ApiResponse<AuthResponse>> withRefreshCookie(AuthService.IssuedSession issued, String message) {
+        ResponseCookie cookie = refreshTokenCookie.issue(issued.rawRefreshToken());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(ApiResponse.of(issued.response(), message));
     }
 }

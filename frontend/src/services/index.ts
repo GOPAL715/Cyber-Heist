@@ -6,9 +6,16 @@ import type {
   BossDetail,
   BossEncounter,
   BossStageSubmissionPayload,
+  ActivityFeedItem,
+  ConsumableUseResult,
   EquipmentLoadout,
+  FriendProfile,
+  FriendRequestView,
+  FriendSummary,
   EquipmentSlot,
   InventoryItem,
+  Leaderboard,
+  LeaderboardBoardName,
   LoginPayload,
   Mission,
   MissionCategory,
@@ -42,17 +49,21 @@ export const authService = {
     })
   },
 
-  refresh(refreshToken: string): Promise<AuthTokens> {
+  /**
+   * Refresh presents no argument: the refresh token is the HttpOnly cookie
+   * the browser sends automatically, and the rotated cookie comes back the
+   * same way. There is no token value for this layer (or any script) to hold.
+   */
+  refresh(): Promise<AuthTokens> {
     return request<AuthTokens>('/api/v1/auth/refresh', {
       method: 'POST',
-      body: { refreshToken },
     })
   },
 
-  logout(refreshToken: string): Promise<void> {
+  /** Logout revokes and clears the cookie server-side. No body, no token. */
+  logout(): Promise<void> {
     return request<void>('/api/v1/auth/logout', {
       method: 'POST',
-      body: { refreshToken },
     })
   },
 }
@@ -206,6 +217,85 @@ export const equipmentService = {
       method: 'DELETE',
       token,
     })
+  },
+
+  /**
+   * Uses one unit of an owned consumable. Sends only the inventory row id:
+   * whether it is usable and what it grants are catalogue facts the server
+   * decides, and the response reports what was actually applied.
+   */
+  useConsumable(token: string, inventoryItemId: string): Promise<ConsumableUseResult> {
+    return request<ConsumableUseResult>(`/api/v1/player/inventory/${inventoryItemId}/use`, {
+      method: 'POST',
+      token,
+    })
+  },
+}
+
+/** Leaderboard reads. The board name is one of four server-defined values. */
+export const leaderboardService = {
+  board(token: string, board: LeaderboardBoardName): Promise<Leaderboard> {
+    return request<Leaderboard>(`/api/v1/player/leaderboards/${board}`, { token })
+  },
+}
+
+/**
+ * Friend graph calls.
+ *
+ * <p>Sending a request states only a username; accepting and declining
+ * state only which request id to answer. Whether the pair ends up friends
+ * (including sending back to a pending sender, which accepts) is decided
+ * server-side and reported in the response status.
+ */
+export const friendService = {
+  send(token: string, username: string): Promise<FriendRequestView> {
+    return request<FriendRequestView>('/api/v1/player/friends/requests', {
+      method: 'POST',
+      token,
+      body: { username },
+    })
+  },
+
+  incoming(token: string): Promise<FriendRequestView[]> {
+    return request<FriendRequestView[]>('/api/v1/player/friends/requests/incoming', { token })
+  },
+
+  outgoing(token: string): Promise<FriendRequestView[]> {
+    return request<FriendRequestView[]>('/api/v1/player/friends/requests/outgoing', { token })
+  },
+
+  accept(token: string, requestId: string): Promise<FriendRequestView> {
+    return request<FriendRequestView>(`/api/v1/player/friends/requests/${requestId}/accept`, {
+      method: 'POST',
+      token,
+    })
+  },
+
+  decline(token: string, requestId: string): Promise<FriendRequestView> {
+    return request<FriendRequestView>(`/api/v1/player/friends/requests/${requestId}/decline`, {
+      method: 'POST',
+      token,
+    })
+  },
+
+  list(token: string): Promise<FriendSummary[]> {
+    return request<FriendSummary[]>('/api/v1/player/friends', { token })
+  },
+
+  profile(token: string, userId: string): Promise<FriendProfile> {
+    return request<FriendProfile>(`/api/v1/player/friends/${userId}/profile`, { token })
+  },
+
+  remove(token: string, userId: string): Promise<void> {
+    return request<void>(`/api/v1/player/friends/${userId}`, {
+      method: 'DELETE',
+      token,
+    })
+  },
+
+  /** Friends' recent headline activity, newest first. */
+  activity(token: string, limit = 20): Promise<ActivityFeedItem[]> {
+    return request<ActivityFeedItem[]>(`/api/v1/player/friends/activity?limit=${limit}`, { token })
   },
 }
 

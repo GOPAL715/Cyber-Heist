@@ -5,5 +5,7 @@ public enum ItemCategory {
     PROCESSOR,
     SECURITY,
     SOFTWARE,
-    NETWORK
+    NETWORK,
+    /** Single-use items: no equipment slot, stackable, consumed on use (Phase 8). */
+    CONSUMABLE
 }

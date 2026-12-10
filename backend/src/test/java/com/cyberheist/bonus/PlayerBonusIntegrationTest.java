@@ -38,7 +38,7 @@ class PlayerBonusIntegrationTest extends IntegrationTestSupport {
     @DisplayName("combined capping")
     class CombinedCap {
 
-        private final PlayerBonusService service = new PlayerBonusService(null, null);
+        private final PlayerBonusService service = new PlayerBonusService(null, null, null);
 
         @Test
         @DisplayName("an empty player has no bonuses at all")
@@ -122,13 +122,18 @@ class PlayerBonusIntegrationTest extends IntegrationTestSupport {
 
         UUID mission = missionId("RECON_PERIMETER");
         var before = profileOf(email);
+        // The skill unlock above already earned a milestone; only milestones paid
+        // from here on belong to the mission completion under test.
+        long milestonesBefore = milestoneCoinsFor(email);
         long baseCoins = missionRepository.findById(mission).orElseThrow().getCoinReward();
 
         completeMissionThroughPuzzle(token, mission, email);
 
         // The payout also has the +5% mission speed of the starter laptop, which
-        // does not touch coins, so the coin figure isolates the skill bonus.
-        long expected = EquipmentBonusService.applyPercentBonus(baseCoins, 2);
+        // does not touch coins, so the coin figure isolates the skill bonus. The
+        // completion's own milestones carry the same +2% and are counted too.
+        long expected = EquipmentBonusService.applyPercentBonus(baseCoins, 2)
+                + (milestoneCoinsFor(email) - milestonesBefore);
         long gained = profileOf(email).getCoins() - before.getCoins();
         assertThat(gained).isEqualTo(expected);
     }

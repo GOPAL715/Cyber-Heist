@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.player.PlayerProfile;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -125,8 +125,12 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
 
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
         PlayerProfile after = profileOf(email);
-        assertThat(after.getCoins() - coinsBefore).isEqualTo(boss.getCoinReward());
-        assertThat(after.getExperience() - xpBefore).isEqualTo(boss.getXpReward());
+        // The response reports the boss's own reward; the balance also carries any
+        // Phase 7 milestone this first victory unlocked.
+        assertThat(after.getCoins() - coinsBefore)
+                .isEqualTo(boss.getCoinReward() + milestoneCoinsFor(email));
+        assertThat(after.getExperience() - xpBefore)
+                .isEqualTo(boss.getXpReward() + milestoneXpFor(email));
     }
 
     @Test
@@ -151,7 +155,12 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
 
         int gained = victory.path("progression").path("skillPointsGained").asInt();
         int levelsGained = victory.path("progression").path("levelsGained").asInt();
-        assertThat(levelsGained).as("the reward must cross a level boundary").isEqualTo(1);
+        // The boss reward crosses the boundary by itself; a milestone unlocked by
+        // the same victory can add XP and cross further, so the response may report
+        // more than one. What must hold is that at least one level was crossed and
+        // that the points earned equal the levels crossed.
+        assertThat(levelsGained).as("the reward must cross a level boundary")
+                .isGreaterThanOrEqualTo(1);
         assertThat(gained)
                 .as("one point per level crossed, granted by ProgressionService")
                 .isEqualTo(levelsGained);
@@ -237,6 +246,117 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
 
         assertThat(state.path("status").asText()).isEqualTo("EXPIRED");
         assertThat(state.path("xpAwarded").asLong()).isZero();
+    }
+
+    @Test
+    @DisplayName("an encounter abandoned long ago does not hold a fresh cooldown")
+    void longAbandonedEncounterIsReadyAgain() throws Exception {
+        String email = "enc_oldlapse@example.com";
+        String token = signInNewPlayer("enc_oldlapse", email);
+        levelUpTo(email, 6);
+
+        startBoss(token, bossId("THE_FIREWALL"));
+
+        // The window closed two hours ago, so the 30-minute defeat cooldown it
+        // earned ran out while nobody was watching. Resolving the lapse now must
+        // not restart that wait from this moment.
+        expireEncounterWindow(email);
+
+        JsonNode lapsed = currentEncounter(token);
+        assertThat(lapsed.path("status").asText()).isEqualTo("EXPIRED");
+
+        JsonNode restart = startBoss(token, bossId("THE_FIREWALL"));
+        assertThat(restart.path("status").asText()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    @DisplayName("a recently lapsed encounter still holds the remainder of its cooldown")
+    void recentlyLapsedEncounterStillCoolsDown() throws Exception {
+        String email = "enc_newlapse@example.com";
+        String token = signInNewPlayer("enc_newlapse", email);
+        levelUpTo(email, 6);
+
+        startBoss(token, bossId("THE_FIREWALL"));
+
+        // The window closed a minute ago, so most of the defeat cooldown remains
+        // and the same boss is still refused.
+        expireEncounterWindowJustNow(email);
+
+        JsonNode lapsed = currentEncounter(token);
+        assertThat(lapsed.path("status").asText()).isEqualTo("EXPIRED");
+
+        // The encounter is terminal now, so a repeated request cannot lapse it
+        // a second time and re-anchor the cooldown at a later instant.
+        mockMvc.perform(authGet("/api/v1/player/boss/encounter", token))
+                .andExpect(status().isNotFound());
+
+        MvcResult blocked = startBossExpectingFailure(token, bossId("THE_FIREWALL"));
+        assertThat(blocked.getResponse().getStatus()).isEqualTo(400);
+        assertThat(blocked.getResponse().getContentAsString()).contains("cooldown");
+    }
+
+    @Test
+    @DisplayName("a lapsed encounter just past its cooldown boundary lets the player back in")
+    void lapseJustPastTheCooldownBoundaryIsReadyAgain() throws Exception {
+        String email = "enc_edgepast@example.com";
+        String token = signInNewPlayer("enc_edgepast", email);
+        levelUpTo(email, 6);
+        Boss boss = bossRepository.findByCode("THE_FIREWALL").orElseThrow();
+
+        startBoss(token, bossId("THE_FIREWALL"));
+
+        // The window closed a few seconds after the defeat cooldown would have
+        // ended, so the cooldown is already over when the lapse is resolved. The
+        // margin keeps the test independent of how long the request itself takes.
+        java.time.Instant closedAt = java.time.Instant.now()
+                .minus(java.time.Duration.ofMinutes(boss.getCooldownDefeatMinutes()))
+                .minusSeconds(5);
+        expireEncounterWindowClosedAt(email, closedAt);
+
+        JsonNode restart = startBoss(token, bossId("THE_FIREWALL"));
+        assertThat(restart.path("status").asText()).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    @DisplayName("a lapsed encounter just before its cooldown boundary still holds the player off")
+    void lapseJustBeforeTheCooldownBoundaryStillCoolsDown() throws Exception {
+        String email = "enc_edgebefore@example.com";
+        String token = signInNewPlayer("enc_edgebefore", email);
+        levelUpTo(email, 6);
+        Boss boss = bossRepository.findByCode("THE_FIREWALL").orElseThrow();
+
+        startBoss(token, bossId("THE_FIREWALL"));
+
+        // The window closed half a minute before the defeat cooldown would have
+        // ended, so most of the cooldown is still running.
+        java.time.Instant closedAt = java.time.Instant.now()
+                .minus(java.time.Duration.ofMinutes(boss.getCooldownDefeatMinutes()))
+                .plusSeconds(30);
+        expireEncounterWindowClosedAt(email, closedAt);
+
+        MvcResult blocked = startBossExpectingFailure(token, bossId("THE_FIREWALL"));
+        assertThat(blocked.getResponse().getStatus()).isEqualTo(400);
+        assertThat(blocked.getResponse().getContentAsString()).contains("cooldown");
+    }
+
+    @Test
+    @DisplayName("a victory anchors its cooldown to the victory, not to the window close")
+    void victoryCooldownIsAnchoredToTheVictory() throws Exception {
+        String email = "enc_victoryanchor@example.com";
+        String token = signInNewPlayer("enc_victoryanchor", email);
+        levelUpTo(email, 6);
+        Boss boss = bossRepository.findByCode("THE_FIREWALL").orElseThrow();
+
+        startBoss(token, bossId("THE_FIREWALL"));
+        JsonNode victory = defeatBoss(token, email, boss.getStageCount());
+
+        // Twelve hours from the victory itself. Anchoring it to the window close
+        // instead would put it up to an hour earlier, which this pins down: the
+        // fight ended when the player won it, not when the window would have
+        // closed on its own.
+        java.time.Instant until = java.time.Instant.parse(victory.path("cooldownUntil").asText());
+        long minutes = java.time.Duration.between(java.time.Instant.now(), until).toMinutes();
+        assertThat(minutes).isBetween(715L, 720L);
     }
 
     @Test

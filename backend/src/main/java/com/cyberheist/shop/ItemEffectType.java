@@ -19,5 +19,9 @@ public enum ItemEffectType {
     EXPERIENCE_BONUS,
     COIN_BONUS,
     ENERGY_EFFICIENCY,
-    PUZZLE_BONUS
+    PUZZLE_BONUS,
+    /** Phase 8 consumables: flat energy restored on use (not a percentage bonus). */
+    ENERGY_RESTORE,
+    /** Phase 8 consumables: flat XP granted on use, through the normal bonus pipeline. */
+    EXPERIENCE_FLAT
 }

@@ -5,8 +5,8 @@ import com.cyberheist.game.MilestoneKind;
 import com.cyberheist.game.MilestoneRewardService;
 import com.cyberheist.game.MilestoneUnlock;
 import com.cyberheist.player.PlayerProfile;
+import com.cyberheist.player.PlayerProfileRepository;
 import com.cyberheist.reward.Reward;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -47,15 +47,18 @@ public class StreakService {
 
     private final PlayerStreakRepository streaks;
     private final StreakMilestoneAwardRepository awards;
+    private final PlayerProfileRepository profiles;
     private final BusinessCalendar calendar;
     private final MilestoneRewardService milestoneRewards;
 
     public StreakService(PlayerStreakRepository streaks,
                          StreakMilestoneAwardRepository awards,
+                         PlayerProfileRepository profiles,
                          BusinessCalendar calendar,
                          MilestoneRewardService milestoneRewards) {
         this.streaks = streaks;
         this.awards = awards;
+        this.profiles = profiles;
         this.calendar = calendar;
         this.milestoneRewards = milestoneRewards;
     }
@@ -117,6 +120,15 @@ public class StreakService {
             log.info("Player {} reached a {}-day streak (+{} xp, +{} coins)",
                     userId, milestone, payout.experience(), payout.coins());
         }
+
+        if (!unlocked.isEmpty()) {
+            // The payout credited the profile in memory; persist it here, exactly as
+            // the achievement and daily paths do. Without this a request whose only
+            // milestone is a streak would record the award row but never write the
+            // balance, so the coins would be silently lost.
+            profiles.save(profile);
+        }
+
         return unlocked;
     }
 
@@ -154,26 +166,4 @@ public class StreakService {
         };
     }
 
-    /**
-     * A player's current streak length, zero if they have never been active.
-     *
-     * <p>Read without recording anything, so merely opening a page does not count as
-     * activity. Only {@link #recordActivity} advances it, and that is called from real
-     * game actions.
-     */
-    @Transactional(readOnly = true)
-    public int currentLength(UUID userId) {
-        return streaks.findByUserId(userId).map(PlayerStreak::getCurrentStreak).orElse(0);
-    }
-
-    /** Whether a streak row already exists, used by the tests and the service itself. */
-    @Transactional(readOnly = true)
-    public boolean hasStreak(UUID userId) {
-        return streaks.findByUserId(userId).isPresent();
-    }
-
-    /** The instant used for milestone awards. */
-    Instant now() {
-        return calendar.now();
-    }
 }

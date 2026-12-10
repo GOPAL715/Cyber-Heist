@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, FullPageLoader } from '@/components/ui'
 import { ShopItemCard } from '@/components/equipment'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { shopService } from '@/services'
 import type { ShopCatalogue, ShopItem } from '@/types'

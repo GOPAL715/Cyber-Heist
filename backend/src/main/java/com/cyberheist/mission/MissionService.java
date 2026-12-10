@@ -39,6 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -208,13 +209,17 @@ public class MissionService {
             throw new MissionAlreadyCompletedException("This mission has already been completed");
         }
 
-        // Energy efficiency shortens the cost, deterministically and never below
-        // one energy. The mission row still reports its base cost; the discount
-        // is this player's, so it is applied here rather than being baked into
-        // the catalogue.
+        // One read of the player's effective bonuses for the whole start: the
+        // energy discount and the puzzle window are two views of the same
+        // loadout, and sampling twice could disagree if an unlock committed
+        // between the reads. Energy efficiency shortens the cost,
+        // deterministically and never below one energy. The mission row still
+        // reports its base cost; the discount is this player's, so it is applied
+        // here rather than being baked into the catalogue.
+        Map<ItemEffectType, Integer> bonuses = playerBonusService.bonusesFor(userId);
         int energyCost = EquipmentBonusService.applyEnergyDiscount(
                 mission.getEnergyCost(),
-                playerBonusService.bonusFor(userId, ItemEffectType.ENERGY_EFFICIENCY));
+                bonuses.getOrDefault(ItemEffectType.ENERGY_EFFICIENCY, 0));
 
         if (profile.getEnergy() < energyCost) {
             throw new InsufficientEnergyException(
@@ -227,7 +232,7 @@ public class MissionService {
 
         Instant now = clock.instant();
         progress.start(now);
-        PuzzleAttempt puzzle = issuePuzzle(userId, missionId, mission, now);
+        PuzzleAttempt puzzle = issuePuzzle(userId, missionId, mission, now, bonuses);
 
         profileRepository.save(profile);
         progressRepository.save(progress);
@@ -249,10 +254,12 @@ public class MissionService {
      * <p>The order below is the security order, and each step depends on the one
      * before it:
      * <ol>
-     *   <li>Lock the puzzle for update. This serialises concurrent submissions of
-     *       the same puzzle and keeps a fixed lock order across the app.</li>
      *   <li>Confirm the puzzle is the caller's <em>and</em> on this mission. A
      *       mismatched pair is indistinguishable from a guess.</li>
+     *   <li>Lock the profile, then the mission progress row, then the puzzle -
+     *       the one lock order the whole application shares. The profile lock
+     *       serialises this player's starts and submissions, which is what stops
+     *       a restart racing a submission into a deadlock.</li>
      *   <li>Confirm the mission is in progress, so a completed mission cannot be
      *       re-entered through a stale puzzle.</li>
      *   <li>Compare the server clock with {@code expiresAt}. An expired puzzle
@@ -274,21 +281,20 @@ public class MissionService {
     public PuzzleSubmissionResponse submitPuzzle(UUID userId, UUID missionId, UUID puzzleId, String answer) {
         Mission mission = requireMission(missionId);
 
-        // Lock 1 of 3: the puzzle itself. Everything after this is serialised
-        // behind it.
-        PuzzleAttempt puzzle = puzzleRepository.findByPuzzleIdForUpdate(puzzleId)
-                .orElseThrow(PuzzleNotFoundException::new);
-
-        // Ownership and mission binding in one check. Submitting another
-        // player's puzzle id, or a puzzle belonging to a different mission, is
-        // reported identically: not a puzzle of yours.
+        // Ownership and mission binding in one check, read without a lock. It runs
+        // first so a probe for another player's puzzle id is answered with the same
+        // 404 whether or not the caller started the mission: a 400 "not started"
+        // would confirm that the guessed puzzle exists and is not theirs. The check
+        // is repeated under the lock below, where the row cannot change.
         //
         // missionId.equals(...) rather than puzzle.getMissionId().equals(...):
         // since Phase 6 a boss stage puzzle has no mission, so calling equals on
         // the nullable column would throw instead of rejecting. The caller
         // always supplies a mission id, so testing the argument is safe and says
         // exactly the same thing.
-        if (!puzzle.getUserId().equals(userId) || !missionId.equals(puzzle.getMissionId())) {
+        PuzzleAttempt owned = puzzleRepository.findByPuzzleId(puzzleId)
+                .orElseThrow(PuzzleNotFoundException::new);
+        if (!owned.getUserId().equals(userId) || !missionId.equals(owned.getMissionId())) {
             log.warn("Player {} tried to submit puzzle {} outside their mission {}",
                     userId, puzzleId, missionId);
             throw new PuzzleNotFoundException();
@@ -298,13 +304,26 @@ public class MissionService {
                 new MissionCompletionResponse.MissionSummary(
                         mission.getId(), mission.getCode(), mission.getTitle());
 
-        // Lock 2 of 3: the progress row, which the reward path also needs.
+        // Locks, in the shared order: profile, then mission progress, then puzzle
+        // attempt. The profile lock serialises all of this player's mission
+        // activity, so a start and a submission cannot interleave their locks and
+        // deadlock; it is also the row the reward path writes.
+        PlayerProfile profile = energyService.lockAndRefresh(userId);
+
         MissionProgress progress = progressRepository
                 .findByUserIdAndMissionIdForUpdate(userId, missionId)
                 .orElseThrow(() -> new MissionNotStartedException("This mission has not been started"));
 
-        // Lock 3 of 3: the profile, whose energy the response reports.
-        PlayerProfile profile = energyService.lockAndRefresh(userId);
+        PuzzleAttempt puzzle = puzzleRepository.findByPuzzleIdForUpdate(puzzleId)
+                .orElseThrow(PuzzleNotFoundException::new);
+
+        // Re-checked under the lock. Ownership and binding are immutable, so this
+        // can only fail if data was tampered with between the two reads.
+        if (!puzzle.getUserId().equals(userId) || !missionId.equals(puzzle.getMissionId())) {
+            log.warn("Player {} tried to submit puzzle {} outside their mission {}",
+                    userId, puzzleId, missionId);
+            throw new PuzzleNotFoundException();
+        }
 
         if (progress.getStatus().isCompleted()) {
             // The mission is finished, so this is a replay. Report success, pay
@@ -368,9 +387,17 @@ public class MissionService {
         }
 
         // Correct. Rewards still come from the mission row via RewardService,
-        // which applies the player's equipment bonuses on top of the base
-        // amounts. This service never computes the final figures itself.
-        Reward reward = RewardService.applyBonuses(
+        // which applies the player's equipment and skill bonuses on top of the
+        // base amounts - including the puzzle bonus, because this XP is paid for
+        // exactly one solved puzzle. This service never computes the final
+        // figures itself. The progression block reports this reward's own
+        // effect; a Phase 7 milestone unlocked by the solve pays additional XP,
+        // and the profile carries it, but it is not reported here as part of the
+        // mission's reward (the boss victory response makes the opposite choice
+        // and says so). The single grant below is also what keeps the puzzle
+        // bonus "awarded once": there is no second payout to double, and the
+        // milestone evaluation that follows still runs exactly once per solve.
+        Reward reward = RewardService.applyPuzzleSolveBonuses(
                 new Reward(mission.getXpReward(), mission.getCoinReward()),
                 playerBonusService.bonusesFor(userId));
         ProgressionResult progression = rewardService.grant(profile, reward);
@@ -455,6 +482,11 @@ public class MissionService {
      * <p>Lets a client recover a challenge after a page reload without the
      * server ever resending it. Only the caller's own puzzle is reachable,
      * because the history query is keyed on the authenticated user id.
+     *
+     * <p>"Current" means the most recent puzzle that can still be answered. A
+     * failed, expired or superseded attempt is spent, and offering it here would
+     * hand the client a challenge the server will refuse; with no live attempt
+     * left, this reports 404 rather than a stale one.
      */
     @Transactional(readOnly = true)
     public PuzzleChallengeView activePuzzle(UUID userId, UUID missionId) {
@@ -462,7 +494,10 @@ public class MissionService {
                 .findByUserIdAndMissionIdOrderByAttemptNumberAsc(userId, missionId);
 
         for (int i = history.size() - 1; i >= 0; i--) {
-            return puzzleService.viewOf(history.get(i));
+            PuzzleAttempt attempt = history.get(i);
+            if (attempt.getStatus().isSubmittable()) {
+                return puzzleService.viewOf(attempt);
+            }
         }
         throw new PuzzleNotFoundException();
     }
@@ -473,8 +508,15 @@ public class MissionService {
      * <p>Called inside the start transaction with the progress row already
      * locked, so "supersede then create" cannot interleave with another start for
      * the same mission.
+     *
+     * <p>The deadline is the provider's base window shortened by the player's
+     * mission-speed bonus. It is written to the attempt row once, so the
+     * database, the API's {@code timeLimitSeconds} (derived from these instants)
+     * and the client's countdown (derived from {@code expiresAt}) all describe
+     * the same instant rather than three near-misses.
      */
-    private PuzzleAttempt issuePuzzle(UUID userId, UUID missionId, Mission mission, Instant now) {
+    private PuzzleAttempt issuePuzzle(UUID userId, UUID missionId, Mission mission, Instant now,
+                                      Map<ItemEffectType, Integer> bonuses) {
         List<PuzzleAttempt> history = puzzleRepository
                 .findByUserIdAndMissionIdOrderByAttemptNumberAsc(userId, missionId);
 
@@ -489,6 +531,10 @@ public class MissionService {
 
         GeneratedPuzzle generated = puzzleService.generate(mission.getPuzzleType(), mission.getDifficulty());
 
+        Duration window = EquipmentBonusService.applySpeedBonus(
+                generated.window(),
+                bonuses.getOrDefault(ItemEffectType.MISSION_SPEED, 0));
+
         PuzzleAttempt puzzle = new PuzzleAttempt(
                 UUID.randomUUID(),
                 userId,
@@ -498,7 +544,7 @@ public class MissionService {
                 mission.getDifficulty(),
                 generated.seed(),
                 now,
-                now.plus(generated.window()),
+                now.plus(window),
                 history.size() + 1);
 
         return puzzleRepository.save(puzzle);
@@ -517,9 +563,10 @@ public class MissionService {
     /**
      * Creates a progress row for a mission the player has never touched.
      *
-     * <p>Racy on first use: two simultaneous starts could both try to insert.
-     * The unique constraint on (user_id, mission_id) rejects the loser, which the
-     * caller re-reads.
+     * <p>Reached only while holding the player's own profile lock, so two
+     * simultaneous starts for one player are already serialised and cannot both
+     * insert. The unique constraint on (user_id, mission_id) still stands behind
+     * that as the database-level guarantee.
      */
     private MissionProgress createProgress(UUID userId, UUID missionId) {
         return new MissionProgress(UUID.randomUUID(), userId, missionId);

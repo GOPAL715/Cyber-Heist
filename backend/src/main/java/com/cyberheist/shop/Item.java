@@ -35,7 +35,9 @@ public class Item extends AuditableEntity {
     private ItemRarity rarity;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "equipment_slot", nullable = false, length = 16)
+    // Nullable since Phase 8: consumables have no slot (enforced by a CHECK
+    // constraint pairing category and slot in V9).
+    @Column(name = "equipment_slot", length = 16)
     private EquipmentSlot equipmentSlot;
 
     @Column(name = "price", nullable = false)
@@ -46,6 +48,10 @@ public class Item extends AuditableEntity {
 
     @Column(name = "stackable", nullable = false)
     private boolean stackable;
+
+    /** Set membership (Phase 9), or {@code null} when the item belongs to no set. */
+    @Column(name = "set_code", length = 32)
+    private String setCode;
 
     protected Item() {
     }
@@ -60,4 +66,5 @@ public class Item extends AuditableEntity {
     public long getPrice() { return price; }
     public boolean isActive() { return active; }
     public boolean isStackable() { return stackable; }
+    public String getSetCode() { return setCode; }
 }

@@ -12,6 +12,16 @@ import { effectLabel, effectSummary, rarityClasses, slotLabel } from './equipmen
 
 
 
+/** Set membership badge; renders nothing for set-less items. */
+export function SetBadge({ setCode }: { setCode?: string }) {
+  if (!setCode) return null
+  return (
+    <span className="rounded border border-amber-400/40 bg-amber-400/10 px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-widest text-amber-300">
+      {slotLabel(setCode)} set
+    </span>
+  )
+}
+
 /** Rarity badge element. */
 export function RarityBadge({ rarity }: { rarity: ItemRarity }) {
   return (
@@ -63,13 +73,19 @@ interface ShopItemCardProps {
  * `item.price`, and the balance shown after a purchase comes back from it.
  */
 export function ShopItemCard({ item, coins, isBuying, onBuy }: ShopItemCardProps) {
-  const affordable = !item.owned && coins >= item.price
+  // Gear is one-per-player; consumables stack, so an owned consumable can
+  // always be bought again (the server charges per unit either way).
+  const isConsumable = item.category === 'CONSUMABLE'
+  const affordable = (isConsumable || !item.owned) && coins >= item.price
 
   return (
     <article className="panel flex h-full flex-col gap-3 p-4" aria-label={item.name}>
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-sm font-bold uppercase tracking-wider text-slate-100">{item.name}</h3>
-        <RarityBadge rarity={item.rarity} />
+        <div className="flex shrink-0 items-center gap-1.5">
+          <SetBadge setCode={item.setCode} />
+          <RarityBadge rarity={item.rarity} />
+        </div>
       </div>
 
       <p className="text-xs uppercase tracking-widest text-slate-500">{item.category}</p>
@@ -81,7 +97,7 @@ export function ShopItemCard({ item, coins, isBuying, onBuy }: ShopItemCardProps
       <div className="flex items-center justify-between gap-3 border-t border-slate-700/60 pt-3">
         <span className="text-sm font-bold tabular-nums text-amber-300">{item.price} coins</span>
 
-        {item.owned ? (
+        {item.owned && !isConsumable ? (
           <span className="text-xs font-semibold uppercase tracking-widest text-lime-400">
             Owned
           </span>
@@ -92,7 +108,13 @@ export function ShopItemCard({ item, coins, isBuying, onBuy }: ShopItemCardProps
             disabled={!affordable || isBuying}
             onClick={() => onBuy(item)}
           >
-            {isBuying ? 'Buying...' : affordable ? 'Buy' : 'Not enough coins'}
+            {isBuying
+              ? 'Buying...'
+              : affordable
+                ? isConsumable && item.owned
+                  ? 'Buy more'
+                  : 'Buy'
+                : 'Not enough coins'}
           </button>
         )}
       </div>
@@ -106,9 +128,11 @@ interface InventoryItemCardProps {
   isWorking: boolean
   onEquip: (item: InventoryItem) => void
   onUnequip: (slot: EquipmentSlot) => void
+  onUse: (item: InventoryItem) => void
 }
 
-export function InventoryItemCard({ item, isWorking, onEquip, onUnequip }: InventoryItemCardProps) {
+export function InventoryItemCard({ item, isWorking, onEquip, onUnequip, onUse }: InventoryItemCardProps) {
+  const isConsumable = item.category === 'CONSUMABLE'
   return (
     <article
       className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -118,6 +142,7 @@ export function InventoryItemCard({ item, isWorking, onEquip, onUnequip }: Inven
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-bold uppercase tracking-wider text-slate-100">{item.name}</h3>
           <RarityBadge rarity={item.rarity} />
+          <SetBadge setCode={item.setCode} />
           {item.equipped && (
             <span className="rounded border border-lime-400/40 bg-lime-400/10 px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-widest text-lime-300">
               Equipped
@@ -125,13 +150,24 @@ export function InventoryItemCard({ item, isWorking, onEquip, onUnequip }: Inven
           )}
         </div>
 
-        <p className="text-xs uppercase tracking-widest text-slate-500">{slotLabel(item.slot)}</p>
+        <p className="text-xs uppercase tracking-widest text-slate-500">
+          {isConsumable ? `Consumable · ×${item.quantity}` : slotLabel(item.slot ?? '')}
+        </p>
         <p className="text-sm text-slate-400">{item.description}</p>
         <EffectList effects={item.effects} />
       </div>
 
       <div className="shrink-0">
-        {item.equipped && item.equippedIn ? (
+        {isConsumable ? (
+          <button
+            type="button"
+            className="btn-primary px-4 py-1.5 text-xs"
+            disabled={isWorking}
+            onClick={() => onUse(item)}
+          >
+            Use
+          </button>
+        ) : item.equipped && item.equippedIn ? (
           <button
             type="button"
             className="btn-secondary px-4 py-1.5 text-xs"
@@ -223,6 +259,36 @@ export function LoadoutPanel({ loadout, compact = false }: LoadoutPanelProps) {
             <BonusChip key={bonus.type} bonus={bonus} />
           ))}
         </div>
+      )}
+
+      {loadout.sets && loadout.sets.length > 0 && (
+        <section aria-label="Set bonuses" className="space-y-3 border-t border-slate-700/50 px-4 py-3">
+          <h3 className="text-[0.65rem] uppercase tracking-[0.2em] text-slate-400">Set bonuses</h3>
+          {loadout.sets.map((set) => (
+            <div key={set.code}>
+              <p className="text-sm text-slate-200">
+                <span className="font-semibold">{set.name}</span>{' '}
+                <span className="text-slate-500">
+                  {set.equippedPieces}/{set.totalPieces} equipped
+                </span>
+              </p>
+              <ul className="mt-1 space-y-0.5">
+                {set.thresholds.map((threshold) => (
+                  <li
+                    key={threshold.piecesRequired}
+                    className={`text-xs ${threshold.active ? 'text-lime-300' : 'text-slate-500'}`}
+                  >
+                    {threshold.piecesRequired}pc:{' '}
+                    {threshold.effects
+                      .map((effect) => effectSummary({ type: effect.type, value: effect.percent }))
+                      .join(', ')}{' '}
+                    {threshold.active ? '— active' : '— locked'}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
       )}
     </section>
   )

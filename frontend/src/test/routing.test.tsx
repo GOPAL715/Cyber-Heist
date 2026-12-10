@@ -45,7 +45,6 @@ describe('ProtectedRoute', () => {
   it('lets a signed-in player reach /dashboard', async () => {
     saveSession({
       accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
       user: tokens.user,
     })
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -62,7 +61,6 @@ describe('PublicOnlyRoute', () => {
   it('sends a signed-in player from /login to the protected area', async () => {
     saveSession({
       accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
       user: tokens.user,
     })
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(

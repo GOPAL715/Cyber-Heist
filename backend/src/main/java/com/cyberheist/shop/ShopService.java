@@ -93,6 +93,7 @@ public class ShopService {
                 item.getCategory(),
                 item.getRarity(),
                 item.getEquipmentSlot(),
+                item.getSetCode(),
                 item.getPrice(),
                 owned,
                 effects);

@@ -77,6 +77,16 @@ public class PlayerProfile extends AuditableEntity {
     @Column(name = "skill_points", nullable = false)
     private int skillPoints;
 
+    /**
+     * Lifetime consumables used (Phase 8), for the economy achievements —
+     * the same pattern as {@link #coinsEarned}: quantity on hand falls as
+     * items are used, so the total can only be exact as its own counter.
+     * Incremented only by {@link #recordConsumableUse()}, called from the
+     * consumable-use path; no request can state it.
+     */
+    @Column(name = "consumables_used", nullable = false)
+    private int consumablesUsed;
+
     protected PlayerProfile() {
         // for JPA
     }
@@ -92,6 +102,7 @@ public class PlayerProfile extends AuditableEntity {
         this.lastEnergyUpdate = Instant.now();
         this.skillPoints = 0;
         this.coinsEarned = 0;
+        this.consumablesUsed = 0;
     }
 
     public UUID getId() {
@@ -138,6 +149,11 @@ public class PlayerProfile extends AuditableEntity {
 
     public int getSkillPoints() {
         return skillPoints;
+    }
+
+    /** Lifetime consumables used, for the Phase 8 economy milestones. */
+    public int getConsumablesUsed() {
+        return consumablesUsed;
     }
 
     /**
@@ -270,6 +286,28 @@ public class PlayerProfile extends AuditableEntity {
             throw new IllegalStateException("Insufficient energy");
         }
         this.energy -= amount;
+        return this.energy;
+    }
+
+    /** Records one consumable use, for the lifetime economy counter. */
+    public void recordConsumableUse() {
+        this.consumablesUsed++;
+    }
+
+    /**
+     * Restores energy from a consumable, clamped to the maximum.
+     *
+     * <p>The regeneration anchor is deliberately untouched: the caller has
+     * already refreshed regeneration under the profile lock, and the fraction
+     * of the current interval still belongs to the player.
+     *
+     * @return the energy afterwards
+     */
+    public int restoreEnergy(int amount, int maximum) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Energy restore must not be negative");
+        }
+        this.energy = Math.min(maximum, Math.max(0, this.energy + amount));
         return this.energy;
     }
 

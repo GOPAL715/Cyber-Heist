@@ -6,7 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cyberheist.IntegrationTestSupport;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -27,6 +27,7 @@ class SkillUnlockIntegrationTest extends IntegrationTestSupport {
         String email = "unlock_ok@example.com";
         String token = signInNewPlayer("unlock_ok", email);
         setSkillPoints(email, 5);
+        var before = profileOf(email);
 
         MvcResult result = mockMvc.perform(
                         authPost("/api/v1/player/skills/" + skillId("RAPID_EXECUTION") + "/unlock", token))
@@ -37,8 +38,12 @@ class SkillUnlockIntegrationTest extends IntegrationTestSupport {
         JsonNode data = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
         assertThat(data.path("code").asText()).isEqualTo("RAPID_EXECUTION");
         assertThat(data.path("cost").asInt()).isEqualTo(1);
-        assertThat(data.path("balance").asInt()).isEqualTo(4);
         assertThat(data.path("effectValue").asInt()).isEqualTo(2);
+        // The level cost exactly 1 point. The balance may be higher than 5 - 1
+        // because the milestone this unlock earned granted XP, and a level that
+        // XP crossed hands back a point - the same as any other reward.
+        assertSkillChargedExactly(before, profileOf(email), data.path("cost").asInt());
+        assertThat(data.path("balance").asInt()).isEqualTo(profileOf(email).getSkillPoints());
     }
 
     @Test
@@ -48,10 +53,13 @@ class SkillUnlockIntegrationTest extends IntegrationTestSupport {
         registerPlayer("unlock_b", "unlock_b@example.com");
         setSkillPoints("unlock_a@example.com", 5);
         setSkillPoints("unlock_b@example.com", 0);
+        var before = profileOf("unlock_a@example.com");
 
         unlockSkill(tokenA, skillId("RAPID_EXECUTION"));
 
-        assertThat(profileOf("unlock_a@example.com").getSkillPoints()).isEqualTo(4);
+        // A spent the catalogue cost, adjusted only for points its own XP earned
+        // back through a level-up. B was never involved and is still at zero.
+        assertSkillChargedExactly(before, profileOf("unlock_a@example.com"), 1);
         assertThat(profileOf("unlock_b@example.com").getSkillPoints()).isZero();
     }
 
@@ -78,6 +86,7 @@ class SkillUnlockIntegrationTest extends IntegrationTestSupport {
         String token = signInNewPlayer("unlock_cost", email);
         // Level 3 costs 2, so exactly 2 points must leave the balance.
         setSkillPoints(email, 10);
+        var before = profileOf(email);
 
         unlockSkill(token, skillId("RAPID_EXECUTION"));
         unlockSkill(token, skillId("RAPID_EXECUTION"));
@@ -85,8 +94,9 @@ class SkillUnlockIntegrationTest extends IntegrationTestSupport {
 
         assertThat(third.path("currentLevel").asInt()).isEqualTo(3);
         assertThat(third.path("cost").asInt()).isEqualTo(2);
-        // 10 - 1 - 1 - 2
-        assertThat(third.path("balance").asInt()).isEqualTo(6);
+        // 10 - 1 - 1 - 2, less any point handed back by a level-up along the way.
+        assertSkillChargedExactly(before, profileOf(email),
+                1 + 1 + third.path("cost").asInt());
     }
 
     @Test
@@ -181,6 +191,7 @@ class SkillUnlockIntegrationTest extends IntegrationTestSupport {
         String email = "unlock_tamper@example.com";
         String token = signInNewPlayer("unlock_tamper", email);
         setSkillPoints(email, 5);
+        var before = profileOf(email);
 
         MvcResult result = mockMvc.perform(
                         authPost("/api/v1/player/skills/" + skillId("RAPID_EXECUTION") + "/unlock", token)
@@ -190,12 +201,13 @@ class SkillUnlockIntegrationTest extends IntegrationTestSupport {
                 .andReturn();
 
         JsonNode data = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
-        // The catalogue said level 1 costs 1 and grants 2%; the body's 999999
-        // bound to nothing because the endpoint has no request DTO.
+        // The catalogue said level 1 costs 1 and grants 2%; the body's 999999 and
+        // 9999 bound to nothing because the endpoint has no request DTO, so the
+        // charge still comes from the table.
         assertThat(data.path("currentLevel").asInt()).isEqualTo(1);
         assertThat(data.path("cost").asInt()).isEqualTo(1);
         assertThat(data.path("effectValue").asInt()).isEqualTo(2);
-        assertThat(profileOf(email).getSkillPoints()).isEqualTo(4);
+        assertSkillChargedExactly(before, profileOf(email), data.path("cost").asInt());
     }
 
     @Test

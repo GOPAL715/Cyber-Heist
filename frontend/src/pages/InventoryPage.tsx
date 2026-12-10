@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, FullPageLoader } from '@/components/ui'
 import { InventoryItemCard, LoadoutPanel } from '@/components/equipment'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { equipmentService } from '@/services'
 import type { EquipmentLoadout, EquipmentSlot, InventoryItem } from '@/types'
@@ -60,6 +60,10 @@ export function InventoryPage() {
 
   const handleEquip = useCallback(
     async (item: InventoryItem) => {
+      // Only gear reaches this handler (consumables show Use instead), and
+      // gear always has a slot; the guard keeps the optional type honest.
+      if (!item.slot) return
+      const slot = item.slot
       setWorkingId(item.inventoryId)
       setError(null)
       setNotice(null)
@@ -67,13 +71,39 @@ export function InventoryPage() {
         // The client says which owned row to equip and into which slot; the
         // server confirms the row is this player's and fits the slot.
         await authorizedRequest((token) =>
-          equipmentService.equip(token, item.slot, item.inventoryId),
+          equipmentService.equip(token, slot, item.inventoryId),
         )
         setNotice(`${item.name} equipped.`)
         await load()
       } catch (equipError) {
         setError(
           equipError instanceof ApiError ? equipError.message : 'That item could not be equipped.',
+        )
+      } finally {
+        setWorkingId(null)
+      }
+    },
+    [authorizedRequest, load],
+  )
+
+  const handleUse = useCallback(
+    async (item: InventoryItem) => {
+      setWorkingId(item.inventoryId)
+      setError(null)
+      setNotice(null)
+      try {
+        const result = await authorizedRequest((token) =>
+          equipmentService.useConsumable(token, item.inventoryId),
+        )
+        setNotice(
+          result.effectType === 'ENERGY_RESTORE'
+            ? `${item.name} used — energy restored to ${result.energy}.`
+            : `${item.name} used — +${result.experienceGranted} XP.`,
+        )
+        await load()
+      } catch (useError) {
+        setError(
+          useError instanceof ApiError ? useError.message : 'That item could not be used.',
         )
       } finally {
         setWorkingId(null)
@@ -138,6 +168,7 @@ export function InventoryPage() {
                 isWorking={workingId === item.inventoryId}
                 onEquip={(selected) => void handleEquip(selected)}
                 onUnequip={(slot) => void handleUnequip(slot)}
+                onUse={(selected) => void handleUse(selected)}
               />
             ))}
           </div>

@@ -33,17 +33,20 @@ public class LoadoutService {
     private final ItemEffectReader effectReader;
     private final PlayerEquipmentRepository equipment;
     private final EquipmentBonusService bonuses;
+    private final SetBonusService setBonuses;
 
     public LoadoutService(PlayerInventoryRepository inventory,
                           ItemRepository items,
                           ItemEffectReader effectReader,
                           PlayerEquipmentRepository equipment,
-                          EquipmentBonusService bonuses) {
+                          EquipmentBonusService bonuses,
+                          SetBonusService setBonuses) {
         this.inventory = inventory;
         this.items = items;
         this.effectReader = effectReader;
         this.equipment = equipment;
         this.bonuses = bonuses;
+        this.setBonuses = setBonuses;
     }
 
     @Transactional(readOnly = true)
@@ -86,6 +89,7 @@ public class LoadoutService {
                     item.getCategory(),
                     item.getRarity(),
                     item.getEquipmentSlot(),
+                    item.getSetCode(),
                     owned.getQuantity(),
                     true,
                     slot,
@@ -98,6 +102,29 @@ public class LoadoutService {
                 .map(entry -> new EquipmentListResponse.BonusView(entry.getKey().name(), entry.getValue()))
                 .toList();
 
-        return new EquipmentListResponse(slots, bonusViews);
+        // Set progress is reported separately from the equipment bonuses
+        // above: the set section shows each threshold and whether this
+        // loadout grants it, while the combined, capped totals the reward
+        // paths apply are PlayerBonusService's answer (equipment + skills
+        // + sets, capped once).
+        List<EquipmentListResponse.SetView> setViews = setBonuses.progressFor(userId).stream()
+                .map(progress -> new EquipmentListResponse.SetView(
+                        progress.code(),
+                        progress.name(),
+                        progress.description(),
+                        progress.equippedPieces(),
+                        progress.totalPieces(),
+                        progress.thresholds().stream()
+                                .map(threshold -> new EquipmentListResponse.ThresholdView(
+                                        threshold.piecesRequired(),
+                                        threshold.effects().entrySet().stream()
+                                                .map(effect -> new EquipmentListResponse.BonusView(
+                                                        effect.getKey().name(), effect.getValue()))
+                                                .toList(),
+                                        threshold.active()))
+                                .toList()))
+                .toList();
+
+        return new EquipmentListResponse(slots, bonusViews, setViews);
     }
 }

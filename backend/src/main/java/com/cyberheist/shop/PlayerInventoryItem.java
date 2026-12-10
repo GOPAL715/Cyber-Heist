@@ -38,4 +38,22 @@ public class PlayerInventoryItem extends AuditableEntity {
     public UUID getUserId() { return userId; }
     public UUID getItemId() { return itemId; }
     public int getQuantity() { return quantity; }
+
+    /** Adds one unit (buying a stackable consumable again). */
+    public void incrementQuantity() {
+        this.quantity++;
+    }
+
+    /**
+     * Consumes one unit.
+     *
+     * @return units remaining; the caller deletes the row when this reaches 0,
+     *         because the quantity CHECK constraint forbids a zero row
+     */
+    public int decrementQuantity() {
+        if (this.quantity <= 0) {
+            throw new IllegalStateException("Cannot consume from an empty inventory row");
+        }
+        return --this.quantity;
+    }
 }

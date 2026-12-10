@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.player.PlayerProfile;
 import com.cyberheist.puzzle.PuzzleAttempt;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -121,9 +121,12 @@ class BossConcurrencyIntegrationTest extends IntegrationTestSupport {
         assertThat(statuses).filteredOn(status -> status == 200).hasSize(1);
 
         PlayerProfile after = profileOf(email);
-        // The payout happened once, not twice.
-        assertThat(after.getCoins() - before.getCoins()).isEqualTo(boss.getCoinReward());
-        assertThat(after.getExperience() - before.getExperience()).isEqualTo(boss.getXpReward());
+        // The payout happened once, not twice - the boss reward plus the milestones
+        // this one victory unlocked (which also must not double-pay here).
+        assertThat(after.getCoins() - before.getCoins())
+                .isEqualTo(boss.getCoinReward() + milestoneCoinsFor(email));
+        assertThat(after.getExperience() - before.getExperience())
+                .isEqualTo(boss.getXpReward() + milestoneXpFor(email));
 
         assertThat(encounters.findByUserId(userIdOf(email)))
                 .filteredOn(row -> row.getStatus() == EncounterStatus.VICTORY)

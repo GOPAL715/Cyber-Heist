@@ -265,6 +265,17 @@ public class BossEncounterService {
         puzzle.submit(PuzzleAttemptStatus.SUCCEEDED, now);
         puzzles.save(puzzle);
 
+        // Phase 7. This is the only line that turns a stage into a solved
+        // puzzle, so it is the only line that counts one.
+        //
+        // The count is written inside this transaction and under the locks taken
+        // above - the profile, then the encounter, then the puzzle - so it moves
+        // with the stage or not at all, and a request that did not win the
+        // transition to SUCCEEDED never reaches this line at all. A duplicate
+        // submission finds the puzzle already answered, or the encounter already
+        // past this stage, and returns without counting anything.
+        milestoneService.bossStageSolved(userId);
+
         // The damage is read from boss_stages. Nothing about it came from the
         // request: there is no damage field in the submission DTO.
         BossStage cleared = stages.findByBossIdAndStageNumber(boss.getId(), encounter.getCurrentStage())
@@ -334,7 +345,7 @@ public class BossEncounterService {
         // Runs inside the caller's transaction with the already-locked profile, so a
         // milestone unlock and its payout commit with the win that caused them.
         milestoneService.bossDefeated(encounter.getUserId(), profile,
-                finalReward.experience(), finalReward.coins());
+                finalReward.experience(), finalReward.coins(), boss.getName());
 
         int levelAfter = profile.getLevel();
         EncounterState state = describe(encounter, boss, null,
@@ -427,8 +438,13 @@ public class BossEncounterService {
 
     private EncounterState lapse(BossEncounter encounter, Boss boss, Instant now) {
         puzzles.expireOpenBossPuzzles(encounter.getId(), now);
+        // The fight ended when the window closed, not when the player next
+        // looked at it. Anchoring the cooldown at the close means an abandoned
+        // encounter has been cooling down the whole time nobody was watching,
+        // instead of restarting the wait at lazy-resolution time.
+        Instant closedAt = encounter.getExpiresAt();
         encounter.expire(now);
-        applyCooldown(encounter, boss, EncounterStatus.EXPIRED, now);
+        applyCooldown(encounter, boss, EncounterStatus.EXPIRED, closedAt);
         encounters.save(encounter);
         log.info("Encounter {} for player {} lapsed after its window closed",
                 encounter.getId(), encounter.getUserId());
@@ -439,11 +455,12 @@ public class BossEncounterService {
     /**
      * Sets the cooldown from the boss's own configuration.
      *
-     * <p>Computed from the server clock at the moment the encounter ends, so a
+     * <p>Anchored to the server-clock instant the encounter actually ended - the
+     * submission for a defeat or victory, the window close for a lapse - so a
      * client cannot shorten it and no scheduled job is needed.
      */
-    private void applyCooldown(BossEncounter encounter, Boss boss, EncounterStatus outcome, Instant now) {
-        encounter.startCooldown(now.plus(Duration.ofMinutes(boss.cooldownMinutesFor(outcome))));
+    private void applyCooldown(BossEncounter encounter, Boss boss, EncounterStatus outcome, Instant endedAt) {
+        encounter.startCooldown(endedAt.plus(Duration.ofMinutes(boss.cooldownMinutesFor(outcome))));
     }
 
     private void requireLevel(PlayerProfile profile, Boss boss) {

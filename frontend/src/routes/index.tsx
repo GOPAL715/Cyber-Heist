@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { BossBoardPage } from '@/pages/BossBoardPage'
@@ -7,6 +7,8 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { DailyPage } from '@/pages/DailyPage'
 import { AchievementsPage } from '@/pages/AchievementsPage'
 import { InventoryPage } from '@/pages/InventoryPage'
+import { LeaderboardPage } from '@/pages/LeaderboardPage'
+import { FriendsPage } from '@/pages/FriendsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MissionsPage } from '@/pages/MissionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -19,37 +21,50 @@ import { ProtectedRoute, PublicOnlyRoute } from './guards'
 /**
  * Route table.
  *
- * <p>Guest screens live under {@link PublicOnlyRoute} and the application under
- * {@link ProtectedRoute}, so redirect rules are declared once here instead of
+ * Guest screens live under PublicOnlyRoute and the application under
+ * ProtectedRoute, so redirect rules are declared once here instead of
  * being repeated in each page.
  */
 export function AppRoutes() {
   return (
     <Routes>
+      {/* Redirect the home page to the dashboard */}
+      <Route
+        path="/"
+        element={<Navigate to="/dashboard" replace />}
+      />
+
+      {/* Public authentication routes */}
       <Route element={<PublicOnlyRoute />}>
         <Route element={<AuthLayout />}>
-          <Route path='/login' element={<LoginPage />} />
-          <Route path='/register' element={<RegisterPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
         </Route>
       </Route>
 
+      {/* Protected application routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
-          <Route path='/dashboard' element={<DashboardPage />} />
-          <Route path='/missions' element={<MissionsPage />} />
-          <Route path='/shop' element={<ShopPage />} />
-          <Route path='/skills' element={<SkillsPage />} />
-          <Route path='/bosses' element={<BossBoardPage />} />
-          <Route path='/bosses/encounter' element={<BossEncounterPage />} />
-          <Route path='/inventory' element={<InventoryPage />} />
-          <Route path='/achievements' element={<AchievementsPage />} />
-          <Route path='/daily' element={<DailyPage />} />
-          <Route path='/profile' element={<ProfilePage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/missions" element={<MissionsPage />} />
+          <Route path="/shop" element={<ShopPage />} />
+          <Route path="/skills" element={<SkillsPage />} />
+          <Route path="/bosses" element={<BossBoardPage />} />
+          <Route
+            path="/bosses/encounter"
+            element={<BossEncounterPage />}
+          />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/leaderboards" element={<LeaderboardPage />} />
+          <Route path="/friends" element={<FriendsPage />} />
+          <Route path="/achievements" element={<AchievementsPage />} />
+          <Route path="/daily" element={<DailyPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>
 
-      <Route path='/' element={<NotFoundPage />} />
-      <Route path='*' element={<NotFoundPage />} />
+      {/* Show 404 only for unknown routes */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }

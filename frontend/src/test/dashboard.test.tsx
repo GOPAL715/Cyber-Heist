@@ -9,6 +9,7 @@ import type {
   Mission,
   PlayerProfile,
 } from '@/types'
+import type { DailyOverview } from '@/types/phase7'
 import { mission } from './missionFixtures'
 
 /**
@@ -70,6 +71,7 @@ const loadout: EquipmentLoadout = {
     { slot: 'NETWORK', item: null },
   ],
   bonuses: [{ type: 'MISSION_SPEED', percent: 5 }],
+  sets: [],
 }
 
 /**
@@ -108,44 +110,97 @@ const openBoss: {
 }
 
 /**
- * Mocks the calls the dashboard makes in order: session restore, then the
- * profile, loadout, boss list and achievements fetched together, then the
- * mission board list.
+ * Today's objectives as the server sends them.
+ *
+ * <p>The dashboard renders these verbatim - progress, requirement and streak all
+ * come from the backend, never the client's own count.
+ */
+const dailyOverview: DailyOverview = {
+  date: '2026-01-15',
+  challenges: [
+    {
+      code: 'DAILY_MISSIONS_2',
+      title: 'Complete 2 missions',
+      description: 'Run two operations today.',
+      requirementType: 'MISSIONS_COMPLETED',
+      progress: 1,
+      requirement: 2,
+      percentComplete: 50,
+      completed: false,
+      completedAt: null,
+      reward: { experience: 40, coins: 30 },
+    },
+  ],
+  streak: {
+    current: 2,
+    longest: 4,
+    milestones: [
+      { days: 3, reward: { experience: 0, coins: 25 }, claimed: false, reached: false },
+    ],
+    nextMilestoneDays: 3,
+  },
+}
+
+/**
+ * URL-routed fake for the calls the dashboard makes: session restore, then
+ * the profile, loadout, boss list, achievements and daily overview, then
+ * the mission board list.
+ *
+ * <p>Routing (rather than a queue of one-off responses) because the exact
+ * interleaving of the auth provider's restore/refresh with the page's own
+ * parallel fetches varies under load; a misaligned queue then hands each
+ * caller another endpoint's payload and the failure looks like a rendering
+ * bug. URL routing makes every response independent of call order and
+ * count, and an unmatched URL fails loudly as a 404 instead of falling
+ * through to the real network.
  */
 function mockDashboardRequests(overrides: {
   profile?: PlayerProfile
   loadout?: EquipmentLoadout
   bosses?: typeof openBoss[]
   missions?: Mission[]
+  daily?: DailyOverview
+  meUnauthorized?: boolean
+  profileError?: boolean
 } = {}) {
-  return vi
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: overrides.profile ?? profile }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: overrides.loadout ?? loadout }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: overrides.bosses ?? [openBoss] }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({ success: true, data: [] }),
-    )
-    .mockResolvedValueOnce(
-      jsonResponse({
-        success: true,
-        data: overrides.missions ?? [availableMission],
-      }),
-    )
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input)
+    if (url.includes('/api/v1/auth/refresh')) {
+      return jsonResponse({ success: true, data: tokens })
+    }
+    if (url.includes('/api/v1/users/me')) {
+      return overrides.meUnauthorized
+        ? jsonResponse({ success: false, message: 'Authentication required' }, 401)
+        : jsonResponse({ success: true, data: tokens.user })
+    }
+    if (url.includes('/api/v1/player/profile')) {
+      return overrides.profileError
+        ? jsonResponse({ success: false, message: 'Profile unavailable right now' }, 500)
+        : jsonResponse({ success: true, data: overrides.profile ?? profile })
+    }
+    if (url.includes('/api/v1/player/equipment')) {
+      return jsonResponse({ success: true, data: overrides.loadout ?? loadout })
+    }
+    if (url.includes('/api/v1/player/bosses')) {
+      return jsonResponse({ success: true, data: overrides.bosses ?? [openBoss] })
+    }
+    if (url.includes('/api/v1/player/achievements')) {
+      return jsonResponse({ success: true, data: [] })
+    }
+    if (url.includes('/api/v1/player/daily')) {
+      return jsonResponse({ success: true, data: overrides.daily ?? dailyOverview })
+    }
+    if (url.includes('/api/v1/player/missions')) {
+      return jsonResponse({ success: true, data: overrides.missions ?? [availableMission] })
+    }
+    return jsonResponse({ success: false, message: 'Not mocked: ' + url }, 404)
+  })
 }
 
 /** Persists a session so AuthProvider treats the visitor as signed in. */
 function signIn(accessToken = tokens.accessToken) {
   saveSession({
     accessToken,
-    refreshToken: tokens.refreshToken,
     user: tokens.user,
   })
 }
@@ -236,22 +291,8 @@ describe('DashboardPage', () => {
     // The stored access token has expired, so restoring the session fails.
     signIn('expired-token')
 
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      // Session restore rejected.
-      .mockResolvedValueOnce(jsonResponse({ success: false, message: 'Authentication required' }, 401))
-      // Refresh using the stored refresh token.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens }))
-      // Profile with the rotated access token.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: profile }))
-      // Loadout, fetched alongside the profile.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: loadout }))
-      // Boss list, for the dashboard's next-boss pointer.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [openBoss] }))
-      // Achievements, for the dashboard's milestone summary.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      // Mission board list.
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: [availableMission] }))
+    // Session restore is rejected, so recovery must refresh before loading.
+    const fetchSpy = mockDashboardRequests({ meUnauthorized: true })
 
     renderWithProviders(<DashboardPage />)
 
@@ -267,6 +308,7 @@ describe('DashboardPage', () => {
         expect.stringContaining('/api/v1/player/equipment'),
         expect.stringContaining('/api/v1/player/bosses'),
         expect.stringContaining('/api/v1/player/achievements'),
+        expect.stringContaining('/api/v1/player/daily'),
         expect.stringContaining('/api/v1/player/missions'),
       ]),
     )
@@ -275,11 +317,7 @@ describe('DashboardPage', () => {
   it('shows an error message when the profile cannot be loaded', async () => {
     signIn()
 
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
-      .mockResolvedValueOnce(
-        jsonResponse({ success: false, message: 'Profile unavailable right now' }, 500),
-      )
+    mockDashboardRequests({ profileError: true })
 
     renderWithProviders(<DashboardPage />)
 
@@ -342,5 +380,19 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(/next boss/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /view bosses/i })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /the firewall/i })).not.toBeInTheDocument()
+  })
+
+  it('shows the day\'s challenges and streak from the server', async () => {
+    signIn()
+    mockDashboardRequests()
+
+    renderWithProviders(<DashboardPage />)
+
+    const panel = await screen.findByLabelText('Daily challenges')
+    // Progress and requirement come from the server, not a client tally.
+    expect(within(panel).getByText('Complete 2 missions')).toBeInTheDocument()
+    expect(within(panel).getByText('1 / 2')).toBeInTheDocument()
+    expect(within(panel).getByText(/0 of 1 completed today/i)).toBeInTheDocument()
+    expect(within(panel).getByText(/2 day streaks/i)).toBeInTheDocument()
   })
 })

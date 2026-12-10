@@ -161,13 +161,27 @@ try {
     # ------------------------------------------ 7/8. purchase + deduction
     # Give the player coins the legitimate way is slow, so top up via the
     # mission loop is not used here; instead buy an affordable item.
+    #
+    # A purchase evaluates Phase 7 achievements, which can pay coins inside the
+    # same request: the starter laptop is already equipped, so this first
+    # evaluation unlocks FIRST_EQUIP (+30 coins). The check therefore snapshots
+    # the balance immediately before the purchase and adds back whatever the
+    # purchase legitimately unlocked, instead of assuming the balance only ever
+    # moves by the price.
     $proc2 = $shop.items | Where-Object { $_.code -eq 'BASIC_PROCESSOR' }
+    $unlockedBeforeBuy = @((Get '/api/v1/player/achievements' $tokenA).data |
+        Where-Object { $_.unlocked } | ForEach-Object { $_.code })
+    $balBeforeBuy = (Get '/api/v1/player/profile' $tokenA).data.coins
     $buy = Post "/api/v1/player/shop/items/$($proc2.id)/purchase" $tokenA $null
     Check '7. purchase item' ($buy.data.code -eq 'BASIC_PROCESSOR') `
         "bought $($buy.data.code) for $($buy.data.pricePaid)"
+    $milestoneCoins = (@((Get '/api/v1/player/achievements' $tokenA).data |
+        Where-Object { $_.unlocked -and $_.code -notin $unlockedBeforeBuy } |
+        ForEach-Object { $_.reward.coins }) | Measure-Object -Sum).Sum
+    if ($null -eq $milestoneCoins) { $milestoneCoins = 0 }
     $after = (Get '/api/v1/player/profile' $tokenA).data
-    Check '8. coins deducted correctly' ($after.coins -eq (100 - $proc2.price)) `
-        "balance $($after.coins) = 100 - $($proc2.price)"
+    Check '8. coins deducted correctly' ($after.coins -eq ($balBeforeBuy - $proc2.price + $milestoneCoins)) `
+        "balance $($after.coins) = $balBeforeBuy - $($proc2.price) + $milestoneCoins milestone coins"
 
     # ------------------------------------------- 9. inventory contains item
     $inv2 = (Get '/api/v1/player/inventory' $tokenA).data.items

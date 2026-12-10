@@ -84,6 +84,7 @@ public class InventoryService {
                     item.getCategory(),
                     item.getRarity(),
                     item.getEquipmentSlot(),
+                    item.getSetCode(),
                     row.getQuantity(),
                     equippedIn != null,
                     equippedIn,

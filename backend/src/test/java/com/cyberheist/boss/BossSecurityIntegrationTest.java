@@ -2,11 +2,12 @@ package com.cyberheist.boss;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.player.PlayerProfile;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,6 +73,65 @@ class BossSecurityIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("rejects an answer past the 200-character cap before any state moves")
+    void rejectsOversizedAnswer() throws Exception {
+        String email = "sec_long@example.com";
+        String token = signInNewPlayer("sec_long", email);
+        levelUpTo(email, 6);
+
+        JsonNode started = startBoss(token, bossId("THE_FIREWALL"));
+        UUID puzzleId = UUID.fromString(started.path("puzzle").path("puzzleId").asText());
+        PlayerProfile before = profileOf(email);
+
+        mockMvc.perform(
+                        authPost("/api/v1/player/boss/encounter/stage/submit", token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(
+                                        new BossPayload(puzzleId, "x".repeat(201)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Validation failed"))
+                .andExpect(jsonPath("$.errors.answer").exists());
+
+        // Nothing moved: the phase is still open and the encounter is not terminal.
+        JsonNode encounter = currentEncounter(token);
+        assertThat(encounter.path("currentStage").asInt()).isEqualTo(1);
+        assertThat(encounter.path("puzzle").path("puzzleId").asText())
+                .isEqualTo(puzzleId.toString());
+
+        // And nothing was paid: the request was refused before the game logic
+        // ran, so the answer was never judged and no reward was granted.
+        PlayerProfile after = profileOf(email);
+        assertThat(after.getCoins()).isEqualTo(before.getCoins());
+        assertThat(after.getExperience()).isEqualTo(before.getExperience());
+    }
+
+    @Test
+    @DisplayName("accepts an answer of exactly 200 characters")
+    void acceptsAnAnswerOfExactlyTwoHundredCharacters() throws Exception {
+        String email = "sec_lenok@example.com";
+        String token = signInNewPlayer("sec_lenok", email);
+        levelUpTo(email, 6);
+
+        JsonNode started = startBoss(token, bossId("THE_FIREWALL"));
+        UUID puzzleId = UUID.fromString(started.path("puzzle").path("puzzleId").asText());
+
+        // Exactly 200 is inside the cap, so validation lets it through and the
+        // answer is judged on its merits. It is wrong, so the encounter is lost -
+        // which is the point: the cap is a length limit, not a different kind of
+        // request, and 200 characters is still an answer.
+        MvcResult result = mockMvc.perform(
+                        authPost("/api/v1/player/boss/encounter/stage/submit", token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(
+                                        new BossPayload(puzzleId, "x".repeat(200)))))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode judged = objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+        assertThat(judged.path("status").asText()).isEqualTo("DEFEATED");
+    }
+
+    @Test
     @DisplayName("cannot claim victory by replaying the final phase")
     void cannotClaimVictory() throws Exception {
         String email = "sec_victory@example.com";
@@ -95,7 +155,8 @@ class BossSecurityIntegrationTest extends IntegrationTestSupport {
 
         // No live encounter remains, so the replay pays nothing a second time.
         assertThat(result.getResponse().getStatus()).isEqualTo(404);
-        assertThat(profileOf(email).getCoins()).isEqualTo(coinsBefore + boss.getCoinReward());
+        assertThat(profileOf(email).getCoins()).isEqualTo(coinsAfterMilestones(
+                email, coinsBefore + boss.getCoinReward(), 0));
     }
 
     @Test

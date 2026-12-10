@@ -23,15 +23,16 @@ import com.cyberheist.skill.SkillRepository;
 import com.cyberheist.user.Role;
 import com.cyberheist.user.User;
 import com.cyberheist.user.UserRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -40,6 +41,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -47,10 +49,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Shared plumbing for the integration tests: a booted application context, a
  * MockMvc, and helpers for registering and signing in test players.
+ *
+ * <p>The opt-in PostgreSQL reset is guarded by {@link TestDatabaseResetGuard},
+ * which validates the effective test datasource before dropping anything.
  */
 @AutoConfigureMockMvc
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = TestDatabaseResetGuard.class)
 public abstract class IntegrationTestSupport {
 
     protected static final String VALID_PASSWORD = "Str0ng!Passw0rd";
@@ -96,6 +102,36 @@ public abstract class IntegrationTestSupport {
 
     @Autowired
     protected PuzzleAttemptRepository puzzleRepository;
+
+    // ---------------------------------------------------------------------
+    // Phase 7 plumbing.
+    //
+    // Phase 7 pays milestone rewards (achievements, daily objectives, streak
+    // milestones) out of the same reward pipeline as a mission, so an ordinary
+    // gameplay action can move XP and coins by more than the action's own
+    // catalogue reward. Tests written before Phase 7 assert exact balances and
+    // therefore have to account for that contribution. Reconstructing it from
+    // the authoritative rows - rather than hard-coding an offset - keeps those
+    // assertions tied to the real catalogue.
+    // ---------------------------------------------------------------------
+
+    @Autowired
+    protected com.cyberheist.achievement.PlayerAchievementRepository playerAchievementRepository;
+
+    @Autowired
+    protected com.cyberheist.achievement.AchievementRepository achievementRepository;
+
+    @Autowired
+    protected com.cyberheist.daily.DailyChallengeProgressRepository dailyChallengeProgressRepository;
+
+    @Autowired
+    protected com.cyberheist.daily.DailyChallengeRepository dailyChallengeRepository;
+
+    @Autowired
+    protected com.cyberheist.daily.StreakMilestoneAwardRepository streakMilestoneAwardRepository;
+
+    @Autowired
+    protected com.cyberheist.game.MilestoneRewardService milestoneRewardService;
 
     /**
      * The puzzle engine itself.
@@ -193,6 +229,106 @@ public abstract class IntegrationTestSupport {
                 .orElseThrow()
                 .getId();
         return profileRepository.findByUserId(userId).orElseThrow();
+    }
+
+    /**
+     * The XP and coins Phase 7 has paid this account so far, in total.
+     *
+     * <p>Reconstructed from the authoritative rows, not from a stored running
+     * total. An unlocked milestone's base reward comes from the catalogue; a
+     * streak milestone keeps the exact amounts it recorded (they are already
+     * post-bonus); and a completed daily objective is priced from the frozen row
+     * for its date. Each base reward is passed through the same
+     * {@code MilestoneRewardService.preview} the payment path uses, so a player's
+     * bonuses are reflected here exactly as they were when the reward was paid.
+     */
+    protected MilestoneTotals milestonesFor(String email) {
+        UUID userId = userIdOf(email);
+        long experience = 0;
+        long coins = 0;
+
+        for (com.cyberheist.achievement.PlayerAchievement row
+                : playerAchievementRepository.findByUserId(userId)) {
+            if (!row.isUnlocked()) {
+                continue;
+            }
+            com.cyberheist.achievement.Achievement achievement = achievementRepository
+                    .findById(row.getAchievementId()).orElseThrow();
+            com.cyberheist.reward.Reward reward =
+                    milestoneRewardService.preview(userId, achievement.reward());
+            experience += reward.experience();
+            coins += reward.coins();
+        }
+
+        for (com.cyberheist.daily.DailyChallengeProgress row
+                : dailyChallengeProgressRepository.findByUserId(userId)) {
+            if (!row.isCompleted()) {
+                continue;
+            }
+            com.cyberheist.daily.DailyChallenge challenge = dailyChallengeRepository
+                    .findById(row.getDailyChallengeId()).orElseThrow();
+            com.cyberheist.reward.Reward reward =
+                    milestoneRewardService.preview(userId, challenge.reward());
+            experience += reward.experience();
+            coins += reward.coins();
+        }
+
+        for (com.cyberheist.daily.StreakMilestoneAward award
+                : streakMilestoneAwardRepository.findByUserId(userId)) {
+            experience += award.getXpAwarded();
+            coins += award.getCoinAwarded();
+        }
+
+        return new MilestoneTotals(experience, coins);
+    }
+
+    /** Milestone XP paid to an account so far. */
+    protected long milestoneXpFor(String email) {
+        return milestonesFor(email).experience();
+    }
+
+    /** Milestone coins paid to an account so far. */
+    protected long milestoneCoinsFor(String email) {
+        return milestonesFor(email).coins();
+    }
+
+    /**
+     * The expected XP after an action, mission reward included.
+     *
+     * <p>Reads as {@code before + action + milestones}, which is the whole point:
+     * a caller states what the action itself paid and lets the milestone
+     * contribution be discovered rather than guessed.
+     */
+    protected long xpAfterMilestones(String email, long xpBefore, long actionDelta) {
+        return xpBefore + actionDelta + milestoneXpFor(email);
+    }
+
+    /** The coin equivalent of {@link #xpAfterMilestones}. */
+    protected long coinsAfterMilestones(String email, long coinsBefore, long actionDelta) {
+        return coinsBefore + actionDelta + milestoneCoinsFor(email);
+    }
+
+    /**
+     * Asserts that a skill unlock charged exactly its table cost and nothing else.
+     *
+     * <p>Phase 7 made the skill-point balance move for a second reason. Unlocking a
+     * skill earns a milestone, whose XP can cross a level boundary, and every level
+     * crossed grants a skill point through {@code ProgressionService} - exactly as
+     * it does for a mission reward. A raw {@code before - after == cost} assertion is
+     * no longer the right statement of "the unlock charged the catalogue price and
+     * nothing else"; this is.
+     */
+    protected void assertSkillChargedExactly(PlayerProfile before, PlayerProfile after, int cost) {
+        int levelsGained = levelCurve.levelFor(after.getExperience())
+                - levelCurve.levelFor(before.getExperience());
+        assertThat(before.getSkillPoints() - after.getSkillPoints())
+                .as("skill points spent should be the cost %d less %d point(s) handed back "
+                        + "by levelling up", cost, levelsGained)
+                .isEqualTo(cost - levelsGained);
+    }
+
+    /** What Phase 7 has paid an account, as a pair. */
+    protected record MilestoneTotals(long experience, long coins) {
     }
 
     /** Creates an account directly, bypassing the API. */
@@ -587,21 +723,46 @@ public abstract class IntegrationTestSupport {
      * <p>Both timestamps are rewound together: the table requires
      * {@code expires_at > started_at}, which is a real invariant and a useful one.
      * Pushing only the expiry into the past would produce a window that never
-     * existed.
+     * existed. The window closed two hours ago, so any cooldown anchored at the
+     * close has already run out.
      */
     protected void expireEncounterWindow(String email) {
+        rewindowEncounter(email,
+                java.time.Instant.now().minus(java.time.Duration.ofHours(2)), 60);
+    }
+
+    /**
+     * Lapses an encounter moments ago, so a cooldown anchored at the moment the
+     * window closed is still running.
+     */
+    protected void expireEncounterWindowJustNow(String email) {
+        rewindowEncounter(email,
+                java.time.Instant.now().minus(java.time.Duration.ofSeconds(130)), 60);
+    }
+
+    /**
+     * Lapses an encounter so that its window closed at a given instant.
+     *
+     * <p>The cooldown a lapse earns is anchored at that close, so choosing the
+     * close chooses exactly where the cooldown sits relative to now. That is what
+     * puts an encounter either side of its own cooldown boundary.
+     */
+    protected void expireEncounterWindowClosedAt(String email, java.time.Instant closedAt) {
+        rewindowEncounter(email, closedAt.minusSeconds(60), 60);
+    }
+
+    private void rewindowEncounter(String email, java.time.Instant started, long lengthSeconds) {
         UUID userId = userIdOf(email);
         BossEncounter encounter = bossEncounterRepository
                 .findByUserIdAndStatus(userId, EncounterStatus.ACTIVE)
                 .orElseThrow(() -> new AssertionError("no active boss encounter"));
         try {
-            java.time.Instant started = java.time.Instant.now().minus(java.time.Duration.ofHours(2));
             java.lang.reflect.Field startedField = BossEncounter.class.getDeclaredField("startedAt");
             startedField.setAccessible(true);
             startedField.set(encounter, started);
             java.lang.reflect.Field expiresField = BossEncounter.class.getDeclaredField("expiresAt");
             expiresField.setAccessible(true);
-            expiresField.set(encounter, started.plusSeconds(60));
+            expiresField.set(encounter, started.plusSeconds(lengthSeconds));
             bossEncounterRepository.saveAndFlush(encounter);
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException("Unable to expire an encounter in a test", ex);
@@ -618,10 +779,6 @@ public abstract class IntegrationTestSupport {
 
     /** Request body for {@code /auth/login}. */
     public record LoginPayload(String email, String password) {
-    }
-
-    /** Request body for {@code /auth/refresh} and {@code /auth/logout}. */
-    public record RefreshPayload(String refreshToken) {
     }
 
     /**
@@ -725,6 +882,13 @@ public abstract class IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
+    }
+
+    /** Empties a slot through the real endpoint, for "no equipment" boundaries. */
+    protected void unequip(String token, EquipmentSlot slot) throws Exception {
+        mockMvc.perform(delete("/api/v1/player/equipment/" + slot)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
     }
 
     /** Parsed body of an authenticated GET. */

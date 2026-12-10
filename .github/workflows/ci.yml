@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Run backend tests
+        working-directory: backend
+        run: mvn -B test
+
+      # Surface failing test names as workflow annotations (readable via the
+      # check-runs API without downloading full logs the moment CI goes red).
+      - name: Report failing tests
+        if: failure()
+        working-directory: backend
+        run: |
+          grep -h -E "<<< (FAILURE|ERROR)" target/surefire-reports/*.txt 2>/dev/null \
+            | sed 's/^/::error title=Failing backend test::/' || true
+
+  frontend:
+    name: Frontend typecheck, lint, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Unit tests
+        working-directory: frontend
+        # Two workers: the jsdom suite is CPU-heavy and timeout-flaky when
+        # every core spawns an environment at once (seen locally).
+        run: npm test -- --maxWorkers=2
+
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
+
+      - name: Audit (fail on high or critical)
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+  e2e:
+    name: Playwright journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The suite is hard-guarded to a disposable database named exactly
+    # heist_e2e on an explicit loopback port (5433 here, so the default
+    # postgres port is never touched). The recipe mirrors the documented
+    # local setup in frontend/playwright.config.ts.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: cyberheist
+          POSTGRES_USER: cyberheist
+          POSTGRES_PASSWORD: e2e_password
+        ports:
+          - '5433:5432'
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Create disposable E2E database
+        run: >-
+          docker run --rm --network host -e PGPASSWORD=e2e_password
+          postgres:18-alpine
+          psql -h localhost -p 5433 -U cyberheist -d postgres
+          -c "CREATE DATABASE heist_e2e OWNER cyberheist"
+
+      - name: Run Playwright journey
+        working-directory: frontend
+        env:
+          E2E_DB_URL: jdbc:postgresql://localhost:5433/heist_e2e
+          POSTGRES_PORT: '5433'
+          DB_USERNAME: cyberheist
+          DB_PASSWORD: e2e_password
+        run: npm run test:e2e

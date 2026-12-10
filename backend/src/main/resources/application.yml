@@ -33,23 +33,35 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
 
+  data:
+    redis:
+      # Only contacted when app.security.rate-limit.store=redis; the Lettuce
+      # connection is lazy, so the default memory store needs no server here.
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: ${REDIS_TIMEOUT:2s}
+
   jackson:
     default-property-inclusion: non_null
     serialization:
-      write-dates-as-timestamps: false
+      # Jackson 3 always writes java.time values as ISO-8601 strings; the
+      # Boot 3 `write-dates-as-timestamps` toggle no longer exists.
       fail-on-empty-beans: false
 
   mvc:
     problemdetails:
       enabled: false
 
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+      include-exception: false
+
 server:
   port: ${SERVER_PORT:8080}
-  error:
-    include-message: never
-    include-stacktrace: never
-    include-binding-errors: never
-    include-exception: false
   servlet:
     context-path: /
 
@@ -58,13 +70,28 @@ management:
   endpoints:
     web:
       exposure:
-        # Only health is public; everything else stays off the HTTP surface.
-        include: health,info
+        # health/info are public (see SecurityConfig); metrics and prometheus
+        # are exposed over HTTP too but restricted to ADMIN there, since they
+        # reveal operational internals (JVM, HTTP timings, pool sizes).
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       probes:
         enabled: true
       show-details: never
+  metrics:
+    export:
+      prometheus:
+        enabled: ${PROMETHEUS_ENABLED:true}
+    tags:
+      application: cyber-heist
+  health:
+    redis:
+      # With the memory store there may be no Redis server at all (local
+      # dev); set MANAGEMENT_HEALTH_REDIS_ENABLED=false there so /actuator/
+      # health is not DOWN for an optional dependency. Docker sets the
+      # redis store, where health reporting it is correct.
+      enabled: ${MANAGEMENT_HEALTH_REDIS_ENABLED:true}
 
 # --------------------------- Application config ---------------------------
 app:
@@ -83,6 +110,20 @@ app:
       enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
       max-attempts: ${AUTH_RATE_LIMIT_MAX_ATTEMPTS:20}
       window: ${AUTH_RATE_LIMIT_WINDOW:PT1M}
+      # memory: per-instance counters (default, no infrastructure).
+      # redis: counters shared by every instance - required when scaled out.
+      # The Redis store degrades to in-memory counting if Redis is unreachable.
+      store: ${AUTH_RATE_LIMIT_STORE:memory}
+    cookie:
+      # Secure = HTTPS-only refresh cookie. Set true in production; left
+      # false by default so plain-HTTP local development works.
+      secure: ${COOKIE_SECURE:false}
+      # Reverse proxies whose X-Forwarded-For header may be believed, as an
+      # address or a CIDR block. Empty on purpose: this deployment has no proxy,
+      # so the peer address is the client's address and a header from any peer
+      # is ignored. Name the proxy here if one is put in front - an unconfigured
+      # proxy puts every client behind it in one shared bucket.
+      trusted-proxies: ${AUTH_RATE_LIMIT_TRUSTED_PROXIES:}
   player:
     initial-level: 1
     initial-experience: 0
@@ -123,6 +164,12 @@ app:
     recent-achievement-limit: 10
 
 logging:
+  structured:
+    format:
+      # One JSON object per log line (ECS by default) so logs can be shipped
+      # to a collector as-is. Override with LOG_STRUCTURED_FORMAT=logstash
+      # or =gelf for other collectors.
+      console: ${LOG_STRUCTURED_FORMAT:ecs}
   level:
     root: INFO
     com.cyberheist: INFO

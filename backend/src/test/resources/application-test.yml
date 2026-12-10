@@ -10,7 +10,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    database-platform: org.hibernate.dialect.H2Dialect
+    # Hibernate 7 auto-detects the dialect; pinning H2Dialect is deprecated.
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -33,6 +33,13 @@ app:
       enabled: false
       max-attempts: 20
       window: PT1M
+
+management:
+  health:
+    redis:
+      # Tests run the memory rate-limit store with no Redis server present;
+      # the health endpoint must not report DOWN for an unused dependency.
+      enabled: false
 
 logging:
   level:

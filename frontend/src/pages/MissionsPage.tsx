@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, FullPageLoader } from '@/components/ui'
 import { MissionBoard } from '@/components/MissionBoard'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { playerService } from '@/services'
 import type { PlayerProfile } from '@/types'

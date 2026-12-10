@@ -3,7 +3,7 @@ import { Alert, FullPageLoader } from '@/components/ui'
 import { MissionCard, MissionFilters } from '@/components/missions'
 import { PuzzlePanel, PuzzleResultOverlay } from '@/components/puzzle'
 import { OUTCOME_HEADLINES } from '@/components/puzzleConstants'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { missionService } from '@/services'
 import type {
@@ -59,6 +59,11 @@ export function MissionBoard({ onPlayerUpdated }: { onPlayerUpdated: () => void 
 
   useEffect(() => {
     if (isInitialising) return
+    // Fetching the board on mount is the sanctioned effect use (syncing with
+    // the server, an external system); loadMissions' synchronous setError(null)
+    // is just clearing stale state before the request. This app intentionally
+    // has no query library, so the effect-driven fetch stays.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadMissions()
   }, [isInitialising, loadMissions])
 

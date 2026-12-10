@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -11,24 +9,8 @@ import {
 import { ApiError } from '@/services/apiClient'
 import { authService, userService } from '@/services'
 import { clearSession, loadSession, saveSession } from '@/services/sessionStorage'
-import type { AuthState, AuthTokens, AuthUser, LoginPayload, RegisterPayload } from '@/types'
-
-export interface AuthContextValue {
-  user: AuthUser | null
-  isAuthenticated: boolean
-  /** True while the stored session is being validated on first load. */
-  isInitialising: boolean
-  login: (payload: LoginPayload) => Promise<void>
-  register: (payload: RegisterPayload) => Promise<void>
-  logout: () => Promise<void>
-  /**
-   * Sends a request with a valid access token, transparently refreshing it
-   * once if it has expired.
-   */
-  authorizedRequest: <T>(operation: (token: string) => Promise<T>) => Promise<T>
-}
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+import type { AuthState, AuthTokens, LoginPayload, RegisterPayload } from '@/types'
+import { AuthContext, type AuthContextValue } from './auth'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthState | null>(null)
@@ -63,11 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // once before discarding the session.
         if (error instanceof ApiError && error.isUnauthorized) {
           try {
-            const tokens = await authService.refresh(stored.refreshToken)
+            const tokens = await authService.refresh()
             if (cancelled) return
             applySession({
               accessToken: tokens.accessToken,
-              refreshToken: tokens.refreshToken,
               user: tokens.user,
             })
             return
@@ -92,7 +73,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const tokens = await authService.login(payload)
       applySession({
         accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
         user: tokens.user,
       })
     },
@@ -114,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (!current) return
     try {
-      await authService.logout(current.refreshToken)
+      await authService.logout()
     } catch (error) {
       // The local session is already gone; a failed server-side revoke is
       // surfaced in the log rather than blocking the user.
@@ -128,17 +108,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Share one in-flight refresh so parallel requests do not race on rotation.
     if (!refreshInFlight.current) {
-      refreshInFlight.current = authService
-        .refresh(current.refreshToken)
-        .finally(() => {
-          refreshInFlight.current = null
-        })
+      refreshInFlight.current = authService.refresh().finally(() => {
+        refreshInFlight.current = null
+      })
     }
 
     const tokens = await refreshInFlight.current
     applySession({
       accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
       user: tokens.user,
     })
     return tokens
@@ -177,11 +154,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-/** Access the auth state from any component below {@link AuthProvider}. */
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth must be used within an AuthProvider')
-  return context
 }

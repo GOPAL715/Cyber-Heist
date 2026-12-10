@@ -61,18 +61,3 @@ export function StatCard({ icon, label, value, accent }: StatCardProps) {
     </div>
   )
 }
-
-interface EmptyStateProps {
-  title: string
-  description: string
-}
-
-/** Placeholder for the Phase 2 systems that are not built yet. */
-export function ComingSoon({ title, description }: EmptyStateProps) {
-  return (
-    <div className="panel flex flex-col items-center gap-2 border-dashed p-8 text-center">
-      <p className="text-xs uppercase tracking-[0.3em] text-magenta">{title}</p>
-      <p className="text-sm text-slate-400">{description}</p>
-    </div>
-  )
-}

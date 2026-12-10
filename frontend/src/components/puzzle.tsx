@@ -38,13 +38,17 @@ export function PuzzlePanel({
   const [secondsLeft, setSecondsLeft] = useState(() => secondsRemaining(puzzle.expiresAt))
   const [codeHidden, setCodeHidden] = useState(false)
 
-  // Keyed on the puzzle so a retry starts a fresh countdown and a fresh answer
-  // box rather than inheriting the previous attempt's state.
-  useEffect(() => {
+  // Reset per-attempt state when a new puzzle arrives (e.g. a retry), so the
+  // player never inherits the previous attempt's answer or countdown. Done by
+  // adjusting state during render — React's recommended alternative to an
+  // effect for deriving state from changed props.
+  const [previousPuzzleId, setPreviousPuzzleId] = useState(puzzle.puzzleId)
+  if (previousPuzzleId !== puzzle.puzzleId) {
+    setPreviousPuzzleId(puzzle.puzzleId)
     setAnswer('')
     setCodeHidden(false)
     setSecondsLeft(secondsRemaining(puzzle.expiresAt))
-  }, [puzzle.puzzleId, puzzle.expiresAt])
+  }
 
   useEffect(() => {
     const tick = window.setInterval(() => {

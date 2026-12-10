@@ -36,7 +36,6 @@ function renderBoard() {
 function signIn() {
   saveSession({
     accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
     user: tokens.user,
   })
 }

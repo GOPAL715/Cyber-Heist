@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { useAuth } from '@/context/AuthContext'
+import { useAuth } from '@/context/auth'
 import { Button } from '@/components/ui'
 
 /**
@@ -14,6 +14,8 @@ const NAV_LINKS = [
   { to: '/bosses', label: 'Bosses' },
   { to: '/achievements', label: 'Achievements' },
   { to: '/daily', label: 'Daily' },
+  { to: '/leaderboards', label: 'Leaderboards' },
+  { to: '/friends', label: 'Friends' },
   { to: '/inventory', label: 'Inventory' },
 ] as const
 
