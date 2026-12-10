@@ -182,7 +182,6 @@ function mockDashboardRequests(overrides: {
 function signIn(accessToken = tokens.accessToken) {
   saveSession({
     accessToken,
-    refreshToken: tokens.refreshToken,
     user: tokens.user,
   })
 }

@@ -24,7 +24,6 @@ import type { Boss, BossEncounter } from '@/types'
 function signIn() {
   saveSession({
     accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
     user: tokens.user,
   })
 }

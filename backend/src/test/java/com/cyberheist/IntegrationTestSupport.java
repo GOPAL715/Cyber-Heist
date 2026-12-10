@@ -781,10 +781,6 @@ public abstract class IntegrationTestSupport {
     public record LoginPayload(String email, String password) {
     }
 
-    /** Request body for {@code /auth/refresh} and {@code /auth/logout}. */
-    public record RefreshPayload(String refreshToken) {
-    }
-
     /**
      * Sets a player's coin balance directly.
      *

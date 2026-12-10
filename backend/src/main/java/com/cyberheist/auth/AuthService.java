@@ -37,6 +37,15 @@ public class AuthService {
      */
     private static final String DUMMY_HASH = "$2a$12$C6UzMDM.H6dfI/f/IKcEe.7XyD4OcC1TgL0Z7XhZ0k5Q0Rr9X3mBJi";
 
+    /**
+     * A freshly issued session: the response body plus the raw refresh token.
+     *
+     * <p>The raw token exists only here, long enough for the controller to put
+     * it in an {@code HttpOnly} cookie. It is never serialised into a body.
+     */
+    public record IssuedSession(AuthResponse response, String rawRefreshToken) {
+    }
+
     private final UserRepository userRepository;
     private final RefreshTokenService refreshTokenService;
     private final PasswordEncoder passwordEncoder;
@@ -74,7 +83,7 @@ public class AuthService {
      *                               account is disabled
      */
     @Transactional
-    public AuthResponse login(LoginRequest request) {
+    public IssuedSession login(LoginRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
 
@@ -105,7 +114,7 @@ public class AuthService {
      * @throws UnauthorizedException if the token is unknown, expired or revoked
      */
     @Transactional
-    public AuthResponse refresh(String rawRefreshToken) {
+    public IssuedSession refresh(String rawRefreshToken) {
         Instant now = clock.instant();
 
         RefreshToken stored = resolveUsableToken(rawRefreshToken, now);
@@ -157,16 +166,16 @@ public class AuthService {
         return stored;
     }
 
-    private AuthResponse issueTokens(User user) {
+    private IssuedSession issueTokens(User user) {
         String accessToken = jwtTokenProvider.createAccessToken(user);
         RefreshTokenService.IssuedToken refreshToken = refreshTokenService.issueWithRawValue(user.getId());
 
-        return AuthResponse.of(
+        AuthResponse response = AuthResponse.of(
                 accessToken,
-                refreshToken.rawToken(),
                 jwtProperties.accessTokenExpiresInSeconds(),
                 jwtProperties.refreshTokenExpiresInSeconds(),
                 UserMapper.toResponse(user)
         );
+        return new IssuedSession(response, refreshToken.rawToken());
     }
 }

@@ -47,6 +47,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       method,
       headers,
       signal,
+      // Present the HttpOnly refresh cookie on refresh/logout (and harmlessly
+      // everywhere else; the backend only reads it on those two endpoints).
+      credentials: 'include',
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch (error) {

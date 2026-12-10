@@ -16,7 +16,7 @@ import { shopCatalogue } from './shopFixtures'
 
 /** Persists a session so AuthProvider treats the visitor as signed in. */
 function signIn() {
-  saveSession({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, user: tokens.user })
+  saveSession({ accessToken: tokens.accessToken, user: tokens.user })
 }
 
 /** Session restore, then the catalogue. */

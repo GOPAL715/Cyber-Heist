@@ -138,7 +138,8 @@ class AuthRateLimitFilterTest {
         RegistrationService registration = mock(RegistrationService.class);
         when(registration.register(any(RegisterRequest.class)))
                 .thenThrow(new ConflictException("Email is already registered"));
-        AuthController controller = new AuthController(registration, mock(AuthService.class), filter);
+        AuthController controller = new AuthController(registration, mock(AuthService.class), filter,
+                mock(RefreshTokenCookie.class));
 
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("9.9.9.9");
@@ -162,7 +163,8 @@ class AuthRateLimitFilterTest {
         UserResponse created = new UserResponse(UUID.randomUUID(), "alice",
                 "alice@example.com", Role.PLAYER);
         when(registration.register(any(RegisterRequest.class))).thenReturn(created);
-        AuthController controller = new AuthController(registration, mock(AuthService.class), filter);
+        AuthController controller = new AuthController(registration, mock(AuthService.class), filter,
+                mock(RefreshTokenCookie.class));
 
         filter.recordFailure("9.9.9.9");
 

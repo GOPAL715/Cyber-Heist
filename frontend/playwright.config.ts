@@ -72,6 +72,10 @@ export default defineConfig({
         DB_URL: e2eDatabase.jdbcUrl,
         DB_USERNAME: process.env.DB_USERNAME ?? 'cyberheist',
         DB_PASSWORD: process.env.DB_PASSWORD ?? '',
+        // E2E runs the default in-memory rate-limit store with no Redis; without
+        // this the Redis health indicator reports DOWN and /actuator/health
+        // never returns the 200 this webServer waits for.
+        MANAGEMENT_HEALTH_REDIS_ENABLED: process.env.MANAGEMENT_HEALTH_REDIS_ENABLED ?? 'false',
       },
     },
     {

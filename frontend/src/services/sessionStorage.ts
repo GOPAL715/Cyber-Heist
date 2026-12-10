@@ -5,10 +5,13 @@ const STORAGE_KEY = 'cyber-heist.auth'
 /**
  * Persisted session, so a page refresh does not sign the player out.
  *
- * <p>The access token is intentionally kept in memory-friendly local storage:
- * the backend enforces all real authorization, so this is a convenience, not
- * a security boundary. The refresh token is what actually matters, and the
- * server revokes it on logout.
+ * <p>Only the short-lived access token is stored here. The refresh token —
+ * the credential that actually matters — lives exclusively in an HttpOnly
+ * cookie set by the server: JavaScript cannot read it (so an XSS flaw cannot
+ * exfiltrate a stealable long-lived token), the browser presents it
+ * automatically on refresh/logout, and the server revokes it on logout. The
+ * backend enforces all real authorization, so the stored access token is a
+ * convenience, not a security boundary.
  */
 export function loadSession(): AuthState | null {
   try {
@@ -16,7 +19,7 @@ export function loadSession(): AuthState | null {
     if (!raw) return null
 
     const parsed = JSON.parse(raw) as AuthState
-    if (!parsed?.accessToken || !parsed?.refreshToken || !parsed?.user?.id) {
+    if (!parsed?.accessToken || !parsed?.user?.id) {
       return null
     }
     return parsed

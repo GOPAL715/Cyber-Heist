@@ -9,20 +9,21 @@ export interface AuthUser {
   role: Role
 }
 
-/** Token pair returned by login and refresh. */
+/**
+ * Login/refresh response body. The refresh token is deliberately absent: it
+ * travels only as an HttpOnly cookie the browser manages itself.
+ */
 export interface AuthTokens {
   accessToken: string
-  refreshToken: string
   tokenType: string
   expiresIn: number
   refreshExpiresIn?: number
   user: AuthUser
 }
 
-/** The authenticated account as kept in app state. */
+/** The authenticated account as kept in app state (access token only). */
 export interface AuthState {
   accessToken: string
-  refreshToken: string
   user: AuthUser
 }
 

@@ -42,17 +42,21 @@ export const authService = {
     })
   },
 
-  refresh(refreshToken: string): Promise<AuthTokens> {
+  /**
+   * Refresh presents no argument: the refresh token is the HttpOnly cookie
+   * the browser sends automatically, and the rotated cookie comes back the
+   * same way. There is no token value for this layer (or any script) to hold.
+   */
+  refresh(): Promise<AuthTokens> {
     return request<AuthTokens>('/api/v1/auth/refresh', {
       method: 'POST',
-      body: { refreshToken },
     })
   },
 
-  logout(refreshToken: string): Promise<void> {
+  /** Logout revokes and clears the cookie server-side. No body, no token. */
+  logout(): Promise<void> {
     return request<void>('/api/v1/auth/logout', {
       method: 'POST',
-      body: { refreshToken },
     })
   },
 }

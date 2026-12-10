@@ -80,14 +80,15 @@ register ─▶ create User (BCrypt hash, PLAYER) + create PlayerProfile
               and the free Basic Laptop is granted and equipped in the same
               transaction
 
-login    ─▶ verify password ─▶ issue JWT access token + opaque refresh token
-                                 (only the SHA-256 hash of the refresh
-                                  token is written to the database)
+login    ─▶ verify password ─▶ issue JWT access token (body) + opaque
+                                  refresh token as an HttpOnly cookie (only
+                                  its SHA-256 hash is stored server-side)
 
-refresh  ─▶ validate hash → check expiry + revocation → revoke the presented
-            token → issue a new access token AND a new refresh token
+refresh  ─▶ read cookie → validate hash → check expiry + revocation →
+            revoke the presented token → issue a new access token AND a
+            rotated refresh cookie
 
-logout   ─▶ revoke the refresh token server-side
+logout   ─▶ revoke the cookie's token server-side + clear the cookie
 ```
 
 ### Level curve
@@ -1026,6 +1027,7 @@ cp .env.example .env
 | `AUTH_RATE_LIMIT_STORE` | no | `memory` | `memory` (per-instance) or `redis` (shared counters across instances; falls back to in-memory if Redis is unreachable) |
 | `REDIS_HOST` / `REDIS_PORT` | no | `localhost` / `6379` | Redis for the `redis` rate-limit store |
 | `LOG_STRUCTURED_FORMAT` | no | `ecs` | Structured log format (`ecs`, `logstash`, `gelf`) |
+| `COOKIE_SECURE` | no | `false` | `Secure` flag on the refresh cookie — set `true` in production (HTTPS) |
 | `PROMETHEUS_ENABLED` | no | `true` | Prometheus metrics export |
 | `AUTH_RATE_LIMIT_TRUSTED_PROXIES` | no | - | Comma-separated reverse proxies whose `X-Forwarded-For` is trusted (address or CIDR) |
 | `ENERGY_REGEN_ENABLED` | no | `true` | Toggle energy regeneration |

@@ -18,7 +18,6 @@ import type { EquipmentLoadout, InventoryItem } from '@/types'
 function signIn() {
   saveSession({
     accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
     user: tokens.user,
   })
 }
