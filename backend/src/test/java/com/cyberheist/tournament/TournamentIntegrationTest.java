@@ -76,6 +76,15 @@ class TournamentIntegrationTest extends IntegrationTestSupport {
         return getData(token, "/api/v1/player/tournaments/" + seasonStart);
     }
 
+    private boolean ownsTitle(JsonNode flair, String code) {
+        for (JsonNode title : flair.path("titles")) {
+            if (code.equals(title.path("code").asText())) {
+                return title.path("owned").asBoolean();
+            }
+        }
+        return false;
+    }
+
     private JsonNode entryOf(JsonNode season, String username) {
         for (JsonNode entry : season.path("entries")) {
             if (username.equals(entry.path("username").asText())) {
@@ -207,6 +216,17 @@ class TournamentIntegrationTest extends IntegrationTestSupport {
         assertThat(selfP4.path("rank").asLong()).isEqualTo(4);
         assertThat(selfP4.path("points").asLong()).isEqualTo(1);
         assertThat(selfP4.path("prizeRank").asInt()).isZero();
+
+        // The settlement also minted wearable titles (Phase 19): the winner
+        // owns Circuit Champion (and Podium Finisher), the runner-up only
+        // the podium - derived from these very award rows, no extra grant.
+        JsonNode winnerFlair = getData(tokenP1, "/api/v1/player/flair");
+        assertThat(ownsTitle(winnerFlair, "CIRCUIT_CHAMPION")).isTrue();
+        assertThat(ownsTitle(winnerFlair, "PODIUM_FINISH")).isTrue();
+        assertThat(ownsTitle(winnerFlair, "THREE_TIME_CHAMPION")).isFalse();
+        JsonNode runnerUpFlair = getData(tokenP2, "/api/v1/player/flair");
+        assertThat(ownsTitle(runnerUpFlair, "PODIUM_FINISH")).isTrue();
+        assertThat(ownsTitle(runnerUpFlair, "CIRCUIT_CHAMPION")).isFalse();
 
         // Repeat reads - of the settled season and of the live one - pay nothing again.
         season(tokenP1, previousMonday);
