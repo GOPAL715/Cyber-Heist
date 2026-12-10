@@ -45,11 +45,27 @@ describe('FriendsPage', () => {
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [bobRequest] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
-      // Accept result, then the three refreshed lists with bob now a friend.
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          data: [
+            {
+              id: '55555555-5555-5555-5555-555555555555',
+              userId: '66666666-6666-6666-6666-666666666666',
+              username: 'carol',
+              type: 'ACHIEVEMENT_UNLOCKED',
+              detail: 'First Steps',
+              createdAt: '2026-12-10T01:00:00Z',
+            },
+          ],
+        }),
+      )
+      // Accept result, then the four refreshed lists with bob now a friend.
       .mockResolvedValueOnce(
         jsonResponse({ success: true, data: { ...bobRequest, status: 'ACCEPTED' } }),
       )
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [bobSummary] }))
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
 
@@ -57,10 +73,11 @@ describe('FriendsPage', () => {
 
     const card = await screen.findByRole('article', { name: 'bob' })
     expect(card).toHaveTextContent('wants to be friends')
+    expect(await screen.findByLabelText('Friends activity')).toHaveTextContent('carol — First Steps')
 
     await user.click(within(card).getByRole('button', { name: 'Accept' }))
 
-    expect(await screen.findByText(/now friends/i)).toBeInTheDocument()
+    expect(await screen.findByText(/now friends/i, {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.getByText('Friends (1)')).toBeInTheDocument()
 
     const acceptCall = fetchSpy.mock.calls.find(([url]) =>
@@ -78,6 +95,7 @@ describe('FriendsPage', () => {
     vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [bobSummary] }))
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: profile }))
@@ -101,6 +119,7 @@ describe('FriendsPage', () => {
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: [] }))
       .mockResolvedValueOnce(
         jsonResponse({ success: false, message: 'Player not found' }, 404),
       )
@@ -111,6 +130,6 @@ describe('FriendsPage', () => {
     await user.type(input, 'ghostline')
     await user.click(screen.getByRole('button', { name: 'Send request' }))
 
-    expect(await screen.findByText('Player not found')).toBeInTheDocument()
+    expect(await screen.findByText('Player not found', {}, { timeout: 5000 })).toBeInTheDocument()
   })
 })

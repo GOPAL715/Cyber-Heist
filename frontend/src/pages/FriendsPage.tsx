@@ -3,7 +3,13 @@ import { Alert, Button, FullPageLoader } from '@/components/ui'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { friendService } from '@/services'
-import type { FriendProfile, FriendRequestView, FriendSummary } from '@/types'
+import type { ActivityFeedItem, FriendProfile, FriendRequestView, FriendSummary } from '@/types'
+
+const ACTIVITY_ICONS: Record<ActivityFeedItem['type'], string> = {
+  ACHIEVEMENT_UNLOCKED: '🏆',
+  BOSS_VICTORY: '💀',
+  LEVEL_UP: '⬆',
+}
 
 /**
  * Friends: send and answer requests, browse the accepted list, and open a
@@ -23,6 +29,7 @@ export function FriendsPage() {
   const [friends, setFriends] = useState<FriendSummary[]>([])
   const [incoming, setIncoming] = useState<FriendRequestView[]>([])
   const [outgoing, setOutgoing] = useState<FriendRequestView[]>([])
+  const [activity, setActivity] = useState<ActivityFeedItem[]>([])
   const [username, setUsername] = useState('')
   const [selectedProfile, setSelectedProfile] = useState<FriendProfile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -33,14 +40,16 @@ export function FriendsPage() {
   const load = useCallback(async () => {
     try {
       setError(null)
-      const [friendList, incomingList, outgoingList] = await Promise.all([
+      const [friendList, incomingList, outgoingList, activityList] = await Promise.all([
         authorizedRequest((token) => friendService.list(token)),
         authorizedRequest((token) => friendService.incoming(token)),
         authorizedRequest((token) => friendService.outgoing(token)),
+        authorizedRequest((token) => friendService.activity(token)),
       ])
       setFriends(friendList)
       setIncoming(incomingList)
       setOutgoing(outgoingList)
+      setActivity(activityList)
     } catch (loadError) {
       setError(
         loadError instanceof ApiError ? loadError.message : 'Unable to load your friends right now.',
@@ -244,6 +253,33 @@ export function FriendsPage() {
               </div>
             </article>
           ))
+        )}
+      </section>
+
+      <section className="space-y-3" aria-label="Friends activity">
+        <h3 className="text-xs uppercase tracking-[0.3em] text-slate-500">
+          Friends activity ({activity.length})
+        </h3>
+        {activity.length === 0 ? (
+          <p className="text-sm text-slate-500">No recent activity from your friends yet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {activity.map((item) => (
+              <li key={item.id} className="panel flex items-center gap-3 px-4 py-3">
+                <span aria-hidden="true" className="text-lg">
+                  {ACTIVITY_ICONS[item.type]}
+                </span>
+                <div>
+                  <p className="text-sm text-slate-200">
+                    <span className="font-semibold">{item.username}</span> — {item.detail}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {new Date(item.createdAt).toLocaleString()}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

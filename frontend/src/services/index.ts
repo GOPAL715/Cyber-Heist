@@ -6,6 +6,7 @@ import type {
   BossDetail,
   BossEncounter,
   BossStageSubmissionPayload,
+  ActivityFeedItem,
   ConsumableUseResult,
   EquipmentLoadout,
   FriendProfile,
@@ -290,6 +291,11 @@ export const friendService = {
       method: 'DELETE',
       token,
     })
+  },
+
+  /** Friends' recent headline activity, newest first. */
+  activity(token: string, limit = 20): Promise<ActivityFeedItem[]> {
+    return request<ActivityFeedItem[]>(`/api/v1/player/friends/activity?limit=${limit}`, { token })
   },
 }
 

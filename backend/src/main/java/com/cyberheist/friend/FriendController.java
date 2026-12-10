@@ -1,5 +1,7 @@
 package com.cyberheist.friend;
 
+import com.cyberheist.activity.ActivityService;
+import com.cyberheist.activity.dto.ActivityFeedItemResponse;
 import com.cyberheist.common.ApiResponse;
 import com.cyberheist.friend.dto.FriendProfileResponse;
 import com.cyberheist.friend.dto.FriendRequestResponse;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -28,10 +31,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class FriendController {
 
     private final FriendService friendService;
+    private final ActivityService activityService;
     private final CurrentUser currentUser;
 
-    public FriendController(FriendService friendService, CurrentUser currentUser) {
+    public FriendController(FriendService friendService, ActivityService activityService, CurrentUser currentUser) {
         this.friendService = friendService;
+        this.activityService = activityService;
         this.currentUser = currentUser;
     }
 
@@ -70,6 +75,13 @@ public class FriendController {
     @GetMapping
     public ApiResponse<List<FriendSummaryResponse>> friends() {
         return ApiResponse.of(friendService.friends(currentUser.requireId()));
+    }
+
+    /** Friends' recent activity (achievements, boss victories, level-ups), newest first. */
+    @GetMapping("/activity")
+    public ApiResponse<List<ActivityFeedItemResponse>> activity(
+            @RequestParam(defaultValue = "20") int limit) {
+        return ApiResponse.of(activityService.feedFor(currentUser.requireId(), limit));
     }
 
     /** A friend's profile; 404 unless the pair are accepted friends. */

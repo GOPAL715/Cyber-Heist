@@ -345,7 +345,7 @@ public class BossEncounterService {
         // Runs inside the caller's transaction with the already-locked profile, so a
         // milestone unlock and its payout commit with the win that caused them.
         milestoneService.bossDefeated(encounter.getUserId(), profile,
-                finalReward.experience(), finalReward.coins());
+                finalReward.experience(), finalReward.coins(), boss.getName());
 
         int levelAfter = profile.getLevel();
         EncounterState state = describe(encounter, boss, null,

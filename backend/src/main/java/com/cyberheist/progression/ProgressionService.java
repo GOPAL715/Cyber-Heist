@@ -1,5 +1,7 @@
 package com.cyberheist.progression;
 
+import com.cyberheist.activity.ActivityService;
+import com.cyberheist.activity.ActivityType;
 import com.cyberheist.player.PlayerProfile;
 import org.springframework.stereotype.Service;
 
@@ -27,16 +29,20 @@ public class ProgressionService {
     private static final int SKILL_POINTS_PER_LEVEL = 1;
 
     private final LevelCurve levelCurve;
+    private final ActivityService activity;
 
-    public ProgressionService(LevelCurve levelCurve) {
+    public ProgressionService(LevelCurve levelCurve, ActivityService activity) {
         this.levelCurve = levelCurve;
+        this.activity = activity;
     }
 
     /**
      * Awards XP to the profile, recomputing the level and handling multi-level jumps.
      *
-     * <p>Callers are responsible for the surrounding transaction; this method
-     * performs no persistence of its own.
+     * <p>Callers are responsible for the surrounding transaction. The one
+     * persistence this method performs itself is the friends-feed level-up
+     * event (Phase 11): this is the single place a level can change, so it
+     * is the single place that can truthfully say one just did.
      *
      * @return what changed, for the completion response
      */
@@ -47,6 +53,9 @@ public class ProgressionService {
         int levelsGained = Math.max(0, levelAfter - levelBefore);
         // One point per level crossed, so a jump from level 1 to level 3 pays 2.
         profile.addSkillPoints(levelsGained * SKILL_POINTS_PER_LEVEL);
+        if (levelsGained > 0) {
+            activity.record(profile.getUserId(), ActivityType.LEVEL_UP, "Reached level " + levelAfter);
+        }
 
         return new ProgressionResult(
                 levelBefore,

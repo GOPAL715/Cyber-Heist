@@ -406,6 +406,16 @@ export interface FriendProfile extends FriendSummary {
   memberSince: string
 }
 
+/** One entry in the friends activity feed. */
+export interface ActivityFeedItem {
+  id: string
+  userId: string
+  username: string
+  type: 'ACHIEVEMENT_UNLOCKED' | 'BOSS_VICTORY' | 'LEVEL_UP'
+  detail: string
+  createdAt: string
+}
+
 /** An owned item, with its equipped state resolved server-side. */
 export interface InventoryItem {
   /** Identifies the ownership row. This is what an equip request sends. */

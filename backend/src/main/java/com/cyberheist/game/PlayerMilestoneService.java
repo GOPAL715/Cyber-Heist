@@ -1,5 +1,7 @@
 package com.cyberheist.game;
 
+import com.cyberheist.activity.ActivityService;
+import com.cyberheist.activity.ActivityType;
 import com.cyberheist.achievement.AchievementService;
 import com.cyberheist.daily.DailyChallengeService;
 import com.cyberheist.daily.DailyMetric;
@@ -65,13 +67,16 @@ public class PlayerMilestoneService {
     private final AchievementService achievements;
     private final DailyChallengeService dailyChallenges;
     private final StreakService streaks;
+    private final ActivityService activity;
 
     public PlayerMilestoneService(AchievementService achievements,
                                   DailyChallengeService dailyChallenges,
-                                  StreakService streaks) {
+                                  StreakService streaks,
+                                  ActivityService activity) {
         this.achievements = achievements;
         this.dailyChallenges = dailyChallenges;
         this.streaks = streaks;
+        this.activity = activity;
     }
 
     /**
@@ -130,10 +135,11 @@ public class PlayerMilestoneService {
 
     /** A boss was defeated. */
     public List<MilestoneUnlock> bossDefeated(UUID userId, PlayerProfile profile,
-                                              long earnedXp, long earnedCoins) {
+                                              long earnedXp, long earnedCoins, String bossName) {
         dailyChallenges.recordEvent(userId, DailyMetric.BOSSES_DEFEATED, 1);
         dailyChallenges.recordEvent(userId, DailyMetric.XP_EARNED, earnedXp);
         dailyChallenges.recordEvent(userId, DailyMetric.COINS_EARNED, earnedCoins);
+        activity.record(userId, ActivityType.BOSS_VICTORY, "Defeated " + bossName);
         return evaluateAll(userId, profile, "boss defeated");
     }
 
@@ -197,6 +203,16 @@ public class PlayerMilestoneService {
 
         if (!unlocked.isEmpty()) {
             log.debug("Player {} unlocked {} milestone(s) after {}", userId, unlocked.size(), cause);
+        }
+
+        // Phase 11 feed: achievement unlocks are the feed-worthy subset (daily
+        // and streak unlocks stay out — the feed is friends' headline
+        // moments, not a payout ledger). Recorded here, inside the caller's
+        // transaction, so an unlock and its feed entry commit together.
+        for (MilestoneUnlock unlock : unlocked) {
+            if (unlock.kind() == MilestoneKind.ACHIEVEMENT) {
+                activity.record(userId, ActivityType.ACHIEVEMENT_UNLOCKED, unlock.name());
+            }
         }
         return unlocked;
     }

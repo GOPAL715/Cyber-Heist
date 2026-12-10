@@ -55,7 +55,9 @@ jobs:
 
       - name: Unit tests
         working-directory: frontend
-        run: npm test
+        # Two workers: the jsdom suite is CPU-heavy and timeout-flaky when
+        # every core spawns an environment at once (seen locally).
+        run: npm test -- --maxWorkers=2
 
       - name: Production build
         working-directory: frontend
