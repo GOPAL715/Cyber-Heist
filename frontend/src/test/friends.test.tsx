@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FriendsPage } from '@/pages/FriendsPage'
@@ -14,6 +14,36 @@ const bobSummary: FriendSummary = {
   coins: 1500,
   bossVictories: 1,
   achievementsUnlocked: 4,
+  online: true,
+}
+
+/** Minimal WebSocket stand-in (see duels.test.tsx for the rationale). */
+class FakeWebSocket {
+  static instances: FakeWebSocket[] = []
+  static readonly OPEN = 1
+  static readonly CONNECTING = 0
+
+  onmessage: ((event: { data: string }) => void) | null = null
+  onclose: ((event: CloseEvent) => void) | null = null
+  onopen: (() => void) | null = null
+  readyState = 1
+  readonly sent: string[] = []
+
+  constructor() {
+    FakeWebSocket.instances.push(this)
+  }
+
+  send(data: string): void {
+    this.sent.push(data)
+  }
+
+  close(): void {
+    this.readyState = 3
+  }
+
+  emit(payload: unknown): void {
+    this.onmessage?.({ data: JSON.stringify(payload) })
+  }
 }
 
 const bobRequest: FriendRequestView = {
@@ -108,7 +138,13 @@ function signIn() {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  FakeWebSocket.instances = []
+  vi.stubGlobal('WebSocket', FakeWebSocket)
   signIn()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('FriendsPage', () => {
@@ -144,6 +180,7 @@ describe('FriendsPage', () => {
     renderWithProviders(<FriendsPage />)
 
     const card = await screen.findByRole('article', { name: 'bob' })
+    expect(card).toHaveTextContent('Online')
     await user.click(within(card).getByRole('button', { name: 'View profile' }))
 
     const panel = await screen.findByLabelText('bob profile')
@@ -164,5 +201,23 @@ describe('FriendsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Send request' }))
 
     expect(await screen.findByText('Player not found', {}, { timeout: 5000 })).toBeInTheDocument()
+  })
+
+  it('flips a friend to online when a presence frame arrives', async () => {
+    mockApi({ friends: [{ ...bobSummary, online: false }] })
+
+    renderWithProviders(<FriendsPage />)
+
+    const card = await screen.findByRole('article', { name: 'bob' })
+    expect(card).toHaveTextContent('Offline')
+
+    expect(FakeWebSocket.instances).toHaveLength(1)
+    FakeWebSocket.instances[0].emit({
+      type: 'PRESENCE',
+      userId: bobSummary.userId,
+      online: true,
+    })
+
+    await screen.findByText(/● Online/)
   })
 })

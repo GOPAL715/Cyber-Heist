@@ -42,7 +42,11 @@ export function DuelsPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [workingId, setWorkingId] = useState<string | null>(null)
+  const [mmType, setMmType] = useState<PuzzleType>('SEQUENCE')
+  const [mmDifficulty, setMmDifficulty] = useState<MissionDifficulty>('EASY')
+  const [mmSearching, setMmSearching] = useState(false)
   const socketRef = useRef<DuelSocket | null>(null)
+  const pollRef = useRef<number | undefined>(undefined)
 
   const load = useCallback(async () => {
     try {
@@ -189,8 +193,67 @@ export function DuelsPage() {
     return () => {
       socketRef.current?.close()
       socketRef.current = null
+      window.clearInterval(pollRef.current)
     }
   }, [])
+
+  function stopSearching() {
+    window.clearInterval(pollRef.current)
+    pollRef.current = undefined
+    setMmSearching(false)
+  }
+
+  async function openMatchedDuel(duelId: string) {
+    const view = await authorizedRequest((token) => duelService.get(token, duelId))
+    setPlayView(view)
+    connectSocket(duelId, 'ACTIVE')
+    setNotice('Matched — your duel is ready.')
+    await load()
+  }
+
+  async function pollMatchmaking() {
+    try {
+      const status = await authorizedRequest((token) => duelService.matchmakingStatus(token))
+      if (status.state === 'MATCHED' && status.duelId) {
+        stopSearching()
+        await openMatchedDuel(status.duelId)
+      } else if (status.state === 'TIMEOUT') {
+        stopSearching()
+        setNotice('No opponent found in time — try again.')
+      } else if (status.state === 'IDLE') {
+        stopSearching()
+      }
+    } catch {
+      // A transient poll failure retries on the next tick.
+    }
+  }
+
+  async function handleFindMatch(event: FormEvent) {
+    event.preventDefault()
+    setError(null)
+    setNotice(null)
+    try {
+      const status = await authorizedRequest((token) =>
+        duelService.matchmakingEnter(token, mmType, mmDifficulty),
+      )
+      if (status.state === 'MATCHED' && status.duelId) {
+        await openMatchedDuel(status.duelId)
+        return
+      }
+      setMmSearching(true)
+      pollRef.current = window.setInterval(() => void pollMatchmaking(), 1500)
+    } catch (findError) {
+      setError(findError instanceof ApiError ? findError.message : 'That search could not be started.')
+    }
+  }
+
+  function handleCancelSearch() {
+    stopSearching()
+    void authorizedRequest((token) => duelService.matchmakingCancel(token)).catch(() => {
+      // Leaving the queue is best-effort locally; a stale entry expires on its own.
+    })
+    setNotice('Search cancelled.')
+  }
 
   function handleOpen(duel: DuelView) {
     void act(
@@ -268,6 +331,59 @@ export function DuelsPage() {
 
       {error && <Alert>{error}</Alert>}
       {notice && <Alert variant="success">{notice}</Alert>}
+
+      <form
+        onSubmit={(event) => void handleFindMatch(event)}
+        className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-end"
+        aria-label="Find a random opponent"
+      >
+        <div>
+          <label htmlFor="mm-type" className="field-label">
+            Puzzle
+          </label>
+          <select
+            id="mm-type"
+            className="field-input"
+            value={mmType}
+            onChange={(event) => setMmType(event.target.value as PuzzleType)}
+          >
+            {PUZZLE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="mm-difficulty" className="field-label">
+            Difficulty
+          </label>
+          <select
+            id="mm-difficulty"
+            className="field-input"
+            value={mmDifficulty}
+            onChange={(event) => setMmDifficulty(event.target.value as MissionDifficulty)}
+          >
+            {DIFFICULTIES.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </div>
+        {mmSearching ? (
+          <>
+            <p className="text-sm text-slate-300" role="status">
+              Searching for an opponent…
+            </p>
+            <Button type="button" variant="secondary" onClick={handleCancelSearch}>
+              Cancel search
+            </Button>
+          </>
+        ) : (
+          <Button type="submit">Find a duel</Button>
+        )}
+      </form>
 
       <form
         onSubmit={(event) => void handleCreate(event)}

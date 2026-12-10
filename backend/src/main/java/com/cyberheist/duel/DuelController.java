@@ -2,6 +2,8 @@ package com.cyberheist.duel;
 
 import com.cyberheist.common.ApiResponse;
 import com.cyberheist.duel.dto.CreateDuelRequest;
+import com.cyberheist.duel.dto.MatchmakingRequest;
+import com.cyberheist.duel.dto.MatchmakingStatusResponse;
 import com.cyberheist.duel.dto.DuelPlayResponse;
 import com.cyberheist.duel.dto.DuelResponse;
 import com.cyberheist.duel.dto.DuelSubmitRequest;
@@ -10,6 +12,7 @@ import com.cyberheist.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,10 +32,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class DuelController {
 
     private final DuelService duelService;
+    private final MatchmakingService matchmakingService;
     private final CurrentUser currentUser;
 
-    public DuelController(DuelService duelService, CurrentUser currentUser) {
+    public DuelController(DuelService duelService, MatchmakingService matchmakingService, CurrentUser currentUser) {
         this.duelService = duelService;
+        this.matchmakingService = matchmakingService;
         this.currentUser = currentUser;
     }
 
@@ -48,6 +53,25 @@ public class DuelController {
     @GetMapping
     public ApiResponse<List<DuelResponse>> mine() {
         return ApiResponse.of(duelService.mine(currentUser.requireId()));
+    }
+
+    /** Enters the random-opponent queue on these terms (or reports the existing match). */
+    @PostMapping("/matchmaking")
+    public ApiResponse<MatchmakingStatusResponse> enterMatchmaking(@Valid @RequestBody MatchmakingRequest request) {
+        return ApiResponse.of(matchmakingService.enter(
+                currentUser.requireId(), request.puzzleType(), request.difficulty()), "Matchmaking updated");
+    }
+
+    /** Polls the caller's queue state; a match may complete the duel as a side effect. */
+    @GetMapping("/matchmaking")
+    public ApiResponse<MatchmakingStatusResponse> pollMatchmaking() {
+        return ApiResponse.of(matchmakingService.poll(currentUser.requireId()));
+    }
+
+    /** Leaves the queue. A matched duel cannot be abandoned this way. */
+    @DeleteMapping("/matchmaking")
+    public ApiResponse<MatchmakingStatusResponse> cancelMatchmaking() {
+        return ApiResponse.of(matchmakingService.cancel(currentUser.requireId()), "Matchmaking cancelled");
     }
 
     /** One duel with the caller's live puzzle, if they have one. */

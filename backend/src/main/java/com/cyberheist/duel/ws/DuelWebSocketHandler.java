@@ -1,6 +1,7 @@
 package com.cyberheist.duel.ws;
 
 import com.cyberheist.duel.DuelService;
+import com.cyberheist.friend.FriendPresenceService;
 import com.cyberheist.duel.dto.DuelPlayResponse;
 import com.cyberheist.duel.dto.DuelResponse;
 import com.cyberheist.duel.dto.DuelSocketMessage;
@@ -33,25 +34,32 @@ public class DuelWebSocketHandler extends TextWebSocketHandler {
 
     private final DuelService duelService;
     private final DuelSocketRegistry registry;
+    private final FriendPresenceService presence;
     private final ObjectMapper objectMapper;
 
-    public DuelWebSocketHandler(DuelService duelService, DuelSocketRegistry registry, ObjectMapper objectMapper) {
+    public DuelWebSocketHandler(DuelService duelService, DuelSocketRegistry registry,
+                                FriendPresenceService presence, ObjectMapper objectMapper) {
         this.duelService = duelService;
         this.registry = registry;
+        this.presence = presence;
         this.objectMapper = objectMapper;
     }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         UUID userId = userIdOf(session);
-        if (userId != null) {
-            registry.register(session, userId);
+        if (userId != null && registry.register(session, userId)) {
+            presence.publish(userId, true);
         }
     }
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        registry.unregister(session);
+        UUID userId = userIdOf(session);
+        boolean wentOffline = registry.unregister(session);
+        if (wentOffline && userId != null) {
+            presence.publish(userId, false);
+        }
     }
 
     @Override

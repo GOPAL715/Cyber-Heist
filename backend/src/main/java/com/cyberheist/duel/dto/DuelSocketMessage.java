@@ -18,6 +18,12 @@ public record DuelSocketMessage(
         DuelResponse duel,
         PuzzleChallengeView puzzle,
         String outcome,
-        String message
+        String message,
+        UUID userId,
+        Boolean online
 ) {
+    public DuelSocketMessage(String type, UUID duelId, DuelResponse duel,
+                             PuzzleChallengeView puzzle, String outcome, String message) {
+        this(type, duelId, duel, puzzle, outcome, message, null, null);
+    }
 }

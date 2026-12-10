@@ -119,7 +119,8 @@ class DuelWebSocketIntegrationTest extends IntegrationTestSupport {
         try {
             // Alice subscribes and starts her side.
             send(alice, Map.of("type", "SUBSCRIBE_DUEL", "duelId", duelId));
-            JsonNode aliceState = nextFrame(alice, "DUEL_STATE after subscribe");
+            // Bob's PRESENCE frame may land first; drain to the state reply.
+            JsonNode aliceState = nextOfType(alice, "DUEL_STATE");
             assertThat(aliceState.at("/type").asText()).isEqualTo("DUEL_STATE");
             assertThat(aliceState.at("/duel/status").asText()).isEqualTo("ACTIVE");
 
@@ -203,6 +204,59 @@ class DuelWebSocketIntegrationTest extends IntegrationTestSupport {
             assertThat(frame.at("/message").asText()).contains("not found");
         } finally {
             carol.webSocket().sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
+        }
+    }
+
+    @Test
+    @DisplayName("friends receive presence transitions when a friend connects and disconnects")
+    void presenceTransitionsBroadcastToFriends() throws Exception {
+        String aliceToken = signInNewPlayer("pres_a", "pres_a@example.com");
+        String bobToken = signInNewPlayer("pres_b", "pres_b@example.com");
+        UUID bobId = userIdOf("pres_b@example.com");
+
+        String sentBody = mockMvc.perform(authPost("/api/v1/player/friends/requests", aliceToken)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("username", "pres_b"))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        UUID requestId = UUID.fromString(objectMapper.readTree(sentBody).at("/data/id").asText());
+        mockMvc.perform(authPost("/api/v1/player/friends/requests/" + requestId + "/accept", bobToken))
+                .andExpect(status().isOk());
+
+        Socket alice = connect(aliceToken);
+        try {
+            Socket bob = connect(bobToken);
+            JsonNode frame = nextFrame(alice, "PRESENCE online for bob");
+            while (!("PRESENCE".equals(frame.at("/type").asText())
+                    && bobId.toString().equals(frame.at("/userId").asText()))) {
+                frame = nextFrame(alice, "PRESENCE online for bob");
+            }
+            assertThat(frame.at("/online").asBoolean()).isTrue();
+
+            // The REST friends list agrees while bob is connected.
+            String friendsBody = mockMvc.perform(authGet("/api/v1/player/friends", aliceToken))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            JsonNode bobEntry = null;
+            for (JsonNode friend : objectMapper.readTree(friendsBody).at("/data")) {
+                if (bobId.toString().equals(friend.at("/userId").asText())) {
+                    bobEntry = friend;
+                }
+            }
+            assertThat(bobEntry).isNotNull();
+            assertThat(bobEntry.at("/online").asBoolean()).isTrue();
+
+            bob.webSocket().sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
+
+            frame = nextFrame(alice, "PRESENCE offline for bob");
+            while (!("PRESENCE".equals(frame.at("/type").asText())
+                    && bobId.toString().equals(frame.at("/userId").asText())
+                    && !frame.at("/online").asBoolean())) {
+                frame = nextFrame(alice, "PRESENCE offline for bob");
+            }
+            assertThat(frame.at("/online").asBoolean()).isFalse();
+        } finally {
+            alice.webSocket().sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
         }
     }
 }

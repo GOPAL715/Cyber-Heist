@@ -163,6 +163,22 @@ public class DuelService {
         return view(duel, callerId, namesOf(duel), attemptsOf(duel.getId()));
     }
 
+    /**
+     * Creates an already-active duel from a matchmaking pairing (Phase 14).
+     * Entering the queue is the consent an accept would otherwise represent,
+     * so no PENDING step exists; the earlier waiter is the challenger.
+     * Callers (the matchmaking service) have already validated the pairing.
+     */
+    @Transactional
+    public Duel createFromMatchmaking(UUID challengerId, UUID opponentId,
+                                      PuzzleType type, MissionDifficulty difficulty) {
+        Duel duel = new Duel(UUID.randomUUID(), challengerId, opponentId, type, difficulty);
+        duel.activate(clock.instant());
+        Duel saved = duels.save(duel);
+        notifyState(saved);
+        return saved;
+    }
+
     // ------------------------------------------------------------------- reads
 
     /** The caller's recent duels, lazily resolving any that are due. */

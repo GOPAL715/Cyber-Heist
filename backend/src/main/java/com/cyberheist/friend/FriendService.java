@@ -43,11 +43,14 @@ public class FriendService {
     private final FriendRequestRepository requests;
     private final UserRepository users;
     private final JdbcTemplate jdbcTemplate;
+    private final com.cyberheist.duel.ws.DuelSocketRegistry socketRegistry;
 
-    public FriendService(FriendRequestRepository requests, UserRepository users, JdbcTemplate jdbcTemplate) {
+    public FriendService(FriendRequestRepository requests, UserRepository users, JdbcTemplate jdbcTemplate,
+                         com.cyberheist.duel.ws.DuelSocketRegistry socketRegistry) {
         this.requests = requests;
         this.users = users;
         this.jdbcTemplate = jdbcTemplate;
+        this.socketRegistry = socketRegistry;
     }
 
     /**
@@ -216,7 +219,8 @@ public class FriendService {
         Map<UUID, FriendSummaryResponse> summaries = new LinkedHashMap<>();
         profiles.forEach((id, profile) -> summaries.put(id, new FriendSummaryResponse(
                 profile.userId(), profile.username(), profile.level(), profile.experience(),
-                profile.coins(), profile.bossVictories(), profile.achievementsUnlocked())));
+                profile.coins(), profile.bossVictories(), profile.achievementsUnlocked(),
+                socketRegistry.isOnline(profile.userId()))));
         return summaries;
     }
 

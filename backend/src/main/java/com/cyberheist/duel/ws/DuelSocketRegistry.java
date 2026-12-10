@@ -31,10 +31,22 @@ public class DuelSocketRegistry {
     private final Map<UUID, Set<WebSocketSession>> sessionsByUser = new ConcurrentHashMap<>();
     private final Map<WebSocketSession, Set<UUID>> duelsBySession = new ConcurrentHashMap<>();
 
-    /** Registers a freshly authenticated connection. */
-    public void register(WebSocketSession session, UUID userId) {
-        sessionsByUser.computeIfAbsent(userId, key -> ConcurrentHashMap.newKeySet()).add(session);
+    /**
+     * Registers a freshly authenticated connection.
+     *
+     * @return true when this is the user's first live session (went online)
+     */
+    public boolean register(WebSocketSession session, UUID userId) {
+        Set<WebSocketSession> sessions = sessionsByUser.computeIfAbsent(userId, key -> ConcurrentHashMap.newKeySet());
+        boolean first = sessions.isEmpty();
+        sessions.add(session);
         duelsBySession.computeIfAbsent(session, key -> ConcurrentHashMap.newKeySet());
+        return first;
+    }
+
+    /** Whether the user has any open session right now. */
+    public boolean isOnline(UUID userId) {
+        return sessionsByUser.getOrDefault(userId, Set.of()).stream().anyMatch(WebSocketSession::isOpen);
     }
 
     /** Marks a session as watching a duel (its broadcasts reach it from now on). */
@@ -42,10 +54,24 @@ public class DuelSocketRegistry {
         duelsBySession.computeIfAbsent(session, key -> ConcurrentHashMap.newKeySet()).add(duelId);
     }
 
-    /** Drops every trace of a closed connection. */
-    public void unregister(WebSocketSession session) {
-        sessionsByUser.values().forEach(sessions -> sessions.remove(session));
+    /**
+     * Drops every trace of a closed connection.
+     *
+     * @return true when that was the user's last session (went offline)
+     */
+    public boolean unregister(WebSocketSession session) {
         duelsBySession.remove(session);
+        Object userId = session.getAttributes().get(DuelHandshakeInterceptor.USER_ID_ATTRIBUTE);
+        if (userId instanceof UUID id) {
+            Set<WebSocketSession> sessions = sessionsByUser.get(id);
+            if (sessions == null) {
+                return false;
+            }
+            sessions.remove(session);
+            return sessions.isEmpty() || sessions.stream().noneMatch(WebSocketSession::isOpen);
+        }
+        sessionsByUser.values().forEach(sessions -> sessions.remove(session));
+        return false;
     }
 
     /** All sessions watching either seat of a duel is the caller's concern; this is per-user delivery. */

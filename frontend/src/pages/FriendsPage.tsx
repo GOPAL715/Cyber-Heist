@@ -3,6 +3,8 @@ import { Alert, Button, FullPageLoader } from '@/components/ui'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { friendService } from '@/services'
+import { DuelSocket } from '@/services/duelSocket'
+import { loadSession } from '@/services/sessionStorage'
 import type { ActivityFeedItem, FriendProfile, FriendRequestView, FriendSummary } from '@/types'
 
 const ACTIVITY_ICONS: Record<ActivityFeedItem['type'], string> = {
@@ -73,6 +75,27 @@ export function FriendsPage() {
       cancelled = true
     }
   }, [isInitialising, load])
+
+  // Presence pushes: the same socket transport as duels carries online/
+  // offline transitions for friends (Phase 14). Best-effort live garnish on
+  // top of the REST snapshot — a dropped socket just freezes the dots.
+  useEffect(() => {
+    const token = loadSession()?.accessToken
+    if (!token) return
+    const socket = new DuelSocket(token, {
+      onMessage: (message) => {
+        if (message.type !== 'PRESENCE' || !message.userId) return
+        const presenceUserId = message.userId
+        const online = !!message.online
+        setFriends((previous) =>
+          previous.map((friend) =>
+            friend.userId === presenceUserId ? { ...friend, online } : friend,
+          ),
+        )
+      },
+    })
+    return () => socket.close()
+  }, [])
 
   async function act(workingKey: string, action: () => Promise<void>, failure: string) {
     setWorkingId(workingKey)
@@ -240,7 +263,10 @@ export function FriendsPage() {
                 <p className="text-sm font-semibold text-slate-100">{friend.username}</p>
                 <p className="text-xs text-slate-400">
                   Level {friend.level} · {friend.experience.toLocaleString()} XP ·{' '}
-                  {friend.coins.toLocaleString()} coins
+                  {friend.coins.toLocaleString()} coins ·{' '}
+                  <span className={friend.online ? 'text-lime-400' : 'text-slate-500'}>
+                    {friend.online ? '● Online' : '○ Offline'}
+                  </span>
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">

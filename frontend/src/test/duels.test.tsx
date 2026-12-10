@@ -15,6 +15,7 @@ const bob: FriendSummary = {
   coins: 1500,
   bossVictories: 1,
   achievementsUnlocked: 4,
+  online: false,
 }
 
 const pendingDuel: DuelView = {
@@ -47,7 +48,7 @@ const activeDuel: DuelView = {
  * under parallel load and can fall through to the real network).
  */
 function mockDuelsApi(options: { initialDuels?: DuelView[] } = {}) {
-  const state = { accepted: false, submitted: false }
+  const state = { accepted: false, submitted: false, matchPolls: 0, matched: false }
   const currentDuel = () => {
     if (state.submitted) {
       return {
@@ -92,9 +93,34 @@ function mockDuelsApi(options: { initialDuels?: DuelView[] } = {}) {
       state.accepted = true
       return jsonResponse({ success: true, data: currentDuel() })
     }
+    if (url.includes('/api/v1/player/duels/matchmaking') && method === 'POST') {
+      return jsonResponse({
+        success: true,
+        data: { state: 'WAITING', duelId: null, puzzleType: 'SEQUENCE', difficulty: 'EASY', waitingSince: '2026-12-10T00:00:00Z' },
+      })
+    }
+    if (url.includes('/api/v1/player/duels/matchmaking') && method === 'GET') {
+      state.matchPolls++
+      if (state.matchPolls >= 2) {
+        state.matched = true
+        return jsonResponse({
+          success: true,
+          data: { state: 'MATCHED', duelId: activeDuel.id, puzzleType: 'SEQUENCE', difficulty: 'EASY', waitingSince: '2026-12-10T00:00:00Z' },
+        })
+      }
+      return jsonResponse({
+        success: true,
+        data: { state: 'WAITING', duelId: null, puzzleType: 'SEQUENCE', difficulty: 'EASY', waitingSince: '2026-12-10T00:00:00Z' },
+      })
+    }
+    if (/\/api\/v1\/player\/duels\/[0-9a-f-]{36}$/.test(url) && method === 'GET') {
+      return jsonResponse({ success: true, data: { duel: activeDuel, puzzle: null } })
+    }
     if (url.includes('/api/v1/player/duels') && method === 'GET') {
       const duel = currentDuel()
-      const list = state.submitted || state.accepted ? [duel] : (options.initialDuels ?? [pendingDuel])
+      const list = state.matched || state.submitted || state.accepted
+        ? [state.matched ? activeDuel : duel]
+        : (options.initialDuels ?? [pendingDuel])
       return jsonResponse({ success: true, data: list })
     }
     if (url.includes('/api/v1/player/friends')) {
@@ -209,5 +235,20 @@ describe('DuelsPage', () => {
     })
 
     expect(await screen.findByText(/you won the duel/i, {}, { timeout: 5000 })).toBeInTheDocument()
+  })
+
+  it('finds a random opponent through matchmaking polling', async () => {
+    const user = userEvent.setup()
+    mockDuelsApi({ initialDuels: [] })
+
+    renderWithProviders(<DuelsPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'Find a duel' }))
+    expect(screen.getByText(/Searching for an opponent/)).toBeInTheDocument()
+
+    // The second poll reports the match; the duel then appears playable.
+    expect(
+      await screen.findByRole('button', { name: 'Play' }, { timeout: 10000 }),
+    ).toBeInTheDocument()
   })
 })
