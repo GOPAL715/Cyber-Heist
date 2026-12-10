@@ -16,7 +16,9 @@ A cyberpunk-themed browser game.
 - **Phase 12** — async puzzle duels between friends.
 - **Phase 13** — realtime duel transport (WebSocket).
 - **Phase 14** — random-opponent matchmaking and presence.
-- **Phase 15 (current)** — generative puzzle families (Anagram, Arithmetic).
+- **Phase 15** — generative puzzle families (Anagram, Arithmetic).
+- **Phase 16** — profile flair (titles and avatars).
+- **Phase 17 (current)** — The Oracle boss and elite generative missions.
 
 Implemented gameplay loop:
 
@@ -568,6 +570,7 @@ nothing hard-coded per boss.
 | `THE_PHANTOM` | 10 | 40 | 3 | 650 | 400 |
 | `BLACK_ICE` | 20 | 50 | 3 | 1200 | 750 |
 | `THE_ARCHITECT` | 26 | 50 | 3 | 1100 | 700 |
+| `THE_ORACLE` | 16 | 45 | 3 | 950 | 600 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a

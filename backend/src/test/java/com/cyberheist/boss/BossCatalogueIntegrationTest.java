@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(5);
+        assertThat(bosses).hasSize(6);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -141,6 +141,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/v1/player/boss/encounter/stage/submit"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("the Oracle's stages run anagram, arithmetic, then cipher — and it can be beaten")
+    void oracleUsesGenerativeFamilies() throws Exception {
+        String email = "boss_oracle@example.com";
+        String token = signInNewPlayer("boss_oracle", email);
+
+        JsonNode oracle = findBoss(getData(token, "/api/v1/player/bosses"), "THE_ORACLE");
+        assertThat(oracle).isNotNull();
+        assertThat(oracle.path("requiredLevel").asInt()).isEqualTo(16);
+        assertThat(oracle.path("stages")).hasSize(3);
+        assertThat(oracle.path("stages").get(0).path("puzzleType").asText()).isEqualTo("ANAGRAM");
+        assertThat(oracle.path("stages").get(1).path("puzzleType").asText()).isEqualTo("ARITHMETIC");
+        assertThat(oracle.path("stages").get(2).path("puzzleType").asText()).isEqualTo("CIPHER");
+
+        levelUpTo(email, 16);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_ORACLE"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
 
     @Test
