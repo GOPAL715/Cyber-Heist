@@ -107,9 +107,21 @@ test('register, play a mission, beat a boss, shop, upgrade, log out and back in'
   })
 
   await test.step('defeat The Architect after a level fixture', async () => {
+    // Discover the PostgreSQL container by its published E2E port rather than
+    // by name: locally compose names it cyber-heist-postgres, but in CI the
+    // service container gets a generated name this step cannot know.
+    const { stdout } = await execFileAsync('docker', [
+      'ps',
+      '-q',
+      '--filter',
+      `publish=${e2eDatabase.port}`,
+    ])
+    const postgresContainer = stdout.trim().split('\n')[0]
+    expect(postgresContainer, 'a PostgreSQL container publishing the E2E port').toBeTruthy()
+
     await execFileAsync('docker', [
       'exec',
-      'cyber-heist-postgres',
+      postgresContainer,
       'psql',
       '-U',
       'cyberheist',
