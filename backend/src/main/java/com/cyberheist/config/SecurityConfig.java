@@ -58,6 +58,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        // The duel WebSocket handshake authenticates in its own
+                        // interceptor (browsers cannot send Authorization headers
+                        // on WebSocket): the filter chain must let the handshake
+                        // through for the interceptor to accept or reject it.
+                        .requestMatchers("/api/v1/ws/duels").permitAll()
                         // Metrics reveal operational internals (timings, JVM, pool
                         // sizes); they are for operators, not players. Health stays
                         // public above because probes must reach it unauthenticated.

@@ -438,6 +438,16 @@ export interface DuelSubmitView {
   outcome: 'WAITING_FOR_OPPONENT' | 'WON' | 'LOST' | 'DRAW' | 'INCORRECT'
 }
 
+/** One realtime duel socket frame, either direction. */
+export interface DuelSocketMessage {
+  type: 'SUBSCRIBE_DUEL' | 'START' | 'SUBMIT' | 'PING' | 'DUEL_STATE' | 'PUZZLE' | 'SUBMIT_RESULT' | 'PONG' | 'ERROR'
+  duelId?: string
+  duel?: DuelView
+  puzzle?: PuzzleChallenge | null
+  outcome?: string
+  message?: string
+}
+
 /** One entry in the friends activity feed. */
 export interface ActivityFeedItem {
   id: string

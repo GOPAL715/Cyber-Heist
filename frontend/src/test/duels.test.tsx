@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DuelsPage } from '@/pages/DuelsPage'
@@ -104,6 +104,39 @@ function mockDuelsApi(options: { initialDuels?: DuelView[] } = {}) {
   })
 }
 
+/**
+ * In-memory WebSocket stand-in: records frames the page sends and lets the
+ * test push server frames back. Stubbing the global also guarantees no test
+ * ever dials a real socket (jsdom would otherwise try localhost:8080).
+ */
+class FakeWebSocket {
+  static instances: FakeWebSocket[] = []
+  static readonly OPEN = 1
+  static readonly CONNECTING = 0
+
+  onmessage: ((event: { data: string }) => void) | null = null
+  onclose: ((event: CloseEvent) => void) | null = null
+  onopen: (() => void) | null = null
+  readyState = 1
+  readonly sent: string[] = []
+
+  constructor() {
+    FakeWebSocket.instances.push(this)
+  }
+
+  send(data: string): void {
+    this.sent.push(data)
+  }
+
+  close(): void {
+    this.readyState = 3
+  }
+
+  emit(payload: unknown): void {
+    this.onmessage?.({ data: JSON.stringify(payload) })
+  }
+}
+
 function signIn() {
   saveSession({
     accessToken: tokens.accessToken,
@@ -113,7 +146,13 @@ function signIn() {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  FakeWebSocket.instances = []
+  vi.stubGlobal('WebSocket', FakeWebSocket)
   signIn()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('DuelsPage', () => {
@@ -150,10 +189,24 @@ describe('DuelsPage', () => {
     const row = await screen.findByRole('article', { name: 'bob' })
     await user.click(within(row).getByRole('button', { name: 'Play' }))
 
-    // The issued sequence puzzle renders its options; submitting the right
-    // one resolves the duel in the mock's scripted win.
+    // Opening the duel connects the socket and subscribes + starts over it.
+    expect(FakeWebSocket.instances).toHaveLength(1)
+    const socket = FakeWebSocket.instances[0]
+    expect(socket.sent.some((frame) => frame.includes('"SUBSCRIBE_DUEL"'))).toBe(true)
+    expect(socket.sent.some((frame) => frame.includes('"START"'))).toBe(true)
+
+    // The issued sequence puzzle renders its options; submitting goes over
+    // the socket, and the server's result frame decides the banner.
     await user.click(await screen.findByRole('radio', { name: '32' }))
     await user.click(screen.getByRole('button', { name: 'Submit' }))
+    expect(socket.sent.some((frame) => frame.includes('"SUBMIT"') && frame.includes('"answer":"32"'))).toBe(true)
+
+    socket.emit({
+      type: 'SUBMIT_RESULT',
+      duelId: myActive.id,
+      outcome: 'WON',
+      duel: { ...myActive, status: 'COMPLETED', winnerUsername: 'shadow' },
+    })
 
     expect(await screen.findByText(/you won the duel/i, {}, { timeout: 5000 })).toBeInTheDocument()
   })

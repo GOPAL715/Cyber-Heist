@@ -13,7 +13,8 @@ A cyberpunk-themed browser game.
 - **Phase 9** — item sets.
 - **Phase 10** — friends.
 - **Phase 11** — friends activity feed.
-- **Phase 12 (current)** — async puzzle duels between friends.
+- **Phase 12** — async puzzle duels between friends.
+- **Phase 13 (current)** — realtime duel transport (WebSocket).
 
 Implemented gameplay loop:
 
@@ -32,7 +33,7 @@ And, every action feeds the milestone system:
 > Play → make progress → **unlock achievement / complete daily** → receive
 > reward → continue progress
 
-Social feeds, realtime multiplayer, AI-generated content,
+Social feeds, AI-generated content,
 payments and microtransactions are **out of scope**
 and are not implemented. The schema and code are laid out so those systems can
 be added later without a redesign.
@@ -1014,7 +1015,14 @@ whenever they're ready. The faster correct answer wins (wrong answer or
 expired window loses; a duel unresolved 24h after activation expires,
 solver wins by forfeit or it draws). Attempts reuse `puzzle_attempts` with
 `duel_id` as the third owner; wins pay through the ordinary reward pipeline
-and count toward the `DUELS_WON` daily metric, achievements and feed.
+and count toward the `DUELS_WON` daily metric, achievements and feed. The
+duel socket at `/api/v1/ws/duels` (Phase 13) carries the same lifecycle
+live — subscribe, start, submit — authenticated by the access token in the
+handshake (`Authorization` header, or `Sec-WebSocket-Protocol` from
+browsers), with personalized state broadcasts to both seats on every
+transition. REST remains the source of truth and the fallback transport;
+no broker is involved, so the socket layer is single-instance today (see
+`DuelSocketRegistry`).
 
 ---
 
