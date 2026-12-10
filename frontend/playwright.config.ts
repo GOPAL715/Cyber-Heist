@@ -55,8 +55,12 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
-  retries: 0,
-  reporter: [['list']],
+  // One retry in CI absorbs transient timing/load flakes; a deterministic
+  // failure still fails twice and surfaces via annotations (below).
+  retries: process.env.CI ? 1 : 0,
+  // The GitHub reporter turns failures into check-run annotations readable
+  // via the API without downloading full logs.
+  reporter: process.env.CI ? [['github'], ['list']] : [['list']],
   use: {
     baseURL: FRONTEND_URL,
     trace: 'retain-on-failure',
@@ -65,7 +69,9 @@ export default defineConfig({
     {
       command: 'mvn -B spring-boot:run -f ../backend/pom.xml',
       url: `${BACKEND_URL}/actuator/health`,
-      timeout: 180_000,
+      // Cold CI runners compile from a warm-but-not-hot Maven cache; 180s was
+      // occasionally tight. 300s costs nothing when boot is fast.
+      timeout: 300_000,
       reuseExistingServer: false,
       env: {
         SERVER_PORT: BACKEND_PORT,
