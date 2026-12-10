@@ -14,6 +14,8 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   PATTERN: 'Pattern',
   LOGIC: 'Logic',
   TIMED: 'Timed',
+  ANAGRAM: 'Anagram',
+  ARITHMETIC: 'Arithmetic',
 }
 
 /**

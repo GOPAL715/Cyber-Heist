@@ -16,7 +16,9 @@ public enum PuzzleType {
     SEQUENCE,
     PATTERN,
     LOGIC,
-    TIMED;
+    TIMED,
+    ANAGRAM,
+    ARITHMETIC;
 
     /**
      * Short label used in player-facing messages.
@@ -31,6 +33,8 @@ public enum PuzzleType {
             case PATTERN -> "Pattern";
             case LOGIC -> "Logic";
             case TIMED -> "Timed";
+            case ANAGRAM -> "Anagram";
+            case ARITHMETIC -> "Arithmetic";
         };
     }
 }
