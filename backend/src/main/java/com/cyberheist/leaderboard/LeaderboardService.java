@@ -1,6 +1,7 @@
 package com.cyberheist.leaderboard;
 
 import com.cyberheist.leaderboard.dto.LeaderboardResponse;
+import com.cyberheist.player.PlayerTitle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,6 +55,8 @@ public class LeaderboardService {
                            p.level AS level,
                            p.experience AS experience,
                            p.coins AS coins,
+                           p.title_code AS title_code,
+                           p.avatar_emoji AS avatar_emoji,
                            (SELECT COUNT(*) FROM boss_encounters b
                              WHERE b.user_id = p.user_id AND b.status = 'VICTORY') AS boss_victories,
                            (SELECT COUNT(*) FROM player_achievements pa
@@ -62,12 +65,12 @@ public class LeaderboardService {
                     JOIN users u ON u.id = p.user_id
                 ), ranked AS (
                     SELECT user_id, username, level, experience, coins,
-                           boss_victories, achievements_unlocked,
+                           boss_victories, achievements_unlocked, title_code, avatar_emoji,
                            ROW_NUMBER() OVER (ORDER BY %s) AS rnk
                     FROM stats
                 )
                 SELECT user_id, username, level, experience, coins,
-                       boss_victories, achievements_unlocked, rnk
+                       boss_victories, achievements_unlocked, title_code, avatar_emoji, rnk
                 FROM ranked
                 WHERE rnk <= %d OR user_id = ?
                 ORDER BY rnk
@@ -85,7 +88,9 @@ public class LeaderboardService {
                     number(columns.get("experience")).longValue(),
                     number(columns.get("coins")).longValue(),
                     number(columns.get("boss_victories")).longValue(),
-                    number(columns.get("achievements_unlocked")).longValue());
+                    number(columns.get("achievements_unlocked")).longValue(),
+                    PlayerTitle.displayNameOf(stringOrNull(columns.get("title_code"))),
+                    stringOrNull(columns.get("avatar_emoji")));
             if (entry.rank() <= PAGE_SIZE) {
                 entries.add(entry);
             }
@@ -104,6 +109,10 @@ public class LeaderboardService {
         Map<String, Object> lowered = new LinkedHashMap<>();
         row.forEach((key, value) -> lowered.put(key.toLowerCase(Locale.ROOT), value));
         return lowered;
+    }
+
+    private static String stringOrNull(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 
     private static Number number(Object value) {

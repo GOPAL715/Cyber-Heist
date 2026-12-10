@@ -87,6 +87,18 @@ public class PlayerProfile extends AuditableEntity {
     @Column(name = "consumables_used", nullable = false)
     private int consumablesUsed;
 
+    /**
+     * Equipped display title (Phase 16): a {@link PlayerTitle} code, or null
+     * for none. Pure presentation — no mechanic reads it — and equipping is
+     * gated on having unlocked the granting achievement.
+     */
+    @Column(name = "title_code", length = 32)
+    private String titleCode;
+
+    /** Equipped avatar emoji (Phase 16), one of the service-side allowed set, or null. */
+    @Column(name = "avatar_emoji", length = 8)
+    private String avatarEmoji;
+
     protected PlayerProfile() {
         // for JPA
     }
@@ -154,6 +166,26 @@ public class PlayerProfile extends AuditableEntity {
     /** Lifetime consumables used, for the Phase 8 economy milestones. */
     public int getConsumablesUsed() {
         return consumablesUsed;
+    }
+
+    /** Equipped title code, or null when no title is worn. */
+    public String getTitleCode() {
+        return titleCode;
+    }
+
+    /** Equipped avatar emoji, or null when none is chosen. */
+    public String getAvatarEmoji() {
+        return avatarEmoji;
+    }
+
+    /** Sets (or clears, with null) the equipped title. Called only by ProfileFlairService under lock. */
+    public void setTitleCode(String titleCode) {
+        this.titleCode = titleCode;
+    }
+
+    /** Sets (or clears, with null) the avatar emoji. Called only by ProfileFlairService under lock. */
+    public void setAvatarEmoji(String avatarEmoji) {
+        this.avatarEmoji = avatarEmoji;
     }
 
     /**

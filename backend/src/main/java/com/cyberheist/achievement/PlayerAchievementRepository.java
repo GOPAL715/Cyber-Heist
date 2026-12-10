@@ -42,6 +42,11 @@ public interface PlayerAchievementRepository extends JpaRepository<PlayerAchieve
     @Query("select count(pa) from PlayerAchievement pa where pa.userId = :userId and pa.unlocked = true")
     long countUnlocked(@Param("userId") UUID userId);
 
+    /** Codes of every achievement this player has unlocked (title ownership, Phase 16). */
+    @Query("select a.code from PlayerAchievement pa, Achievement a "
+            + "where pa.achievementId = a.id and pa.userId = :userId and pa.unlocked = true")
+    List<String> findUnlockedCodes(@Param("userId") UUID userId);
+
     /**
      * Milestones unlocked at or after a moment, used by the daily-count achievement.
      */

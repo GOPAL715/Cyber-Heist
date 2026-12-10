@@ -260,7 +260,13 @@ export function FriendsPage() {
           friends.map((friend) => (
             <article key={friend.userId} className="panel flex items-center justify-between gap-3 p-4" aria-label={friend.username}>
               <div>
-                <p className="text-sm font-semibold text-slate-100">{friend.username}</p>
+                <p className="text-sm font-semibold text-slate-100">
+                  {friend.avatarEmoji && <span className="mr-1.5">{friend.avatarEmoji}</span>}
+                  {friend.username}
+                  {friend.title && (
+                    <span className="ml-2 text-xs font-normal text-slate-500">{friend.title}</span>
+                  )}
+                </p>
                 <p className="text-xs text-slate-400">
                   Level {friend.level} · {friend.experience.toLocaleString()} XP ·{' '}
                   {friend.coins.toLocaleString()} coins ·{' '}

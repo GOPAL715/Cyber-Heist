@@ -11,6 +11,8 @@ public record FriendSummaryResponse(
         long coins,
         long bossVictories,
         long achievementsUnlocked,
-        boolean online
+        boolean online,
+        String title,
+        String avatarEmoji
 ) {
 }

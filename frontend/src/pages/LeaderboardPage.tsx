@@ -138,7 +138,9 @@ function LeaderboardRow({ entry, isSelf }: { entry: LeaderboardEntry; isSelf: bo
     <tr className={`border-b border-slate-700/40 last:border-b-0 ${isSelf ? 'bg-neon/10 text-slate-100' : 'text-slate-300'}`}>
       <td className="px-4 py-2.5 font-bold tabular-nums">#{entry.rank}</td>
       <td className="px-4 py-2.5 font-semibold">
+        {entry.avatarEmoji && <span className="mr-1.5">{entry.avatarEmoji}</span>}
         {entry.username}
+        {entry.title && <span className="ml-2 text-xs font-normal text-slate-500">{entry.title}</span>}
         {isSelf && <span className="ml-2 text-xs uppercase tracking-widest text-neon">(you)</span>}
       </td>
       <td className="px-4 py-2.5 tabular-nums">{entry.level}</td>

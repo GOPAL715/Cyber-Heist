@@ -77,6 +77,10 @@ export interface PlayerProfile {
    * on screen is the balance the unlock path will test.
    */
   skillPoints: number
+  /** Equipped display title code/name (Phase 16); absent when none worn. */
+  titleCode?: string
+  titleName?: string
+  avatarEmoji?: string
 }
 
 export interface RegisterPayload {
@@ -378,6 +382,9 @@ export interface LeaderboardEntry {
   coins: number
   bossVictories: number
   achievementsUnlocked: number
+  /** Equipped title display name (Phase 16), when worn. */
+  title?: string
+  avatarEmoji?: string
 }
 
 /** A board's top entries plus the caller's own standing on it. */
@@ -407,6 +414,26 @@ export interface FriendSummary {
   bossVictories: number
   achievementsUnlocked: number
   online: boolean
+  /** Equipped title display name (Phase 16), when one is worn. */
+  title?: string
+  avatarEmoji?: string
+}
+
+/** One title in the flair catalogue, with ownership as the server derives it. */
+export interface TitleView {
+  code: string
+  name: string
+  description: string
+  owned: boolean
+  equipped: boolean
+}
+
+/** The flair picker state: catalogue outcomes, avatar choices, what is worn. */
+export interface FlairView {
+  titles: TitleView[]
+  avatarOptions: string[]
+  currentTitleCode: string | null
+  currentAvatarEmoji: string | null
 }
 
 /** The caller's matchmaking queue state after an enter/poll/cancel. */

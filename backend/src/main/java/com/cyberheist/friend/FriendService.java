@@ -220,7 +220,7 @@ public class FriendService {
         profiles.forEach((id, profile) -> summaries.put(id, new FriendSummaryResponse(
                 profile.userId(), profile.username(), profile.level(), profile.experience(),
                 profile.coins(), profile.bossVictories(), profile.achievementsUnlocked(),
-                socketRegistry.isOnline(profile.userId()))));
+                socketRegistry.isOnline(profile.userId()), profile.title(), profile.avatarEmoji())));
         return summaries;
     }
 
@@ -233,6 +233,7 @@ public class FriendService {
         String sql = """
                 SELECT p.user_id AS user_id, u.username AS username, p.level AS level,
                        p.experience AS experience, p.coins AS coins, u.created_at AS member_since,
+                       p.title_code AS title_code, p.avatar_emoji AS avatar_emoji,
                        (SELECT COUNT(*) FROM boss_encounters b
                          WHERE b.user_id = p.user_id AND b.status = 'VICTORY') AS boss_victories,
                        (SELECT COUNT(*) FROM player_achievements pa
@@ -256,7 +257,10 @@ public class FriendService {
                     ((Number) columns.get("coins")).longValue(),
                     ((Number) columns.get("boss_victories")).longValue(),
                     ((Number) columns.get("achievements_unlocked")).longValue(),
-                    toInstant(columns.get("member_since"))));
+                    toInstant(columns.get("member_since")),
+                    com.cyberheist.player.PlayerTitle.displayNameOf(
+                            columns.get("title_code") == null ? null : String.valueOf(columns.get("title_code"))),
+                    columns.get("avatar_emoji") == null ? null : String.valueOf(columns.get("avatar_emoji"))));
         }
         return byId;
     }
