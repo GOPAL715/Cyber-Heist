@@ -78,10 +78,16 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
-        <!-- Health probes for orchestrators; only health/info are exposed over HTTP. -->
+        <!-- Health probes for orchestrators; health/info are public, while
+             metrics/prometheus are exposed over HTTP but restricted to ADMIN
+             in SecurityConfig. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
         <!-- JWT -->

@@ -58,6 +58,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        // Metrics reveal operational internals (timings, JVM, pool
+                        // sizes); they are for operators, not players. Health stays
+                        // public above because probes must reach it unauthenticated.
+                        .requestMatchers("/actuator/metrics", "/actuator/metrics/**",
+                                "/actuator/prometheus").hasRole("ADMIN")
                         // Everything else, including all player and user data, needs a valid token.
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

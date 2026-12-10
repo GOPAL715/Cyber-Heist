@@ -70,13 +70,21 @@ management:
   endpoints:
     web:
       exposure:
-        # Only health is public; everything else stays off the HTTP surface.
-        include: health,info
+        # health/info are public (see SecurityConfig); metrics and prometheus
+        # are exposed over HTTP too but restricted to ADMIN there, since they
+        # reveal operational internals (JVM, HTTP timings, pool sizes).
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       probes:
         enabled: true
       show-details: never
+  metrics:
+    export:
+      prometheus:
+        enabled: ${PROMETHEUS_ENABLED:true}
+    tags:
+      application: cyber-heist
   health:
     redis:
       # With the memory store there may be no Redis server at all (local
@@ -152,6 +160,12 @@ app:
     recent-achievement-limit: 10
 
 logging:
+  structured:
+    format:
+      # One JSON object per log line (ECS by default) so logs can be shipped
+      # to a collector as-is. Override with LOG_STRUCTURED_FORMAT=logstash
+      # or =gelf for other collectors.
+      console: ${LOG_STRUCTURED_FORMAT:ecs}
   level:
     root: INFO
     com.cyberheist: INFO

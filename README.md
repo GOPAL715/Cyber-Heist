@@ -1025,6 +1025,8 @@ cp .env.example .env
 | `AUTH_RATE_LIMIT_WINDOW` | no | `PT1M` | Window length |
 | `AUTH_RATE_LIMIT_STORE` | no | `memory` | `memory` (per-instance) or `redis` (shared counters across instances; falls back to in-memory if Redis is unreachable) |
 | `REDIS_HOST` / `REDIS_PORT` | no | `localhost` / `6379` | Redis for the `redis` rate-limit store |
+| `LOG_STRUCTURED_FORMAT` | no | `ecs` | Structured log format (`ecs`, `logstash`, `gelf`) |
+| `PROMETHEUS_ENABLED` | no | `true` | Prometheus metrics export |
 | `AUTH_RATE_LIMIT_TRUSTED_PROXIES` | no | - | Comma-separated reverse proxies whose `X-Forwarded-For` is trusted (address or CIDR) |
 | `ENERGY_REGEN_ENABLED` | no | `true` | Toggle energy regeneration |
 | `ENERGY_REGEN_AMOUNT` | no | `1` | Energy per interval |
@@ -1038,6 +1040,25 @@ The application **refuses to start** if `JWT_SECRET` is missing or shorter than
 ```bash
 openssl rand -base64 64
 ```
+
+---
+
+## Observability
+
+- **Logs** are single-line JSON (ECS) by default, ready to ship to a
+  collector as-is. `LOG_STRUCTURED_FORMAT` switches between `ecs`,
+  `logstash` and `gelf`.
+- **Health** (`GET /actuator/health`) is public for orchestrator probes,
+  including the liveness/readiness groups.
+- **Metrics** (`/actuator/metrics`) and the **Prometheus** scrape endpoint
+  (`/actuator/prometheus`, toggled by `PROMETHEUS_ENABLED`) require an
+  `ADMIN` token — they expose JVM, HTTP-timing and pool internals. Nothing
+  in the API can mint an admin, so promote an operator account directly and
+  sign in again for the new role to take effect:
+
+  ```sql
+  UPDATE users SET role = 'ADMIN' WHERE email = 'operator@example.com';
+  ```
 
 ---
 
