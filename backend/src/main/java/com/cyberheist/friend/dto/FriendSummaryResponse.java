@@ -10,6 +10,7 @@ public record FriendSummaryResponse(
         long experience,
         long coins,
         long bossVictories,
-        long achievementsUnlocked
+        long achievementsUnlocked,
+        boolean online
 ) {
 }

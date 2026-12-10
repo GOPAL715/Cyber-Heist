@@ -4,7 +4,9 @@ import com.cyberheist.activity.ActivityService;
 import com.cyberheist.activity.ActivityType;
 import com.cyberheist.duel.dto.DuelPlayResponse;
 import com.cyberheist.duel.dto.DuelResponse;
+import com.cyberheist.duel.dto.DuelSocketMessage;
 import com.cyberheist.duel.dto.DuelSubmitResponse;
+import com.cyberheist.duel.ws.DuelSocketRegistry;
 import com.cyberheist.exception.ConflictException;
 import com.cyberheist.friend.FriendRequestRepository;
 import com.cyberheist.game.MilestoneRewardService;
@@ -35,6 +37,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Async puzzle duels between friends (Phase 12).
@@ -87,6 +90,8 @@ public class DuelService {
     private final MilestoneRewardService milestoneRewards;
     private final PlayerMilestoneService milestoneService;
     private final ActivityService activity;
+    private final DuelSocketRegistry socketRegistry;
+    private final ObjectMapper objectMapper;
     private final Clock clock;
 
     @Autowired
@@ -98,9 +103,11 @@ public class DuelService {
                        PlayerProfileRepository profiles,
                        MilestoneRewardService milestoneRewards,
                        PlayerMilestoneService milestoneService,
-                       ActivityService activity) {
+                       ActivityService activity,
+                       DuelSocketRegistry socketRegistry,
+                       ObjectMapper objectMapper) {
         this(duels, attempts, puzzles, users, friendRequests, profiles,
-                milestoneRewards, milestoneService, activity, Clock.systemUTC());
+                milestoneRewards, milestoneService, activity, socketRegistry, objectMapper, Clock.systemUTC());
     }
 
     DuelService(DuelRepository duels,
@@ -112,6 +119,8 @@ public class DuelService {
                 MilestoneRewardService milestoneRewards,
                 PlayerMilestoneService milestoneService,
                 ActivityService activity,
+                DuelSocketRegistry socketRegistry,
+                ObjectMapper objectMapper,
                 Clock clock) {
         this.duels = duels;
         this.attempts = attempts;
@@ -122,6 +131,8 @@ public class DuelService {
         this.milestoneRewards = milestoneRewards;
         this.milestoneService = milestoneService;
         this.activity = activity;
+        this.socketRegistry = socketRegistry;
+        this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
@@ -150,6 +161,22 @@ public class DuelService {
         Duel duel = duels.save(new Duel(UUID.randomUUID(), callerId, opponentId, type, difficulty));
         log.info("Player {} challenged {} to a {} duel ({})", callerId, opponent.getUsername(), type, difficulty);
         return view(duel, callerId, namesOf(duel), attemptsOf(duel.getId()));
+    }
+
+    /**
+     * Creates an already-active duel from a matchmaking pairing (Phase 14).
+     * Entering the queue is the consent an accept would otherwise represent,
+     * so no PENDING step exists; the earlier waiter is the challenger.
+     * Callers (the matchmaking service) have already validated the pairing.
+     */
+    @Transactional
+    public Duel createFromMatchmaking(UUID challengerId, UUID opponentId,
+                                      PuzzleType type, MissionDifficulty difficulty) {
+        Duel duel = new Duel(UUID.randomUUID(), challengerId, opponentId, type, difficulty);
+        duel.activate(clock.instant());
+        Duel saved = duels.save(duel);
+        notifyState(saved);
+        return saved;
     }
 
     // ------------------------------------------------------------------- reads
@@ -199,7 +226,9 @@ public class DuelService {
         }
         duel.activate(clock.instant());
         Duel saved = duels.save(duel);
-        return view(saved, callerId, namesOf(saved), attemptsOf(saved.getId()));
+        DuelResponse response = view(saved, callerId, namesOf(saved), attemptsOf(saved.getId()));
+        notifyState(saved);
+        return response;
     }
 
     /** Declines a pending challenge addressed to the caller. */
@@ -214,7 +243,9 @@ public class DuelService {
         }
         duel.decline();
         Duel saved = duels.save(duel);
-        return view(saved, callerId, namesOf(saved), attemptsOf(saved.getId()));
+        DuelResponse response = view(saved, callerId, namesOf(saved), attemptsOf(saved.getId()));
+        notifyState(saved);
+        return response;
     }
 
     /**
@@ -239,7 +270,10 @@ public class DuelService {
         }
         var puzzle = mine != null && mine.getStatus() == PuzzleAttemptStatus.ACTIVE
                 ? puzzles.viewOf(mine) : null;
-        return new DuelPlayResponse(view(duel, callerId, namesOf(duel), attemptsOf(duel.getId())), puzzle);
+        DuelPlayResponse response = new DuelPlayResponse(
+                view(duel, callerId, namesOf(duel), attemptsOf(duel.getId())), puzzle);
+        notifyState(duel);
+        return response;
     }
 
     /**
@@ -260,8 +294,10 @@ public class DuelService {
 
         if (mine.getStatus() == PuzzleAttemptStatus.SUCCEEDED) {
             // Idempotent replay: report the state, pay nothing again.
-            return new DuelSubmitResponse(view(duel, callerId, namesOf(duel), attemptsOf(duel.getId())),
-                    outcomeFor(duel, callerId));
+            DuelSubmitResponse replay = new DuelSubmitResponse(
+                    view(duel, callerId, namesOf(duel), attemptsOf(duel.getId())), outcomeFor(duel, callerId));
+            notifyState(duel);
+            return replay;
         }
         if (!mine.getStatus().isSubmittable()) {
             throw new ConflictException("This puzzle has already been answered");
@@ -274,8 +310,10 @@ public class DuelService {
             mine.expire(now);
             attempts.save(mine);
             resolveAfterAttemptEnd(duel, now);
-            return new DuelSubmitResponse(view(duel, callerId, namesOf(duel), attemptsOf(duel.getId())),
-                    outcomeFor(duel, callerId));
+            DuelSubmitResponse expired = new DuelSubmitResponse(
+                    view(duel, callerId, namesOf(duel), attemptsOf(duel.getId())), outcomeFor(duel, callerId));
+            notifyState(duel);
+            return expired;
         }
 
         boolean correct = puzzles.isCorrect(
@@ -291,8 +329,10 @@ public class DuelService {
         }
 
         resolveAfterAttemptEnd(duel, now);
-        return new DuelSubmitResponse(view(duel, callerId, namesOf(duel), attemptsOf(duel.getId())),
-                outcomeFor(duel, callerId));
+        DuelSubmitResponse result = new DuelSubmitResponse(
+                view(duel, callerId, namesOf(duel), attemptsOf(duel.getId())), outcomeFor(duel, callerId));
+        notifyState(duel);
+        return result;
     }
 
     // ------------------------------------------------------------------ decide
@@ -389,6 +429,7 @@ public class DuelService {
         duels.save(duel);
         if (winner == null) {
             log.info("Duel {} drawn ({})", duel.getId(), duel.getStatus());
+            notifyState(duel);
             return;
         }
 
@@ -402,6 +443,7 @@ public class DuelService {
         profiles.save(winnerProfile);
         activity.record(winner, ActivityType.DUEL_WON,
                 "Won a duel against " + namesOf(duel).getOrDefault(loser, "unknown"));
+        notifyState(duel);
         log.info("Duel {} decided: winner {} (+{} xp, +{} coins) via {}",
                 duel.getId(), winner, payout.experience(), payout.coins(), duel.getStatus());
     }
@@ -452,6 +494,29 @@ public class DuelService {
         Instant end = attempt.getStatus() == PuzzleAttemptStatus.EXPIRED
                 ? attempt.getExpiresAt() : attempt.getSubmittedAt();
         return Duration.between(attempt.getStartedAt(), end).getSeconds();
+    }
+
+    /**
+     * Pushes the duel's new state to both participants' live sockets (if
+     * any), each in their own perspective. Best-effort: a broadcast failure
+     * never fails the transition that caused it — REST reads remain the
+     * source of truth clients fall back to.
+     */
+    private void notifyState(Duel duel) {
+        if (socketRegistry == null || objectMapper == null) {
+            return;
+        }
+        try {
+            Map<UUID, String> names = namesOf(duel);
+            List<PuzzleAttempt> sideAttempts = attemptsOf(duel.getId());
+            for (UUID participant : List.of(duel.getChallengerId(), duel.getOpponentId())) {
+                DuelSocketMessage message = new DuelSocketMessage(
+                        "DUEL_STATE", duel.getId(), view(duel, participant, names, sideAttempts), null, null, null);
+                socketRegistry.sendToUser(participant, objectMapper.writeValueAsString(message));
+            }
+        } catch (RuntimeException ex) {
+            log.debug("Failed to broadcast duel {} state: {}", duel.getId(), ex.toString());
+        }
     }
 
     private String outcomeFor(Duel duel, UUID callerId) {

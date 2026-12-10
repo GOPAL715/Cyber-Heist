@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, FullPageLoader } from '@/components/ui'
 import { PuzzlePanel } from '@/components/puzzle'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { duelService, friendService } from '@/services'
+import { DuelSocket } from '@/services/duelSocket'
+import { loadSession } from '@/services/sessionStorage'
 import type {
   DuelPlayView,
+  DuelSocketMessage,
   DuelView,
   FriendSummary,
   MissionDifficulty,
@@ -39,6 +42,11 @@ export function DuelsPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [workingId, setWorkingId] = useState<string | null>(null)
+  const [mmType, setMmType] = useState<PuzzleType>('SEQUENCE')
+  const [mmDifficulty, setMmDifficulty] = useState<MissionDifficulty>('EASY')
+  const [mmSearching, setMmSearching] = useState(false)
+  const socketRef = useRef<DuelSocket | null>(null)
+  const pollRef = useRef<number | undefined>(undefined)
 
   const load = useCallback(async () => {
     try {
@@ -122,6 +130,131 @@ export function DuelsPage() {
     )
   }
 
+  // Live duel frames: the server pushes personalized state on every
+  // transition (start, submit, decision), so this page mostly renders what
+  // arrives. PUZZLE frames carry the caller's own challenge; DUEL_STATE and
+  // SUBMIT_RESULT carry the duel view in the recipient's perspective.
+  function handleSocketMessage(message: DuelSocketMessage) {
+    if (message.type === 'ERROR') {
+      setIsSubmittingPuzzle(false)
+      setError(message.message ?? 'Duel connection error')
+      return
+    }
+    const duelState = message.duel
+    if (!duelState) return
+    setPlayView((previous) => {
+      if (!previous || previous.duel.id !== duelState.id) return previous
+      return {
+        duel: duelState,
+        puzzle:
+          message.type === 'PUZZLE' && message.puzzle
+            ? message.puzzle
+            : duelState.status === 'ACTIVE'
+              ? previous.puzzle
+              : null,
+      }
+    })
+    if (message.type === 'SUBMIT_RESULT') {
+      setIsSubmittingPuzzle(false)
+      if (message.outcome === 'WAITING_FOR_OPPONENT') {
+        setNotice('Correct — now waiting for your opponent to play.')
+      }
+      void load()
+    }
+  }
+
+  function connectSocket(duelId: string, initialStatus: string) {
+    const token = loadSession()?.accessToken
+    socketRef.current?.close()
+    socketRef.current = null
+    if (!token) return
+    const socket = new DuelSocket(token, {
+      onMessage: handleSocketMessage,
+      onClose: () => {
+        if (socketRef.current === socket) {
+          socketRef.current = null
+        }
+      },
+    })
+    socketRef.current = socket
+    socket.send({ type: 'SUBSCRIBE_DUEL', duelId })
+    if (initialStatus === 'ACTIVE') {
+      socket.send({ type: 'START', duelId })
+    }
+  }
+
+  function closePlay() {
+    socketRef.current?.close()
+    socketRef.current = null
+    setPlayView(null)
+  }
+
+  useEffect(() => {
+    return () => {
+      socketRef.current?.close()
+      socketRef.current = null
+      window.clearInterval(pollRef.current)
+    }
+  }, [])
+
+  function stopSearching() {
+    window.clearInterval(pollRef.current)
+    pollRef.current = undefined
+    setMmSearching(false)
+  }
+
+  async function openMatchedDuel(duelId: string) {
+    const view = await authorizedRequest((token) => duelService.get(token, duelId))
+    setPlayView(view)
+    connectSocket(duelId, 'ACTIVE')
+    setNotice('Matched — your duel is ready.')
+    await load()
+  }
+
+  async function pollMatchmaking() {
+    try {
+      const status = await authorizedRequest((token) => duelService.matchmakingStatus(token))
+      if (status.state === 'MATCHED' && status.duelId) {
+        stopSearching()
+        await openMatchedDuel(status.duelId)
+      } else if (status.state === 'TIMEOUT') {
+        stopSearching()
+        setNotice('No opponent found in time — try again.')
+      } else if (status.state === 'IDLE') {
+        stopSearching()
+      }
+    } catch {
+      // A transient poll failure retries on the next tick.
+    }
+  }
+
+  async function handleFindMatch(event: FormEvent) {
+    event.preventDefault()
+    setError(null)
+    setNotice(null)
+    try {
+      const status = await authorizedRequest((token) =>
+        duelService.matchmakingEnter(token, mmType, mmDifficulty),
+      )
+      if (status.state === 'MATCHED' && status.duelId) {
+        await openMatchedDuel(status.duelId)
+        return
+      }
+      setMmSearching(true)
+      pollRef.current = window.setInterval(() => void pollMatchmaking(), 1500)
+    } catch (findError) {
+      setError(findError instanceof ApiError ? findError.message : 'That search could not be started.')
+    }
+  }
+
+  function handleCancelSearch() {
+    stopSearching()
+    void authorizedRequest((token) => duelService.matchmakingCancel(token)).catch(() => {
+      // Leaving the queue is best-effort locally; a stale entry expires on its own.
+    })
+    setNotice('Search cancelled.')
+  }
+
   function handleOpen(duel: DuelView) {
     void act(
       duel.id,
@@ -131,6 +264,7 @@ export function DuelsPage() {
             ? await authorizedRequest((token) => duelService.start(token, duel.id))
             : await authorizedRequest((token) => duelService.get(token, duel.id))
         setPlayView(view)
+        connectSocket(duel.id, duel.status)
       },
       'That duel could not be opened.',
     )
@@ -138,11 +272,25 @@ export function DuelsPage() {
 
   async function handleSubmitAnswer(answer: string) {
     if (!playView?.puzzle) return
+    const puzzleId = playView.puzzle.puzzleId
+    const duelId = playView.duel.id
+
+    // Live path: the socket submission is answered with SUBMIT_RESULT (and
+    // the duel broadcast reaches both seats). REST remains the fallback
+    // whenever the socket is not open.
+    const socket = socketRef.current
+    if (socket?.isOpen) {
+      setIsSubmittingPuzzle(true)
+      setError(null)
+      socket.send({ type: 'SUBMIT', duelId, puzzleId, answer })
+      return
+    }
+
     setIsSubmittingPuzzle(true)
     setError(null)
     try {
       const result = await authorizedRequest((token) =>
-        duelService.submit(token, playView.duel.id, playView.puzzle!.puzzleId, answer),
+        duelService.submit(token, duelId, puzzleId, answer),
       )
       setPlayView({ duel: result.duel, puzzle: null })
       if (result.outcome === 'WAITING_FOR_OPPONENT') {
@@ -183,6 +331,59 @@ export function DuelsPage() {
 
       {error && <Alert>{error}</Alert>}
       {notice && <Alert variant="success">{notice}</Alert>}
+
+      <form
+        onSubmit={(event) => void handleFindMatch(event)}
+        className="panel flex flex-col gap-3 p-4 sm:flex-row sm:items-end"
+        aria-label="Find a random opponent"
+      >
+        <div>
+          <label htmlFor="mm-type" className="field-label">
+            Puzzle
+          </label>
+          <select
+            id="mm-type"
+            className="field-input"
+            value={mmType}
+            onChange={(event) => setMmType(event.target.value as PuzzleType)}
+          >
+            {PUZZLE_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="mm-difficulty" className="field-label">
+            Difficulty
+          </label>
+          <select
+            id="mm-difficulty"
+            className="field-input"
+            value={mmDifficulty}
+            onChange={(event) => setMmDifficulty(event.target.value as MissionDifficulty)}
+          >
+            {DIFFICULTIES.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </div>
+        {mmSearching ? (
+          <>
+            <p className="text-sm text-slate-300" role="status">
+              Searching for an opponent…
+            </p>
+            <Button type="button" variant="secondary" onClick={handleCancelSearch}>
+              Cancel search
+            </Button>
+          </>
+        ) : (
+          <Button type="submit">Find a duel</Button>
+        )}
+      </form>
 
       <form
         onSubmit={(event) => void handleCreate(event)}
@@ -287,7 +488,7 @@ export function DuelsPage() {
               missionCategory={`${duel.puzzleType} duel · ${duel.difficulty}`}
               isSubmitting={isSubmittingPuzzle}
               onSubmit={(answer) => void handleSubmitAnswer(answer)}
-              onAbandon={() => setPlayView(null)}
+              onAbandon={closePlay}
             />
           ) : (
             <div className="panel flex items-center justify-between gap-3 p-4">
@@ -302,7 +503,7 @@ export function DuelsPage() {
                     Refresh
                   </Button>
                 )}
-                <Button variant="secondary" onClick={() => setPlayView(null)}>
+                <Button variant="secondary" onClick={closePlay}>
                   Close
                 </Button>
               </div>

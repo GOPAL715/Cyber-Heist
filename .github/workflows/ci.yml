@@ -32,8 +32,10 @@ jobs:
       - name: Report failing tests
         if: failure()
         working-directory: backend
+        # A few lines of context per failure (the assertion detail lives on
+        # the lines right after the FAILING test header in surefire reports).
         run: |
-          grep -h -E "<<< (FAILURE|ERROR)" target/surefire-reports/*.txt 2>/dev/null \
+          grep -h -A 6 -E "<<< (FAILURE|ERROR)" target/surefire-reports/*.txt 2>/dev/null \
             | sed 's/^/::error title=Failing backend test::/' || true
 
   frontend:

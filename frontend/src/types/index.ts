@@ -399,6 +399,16 @@ export interface FriendSummary {
   coins: number
   bossVictories: number
   achievementsUnlocked: number
+  online: boolean
+}
+
+/** The caller's matchmaking queue state after an enter/poll/cancel. */
+export interface MatchmakingStatus {
+  state: 'WAITING' | 'MATCHED' | 'IDLE' | 'TIMEOUT'
+  duelId: string | null
+  puzzleType: PuzzleType | null
+  difficulty: MissionDifficulty | null
+  waitingSince: string | null
 }
 
 /** A friend's profile (visible only to accepted friends). */
@@ -436,6 +446,18 @@ export interface DuelPlayView {
 export interface DuelSubmitView {
   duel: DuelView
   outcome: 'WAITING_FOR_OPPONENT' | 'WON' | 'LOST' | 'DRAW' | 'INCORRECT'
+}
+
+/** One realtime duel socket frame, either direction. */
+export interface DuelSocketMessage {
+  type: 'SUBSCRIBE_DUEL' | 'START' | 'SUBMIT' | 'PING' | 'DUEL_STATE' | 'PUZZLE' | 'SUBMIT_RESULT' | 'PONG' | 'ERROR' | 'PRESENCE'
+  duelId?: string
+  duel?: DuelView
+  puzzle?: PuzzleChallenge | null
+  outcome?: string
+  message?: string
+  userId?: string
+  online?: boolean
 }
 
 /** One entry in the friends activity feed. */

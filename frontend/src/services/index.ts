@@ -20,6 +20,7 @@ import type {
   Leaderboard,
   LeaderboardBoardName,
   LoginPayload,
+  MatchmakingStatus,
   Mission,
   MissionCategory,
   MissionDifficulty,
@@ -350,6 +351,32 @@ export const duelService = {
       method: 'POST',
       token,
       body: { puzzleId, answer },
+    })
+  },
+
+  /** Enters the random-opponent queue on these terms (or reports the match). */
+  matchmakingEnter(
+    token: string,
+    puzzleType: PuzzleType,
+    difficulty: MissionDifficulty,
+  ): Promise<MatchmakingStatus> {
+    return request<MatchmakingStatus>('/api/v1/player/duels/matchmaking', {
+      method: 'POST',
+      token,
+      body: { puzzleType, difficulty },
+    })
+  },
+
+  /** Polls the caller's queue state; may complete a match as a side effect. */
+  matchmakingStatus(token: string): Promise<MatchmakingStatus> {
+    return request<MatchmakingStatus>('/api/v1/player/duels/matchmaking', { token })
+  },
+
+  /** Leaves the queue (a matched duel cannot be abandoned this way). */
+  matchmakingCancel(token: string): Promise<MatchmakingStatus> {
+    return request<MatchmakingStatus>('/api/v1/player/duels/matchmaking', {
+      method: 'DELETE',
+      token,
     })
   },
 }
