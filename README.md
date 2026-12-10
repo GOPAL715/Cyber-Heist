@@ -20,7 +20,8 @@ A cyberpunk-themed browser game.
 - **Phase 16** — profile flair (titles and avatars).
 - **Phase 17** — The Oracle boss and elite generative missions.
 - **Phase 18** — weekly tournament seasons with settled prizes.
-- **Phase 19 (current)** — tournament champion titles in profile flair.
+- **Phase 19** — tournament champion titles in profile flair.
+- **Phase 20 (current)** — everyone activity feed beyond friends.
 
 Implemented gameplay loop:
 
@@ -1015,7 +1016,12 @@ instead of creating a second row. Declined requests can be re-sent.
 Profiles are visible only to accepted friends (everyone else gets a 404),
 and unfriending deletes the row. Friends also see an activity feed
 (achievement unlocks, boss victories, level-ups) recorded at the single
-doors those events pass through.
+doors those events pass through. Phase 20 adds an everyone feed beside
+it (`GET /player/activity/global`): the same recorded public event
+summaries — now including duel wins and tournament prizes — from every
+enabled account but the caller's, authenticated-only and limit-clamped
+like the friends feed, so a new player with no friends still sees the
+circuit moving. The Friends page toggles between the two scopes.
 
 **Async puzzle duels** (Phase 12) are best-of-one races against a friend:
 the challenger picks puzzle type and difficulty, the opponent accepts, and

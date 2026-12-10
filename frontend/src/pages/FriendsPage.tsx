@@ -11,7 +11,11 @@ const ACTIVITY_ICONS: Record<ActivityFeedItem['type'], string> = {
   ACHIEVEMENT_UNLOCKED: '🏆',
   BOSS_VICTORY: '💀',
   LEVEL_UP: '⬆',
+  DUEL_WON: '⚔️',
+  TOURNAMENT_PRIZE: '👑',
 }
+
+const GLOBAL_FEED_MAX = 50
 
 /**
  * Friends: send and answer requests, browse the accepted list, and open a
@@ -32,6 +36,10 @@ export function FriendsPage() {
   const [incoming, setIncoming] = useState<FriendRequestView[]>([])
   const [outgoing, setOutgoing] = useState<FriendRequestView[]>([])
   const [activity, setActivity] = useState<ActivityFeedItem[]>([])
+  const [feedScope, setFeedScope] = useState<'friends' | 'global'>('friends')
+  const [globalActivity, setGlobalActivity] = useState<ActivityFeedItem[] | null>(null)
+  const [globalLimit, setGlobalLimit] = useState(20)
+  const [loadingGlobal, setLoadingGlobal] = useState(false)
   const [username, setUsername] = useState('')
   const [selectedProfile, setSelectedProfile] = useState<FriendProfile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -150,6 +158,31 @@ export function FriendsPage() {
       },
       'That request could not be declined.',
     )
+  }
+
+  async function loadGlobal(limit: number) {
+    setLoadingGlobal(true)
+    setError(null)
+    try {
+      const list = await authorizedRequest((token) => friendService.globalActivity(token, limit))
+      setGlobalActivity(list)
+      setGlobalLimit(limit)
+    } catch (loadError) {
+      setError(
+        loadError instanceof ApiError
+          ? loadError.message
+          : 'Unable to load everyone\u2019s activity right now.',
+      )
+    } finally {
+      setLoadingGlobal(false)
+    }
+  }
+
+  function showFeedScope(scope: 'friends' | 'global') {
+    setFeedScope(scope)
+    if (scope === 'global' && globalActivity === null) {
+      void loadGlobal(20)
+    }
   }
 
   function handleViewProfile(friend: FriendSummary) {
@@ -288,30 +321,86 @@ export function FriendsPage() {
         )}
       </section>
 
-      <section className="space-y-3" aria-label="Friends activity">
-        <h3 className="text-xs uppercase tracking-[0.3em] text-slate-500">
-          Friends activity ({activity.length})
-        </h3>
-        {activity.length === 0 ? (
-          <p className="text-sm text-slate-500">No recent activity from your friends yet.</p>
+      <section
+        className="space-y-3"
+        aria-label={feedScope === 'friends' ? 'Friends activity' : 'Everyone activity'}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="text-xs uppercase tracking-[0.3em] text-slate-500">
+            {feedScope === 'friends'
+              ? `Friends activity (${activity.length})`
+              : `Everyone activity (${globalActivity?.length ?? 0})`}
+          </h3>
+          <div className="flex gap-2" role="tablist" aria-label="Activity scope">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={feedScope === 'friends'}
+              className={
+                feedScope === 'friends'
+                  ? 'btn-primary px-4 py-1.5 text-xs'
+                  : 'btn-secondary px-4 py-1.5 text-xs'
+              }
+              onClick={() => showFeedScope('friends')}
+            >
+              Friends
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={feedScope === 'global'}
+              className={
+                feedScope === 'global'
+                  ? 'btn-primary px-4 py-1.5 text-xs'
+                  : 'btn-secondary px-4 py-1.5 text-xs'
+              }
+              onClick={() => showFeedScope('global')}
+            >
+              Everyone
+            </button>
+          </div>
+        </div>
+
+        {feedScope === 'global' && globalActivity === null ? (
+          <p className="text-sm text-slate-500">Loading everyone&rsquo;s activity…</p>
+        ) : (feedScope === 'friends' ? activity : (globalActivity ?? [])).length === 0 ? (
+          <p className="text-sm text-slate-500">
+            {feedScope === 'friends'
+              ? 'No recent activity from your friends yet.'
+              : 'No recent activity from anyone yet.'}
+          </p>
         ) : (
-          <ul className="space-y-2">
-            {activity.map((item) => (
-              <li key={item.id} className="panel flex items-center gap-3 px-4 py-3">
-                <span aria-hidden="true" className="text-lg">
-                  {ACTIVITY_ICONS[item.type]}
-                </span>
-                <div>
-                  <p className="text-sm text-slate-200">
-                    <span className="font-semibold">{item.username}</span> — {item.detail}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {new Date(item.createdAt).toLocaleString()}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="space-y-2">
+              {(feedScope === 'friends' ? activity : (globalActivity ?? [])).map((item) => (
+                <li key={item.id} className="panel flex items-center gap-3 px-4 py-3">
+                  <span aria-hidden="true" className="text-lg">
+                    {ACTIVITY_ICONS[item.type]}
+                  </span>
+                  <div>
+                    <p className="text-sm text-slate-200">
+                      <span className="font-semibold">{item.username}</span> — {item.detail}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {new Date(item.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {feedScope === 'global' &&
+              globalActivity !== null &&
+              globalActivity.length === globalLimit &&
+              globalLimit < GLOBAL_FEED_MAX && (
+                <Button
+                  variant="secondary"
+                  onClick={() => void loadGlobal(Math.min(GLOBAL_FEED_MAX, globalLimit + 20))}
+                  isLoading={loadingGlobal}
+                >
+                  Load more
+                </Button>
+              )}
+          </>
         )}
       </section>
 

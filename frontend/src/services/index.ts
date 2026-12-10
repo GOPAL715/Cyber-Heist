@@ -354,6 +354,11 @@ export const friendService = {
   activity(token: string, limit = 20): Promise<ActivityFeedItem[]> {
     return request<ActivityFeedItem[]>(`/api/v1/player/friends/activity?limit=${limit}`, { token })
   },
+
+  /** Everyone's recent public activity (Phase 20), newest first, clamped server-side. */
+  globalActivity(token: string, limit = 20): Promise<ActivityFeedItem[]> {
+    return request<ActivityFeedItem[]>(`/api/v1/player/activity/global?limit=${limit}`, { token })
+  },
 }
 
 /**
