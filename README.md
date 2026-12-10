@@ -965,7 +965,7 @@ an item by a stable id.
 | Framework | Spring Boot 4.2 (Spring Framework 7, Hibernate 7, Jackson 3) |
 | Security | Spring Security + JJWT 0.12 (HS256) |
 | Persistence | Spring Data JPA / Hibernate |
-| Database | PostgreSQL 17+ (18 in Docker) |
+| Database | PostgreSQL 17+ (18 in Docker; requires the `flyway-database-postgresql` module, declared in the POM) |
 | Migrations | Flyway 12 |
 | Password hashing | BCrypt (cost 12) |
 | Build | Maven |
@@ -1058,6 +1058,35 @@ GRANT ALL PRIVILEGES ON DATABASE cyberheist TO cyberheist;
 
 Migrations are applied automatically on startup, so no manual DDL is needed.
 
+> **Upgrading an existing PostgreSQL 17 volume to 18:** the PG18 server cannot
+> open a PG17 data directory in place. Either `pg_dump` the old database,
+> reset the volume (`docker compose down -v`), and restore — or just reset
+> the volume if the data is disposable development data.
+
+---
+
+## Running the full stack in Docker
+
+This brings up PostgreSQL, the backend and the frontend together:
+
+```bash
+cp .env.example .env      # then set POSTGRES_PASSWORD and JWT_SECRET
+docker compose up --build
+```
+
+- PostgreSQL 18 on `${POSTGRES_PORT:-5432}` (backend health-gated on it)
+- Backend on `${BACKEND_PORT:-8080}` — Flyway migrates the schema on boot,
+  and the Actuator health endpoint is at `/actuator/health`
+- Frontend (nginx) on `${FRONTEND_PORT:-8081}` — open
+  <http://localhost:8081>. nginx serves the built SPA and reverse-proxies
+  `/api/` to the backend, so the browser works against a single origin and
+  the Docker build intentionally uses an empty `VITE_API_BASE_URL` (the
+  host-dev value in `.env` is ignored for the image build)
+
+`docker compose up -d postgres` (Option A above) still starts only the
+database. Stop everything with `docker compose down` (add `-v` to also
+delete the database volume).
+
 ---
 
 ## Running the backend
@@ -1116,6 +1145,11 @@ npm run lint
 npm test
 npm run build
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on every
+push and pull request — backend tests, the frontend checks, and the
+Playwright journey against a disposable `heist_e2e` database — so a red
+suite blocks a broken upgrade from landing.
 
 The backend suite runs against an in-memory H2 database in **PostgreSQL mode**
 and applies the *same* Flyway migrations (V1–V8), so no external service is

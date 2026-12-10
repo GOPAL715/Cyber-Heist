@@ -10,12 +10,63 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # PostgreSQL 18+ expects the mount at /var/lib/postgresql (PGDATA then
+      # lives in a versioned subdirectory), not at .../data as in <=17.
+      # A PG17-era volume cannot be reused by PG18 in place: dump/restore it
+      # or reset the volume (`docker compose down -v`) before first upgrade.
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cyberheist} -d ${POSTGRES_DB:-cyberheist}"]
       interval: 5s
       timeout: 5s
       retries: 20
+    networks:
+      - cyber-heist
+
+  backend:
+    build: ./backend
+    container_name: cyber-heist-backend
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-cyberheist}
+      DB_USERNAME: ${POSTGRES_USER:-cyberheist}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      SERVER_PORT: "8080"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081}
+      # The frontend's nginx is the only proxy in front of the backend.
+      # Trusting the whole compose subnet lets the rate limiter see the real
+      # client address from X-Forwarded-For; the subnet contains only these
+      # three containers.
+      AUTH_RATE_LIMIT_TRUSTED_PROXIES: ${AUTH_RATE_LIMIT_TRUSTED_PROXIES:-172.28.0.0/16}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      - cyber-heist
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Always empty in Docker: the browser calls the frontend's own
+        # origin and nginx proxies /api/ to the backend (see nginx.conf).
+        VITE_API_BASE_URL: ""
+    container_name: cyber-heist-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8081}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
     networks:
       - cyber-heist
 
@@ -26,3 +77,9 @@ volumes:
 networks:
   cyber-heist:
     driver: bridge
+    ipam:
+      config:
+        # Fixed subnet so AUTH_RATE_LIMIT_TRUSTED_PROXIES above has a stable
+        # CIDR to trust. If you already have a `cyber-heist` network with a
+        # different subnet, run `docker compose down` once to recreate it.
+        - subnet: 172.28.0.0/16

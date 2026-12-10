@@ -54,6 +54,13 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>
+        <!-- Starter brings flyway-core (which only supports H2 etc. out of the
+             box); PostgreSQL support lives in this module and must be declared
+             explicitly, or Flyway fails with "Unsupported Database". -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
 
 
         <!-- PostgreSQL driver -->
