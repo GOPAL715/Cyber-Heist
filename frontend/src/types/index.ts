@@ -549,12 +549,12 @@ export interface DuelSocketMessage {
   online?: boolean
 }
 
-/** One entry in the friends activity feed. */
+/** One entry in an activity feed (friends-scoped or everyone, Phase 20). */
 export interface ActivityFeedItem {
   id: string
   userId: string
   username: string
-  type: 'ACHIEVEMENT_UNLOCKED' | 'BOSS_VICTORY' | 'LEVEL_UP'
+  type: 'ACHIEVEMENT_UNLOCKED' | 'BOSS_VICTORY' | 'LEVEL_UP' | 'DUEL_WON' | 'TOURNAMENT_PRIZE'
   detail: string
   createdAt: string
 }

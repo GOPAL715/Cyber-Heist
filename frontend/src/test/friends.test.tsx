@@ -65,6 +65,24 @@ const carolActivity: ActivityFeedItem = {
   createdAt: '2026-12-10T01:00:00Z',
 }
 
+const daveActivity: ActivityFeedItem = {
+  id: '88888888-8888-8888-8888-888888888888',
+  userId: '99999999-9999-9999-9999-999999999999',
+  username: 'dave',
+  type: 'LEVEL_UP',
+  detail: 'Reached level 9',
+  createdAt: '2026-12-10T02:00:00Z',
+}
+
+const erinActivity: ActivityFeedItem = {
+  id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  userId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  username: 'erin',
+  type: 'TOURNAMENT_PRIZE',
+  detail: 'Finished #1 in the weekly tournament',
+  createdAt: '2026-12-10T03:00:00Z',
+}
+
 /**
  * URL-routed fake API with mutable social state.
  *
@@ -80,6 +98,7 @@ function mockApi(state: {
   incoming?: FriendRequestView[]
   outgoing?: FriendRequestView[]
   activity?: ActivityFeedItem[]
+  globalActivity?: ActivityFeedItem[]
   sendStatus?: number
   sendMessage?: string
   profile?: FriendProfile
@@ -97,6 +116,9 @@ function mockApi(state: {
     }
     if (url.includes('/friends/requests/outgoing')) {
       return jsonResponse({ success: true, data: state.outgoing ?? [] })
+    }
+    if (url.includes('/activity/global')) {
+      return jsonResponse({ success: true, data: state.globalActivity ?? [] })
     }
     if (url.includes('/friends/activity')) {
       return jsonResponse({ success: true, data: state.activity ?? [] })
@@ -169,6 +191,24 @@ describe('FriendsPage', () => {
       String(url).includes(`/requests/${bobRequest.id}/accept`),
     )
     expect(acceptCall).toBeDefined()
+  })
+
+  it('switches the activity feed to everyone and back', async () => {
+    const user = userEvent.setup()
+    mockApi({ activity: [carolActivity], globalActivity: [daveActivity, erinActivity] })
+
+    renderWithProviders(<FriendsPage />)
+
+    expect(await screen.findByLabelText('Friends activity')).toHaveTextContent('carol — First Steps')
+
+    await user.click(screen.getByRole('tab', { name: 'Everyone' }))
+
+    const global = await screen.findByLabelText('Everyone activity')
+    expect(global).toHaveTextContent('dave — Reached level 9')
+    expect(global).toHaveTextContent('erin — Finished #1 in the weekly tournament')
+
+    await user.click(screen.getByRole('tab', { name: 'Friends' }))
+    expect(await screen.findByLabelText('Friends activity')).toHaveTextContent('carol — First Steps')
   })
 
   it('shows a friend profile fetched on demand', async () => {
