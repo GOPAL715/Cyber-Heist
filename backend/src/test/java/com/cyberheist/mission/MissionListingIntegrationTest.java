@@ -21,7 +21,7 @@ class MissionListingIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data.length()").value(19));
+                .andExpect(jsonPath("$.data.length()").value(21));
     }
 
     @Test
@@ -95,7 +95,7 @@ class MissionListingIntegrationTest extends IntegrationTestSupport {
 
         mockMvc.perform(authGet("/api/v1/player/missions?category=CRYPTOGRAPHY", token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.length()").value(5));
+                .andExpect(jsonPath("$.data.length()").value(6));
     }
 
     @Test
@@ -175,7 +175,7 @@ class MissionListingIntegrationTest extends IntegrationTestSupport {
                     .andReturn().getResponse().getContentAsString();
 
             assertThat(body).doesNotContain("RECON_PERIMETER");
-            assertThat((long) objectMapper.readTree(body).path("data").size()).isEqualTo(18L);
+            assertThat((long) objectMapper.readTree(body).path("data").size()).isEqualTo(20L);
         } finally {
             mission.activate();
             missionRepository.saveAndFlush(mission);

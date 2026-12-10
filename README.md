@@ -20,7 +20,9 @@ A cyberpunk-themed browser game.
 - **Phase 16** — profile flair (titles and avatars).
 - **Phase 17** — The Oracle boss and elite generative missions.
 - **Phase 18** — weekly tournament seasons with settled prizes.
-- **Phase 19 (current)** — tournament champion titles in profile flair.
+- **Phase 19** — tournament champion titles in profile flair.
+- **Phase 20** — everyone activity feed beyond friends.
+- **Phase 21 (current)** — The Sphinx boss and elite generative missions.
 
 Implemented gameplay loop:
 
@@ -554,7 +556,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: five bosses, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: seven bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -573,11 +575,14 @@ nothing hard-coded per boss.
 | `BLACK_ICE` | 20 | 50 | 3 | 1200 | 750 |
 | `THE_ARCHITECT` | 26 | 50 | 3 | 1100 | 700 |
 | `THE_ORACLE` | 16 | 45 | 3 | 950 | 600 |
+| `THE_SPHINX` | 22 | 45 | 3 | 1050 | 650 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
 `CIPHER` phase is the same engine a `CRYPTOGRAPHY` mission uses, at the boss's
-difficulty. The phase's damage is the number the `boss_stages` row carries, read at
+difficulty. `THE_SPHINX` is built entirely from the Phase 15 generative families
+(ARITHMETIC → ANAGRAM → ARITHMETIC), while `THE_ORACLE` mixes those with CIPHER.
+The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
 ### Boss windows are deliberately not shortened

@@ -63,10 +63,10 @@ class MissionProgressionIntegrationTest extends IntegrationTestSupport {
                 .isEmpty();
         assertThat(completedCodes(token))
                 .as("every seeded mission must be completable")
-                .hasSize(19);
+                .hasSize(21);
         assertThat(played)
                 .as("no mission may be started twice")
-                .hasSize(19)
+                .hasSize(21)
                 .doesNotHaveDuplicates();
     }
 
