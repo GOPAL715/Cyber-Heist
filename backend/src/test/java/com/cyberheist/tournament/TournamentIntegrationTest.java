@@ -243,6 +243,91 @@ class TournamentIntegrationTest extends IntegrationTestSupport {
         assertThat(settlementRows).isEqualTo(1L);
     }
 
+    private JsonNode historyEntry(JsonNode history, String seasonStart) {
+        for (JsonNode entry : history) {
+            if (seasonStart.equals(entry.path("seasonStart").asText())) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    @DisplayName("history lists the caller's seasons newest first, with settled amounts credited")
+    void historyAcrossSeasons() throws Exception {
+        String tokenH1 = signInNewPlayer("hist_h1", "hist_h1@example.com");
+        String tokenH3 = signInNewPlayer("hist_h3", "hist_h3@example.com");
+        signInNewPlayer("hist_h2", "hist_h2@example.com");
+        UUID h1 = userIdOf("hist_h1@example.com");
+        UUID h2 = userIdOf("hist_h2@example.com");
+        UUID h3 = userIdOf("hist_h3@example.com");
+
+        // Two seasons ago is this test's own settled history: H1 wins it,
+        // H2 is second, H3's only point is a draw (no prize).
+        LocalDate twoWeeksAgo = calendar.currentSeasonStart().minusWeeks(2);
+        Instant tuesday = calendar.startOfSeason(twoWeeksAgo).plus(Duration.ofDays(1));
+        recordWins(h1, h2, 2, tuesday);
+        recordWins(h2, h3, 1, tuesday.plus(Duration.ofHours(1)));
+        recordDecidedDuel(h3, h1, null, tuesday.plus(Duration.ofHours(2)));
+        // This season: a single H1 win, still live.
+        recordWins(h1, h2, 1, calendar.startOfSeason(calendar.currentSeasonStart()).plus(Duration.ofHours(1)));
+        flushDuels();
+
+        JsonNode history = getData(tokenH1, "/api/v1/player/tournaments/mine/history");
+        assertThat(history.size()).isGreaterThanOrEqualTo(2);
+
+        JsonNode twoWeeks = historyEntry(history, twoWeeksAgo.toString());
+        assertThat(twoWeeks).isNotNull();
+        assertThat(twoWeeks.path("status").asText()).isEqualTo("SETTLED");
+        assertThat(twoWeeks.path("rank").asLong()).isEqualTo(1);
+        assertThat(twoWeeks.path("points").asLong()).isEqualTo(7);
+        assertThat(twoWeeks.path("wins").asLong()).isEqualTo(2);
+        assertThat(twoWeeks.path("draws").asLong()).isEqualTo(1);
+        assertThat(twoWeeks.path("prizeRank").asInt()).isEqualTo(1);
+        assertThat(twoWeeks.path("prizeCoinsAwarded").asLong()).isEqualTo(1000);
+        assertThat(twoWeeks.path("prizeExperienceAwarded").asLong()).isEqualTo(500);
+
+        JsonNode current = historyEntry(history, calendar.currentSeasonStart().toString());
+        assertThat(current).isNotNull();
+        assertThat(current.path("status").asText()).isEqualTo("LIVE");
+        assertThat(current.path("points").asLong()).isEqualTo(3);
+        assertThat(current.path("wins").asLong()).isEqualTo(1);
+        // Not settled yet: no awarded amounts (nulls are omitted from JSON).
+        assertThat(current.has("prizeCoinsAwarded")).isFalse();
+
+        // Newest first: the live season precedes the settled one.
+        int currentIndex = -1;
+        int twoWeeksIndex = -1;
+        for (int i = 0; i < history.size(); i++) {
+            if (calendar.currentSeasonStart().toString().equals(history.get(i).path("seasonStart").asText())) {
+                currentIndex = i;
+            }
+            if (twoWeeksAgo.toString().equals(history.get(i).path("seasonStart").asText())) {
+                twoWeeksIndex = i;
+            }
+        }
+        assertThat(currentIndex).isLessThan(twoWeeksIndex);
+
+        // H3's settled line has no prize tier and no awarded amounts.
+        JsonNode h3History = getData(tokenH3, "/api/v1/player/tournaments/mine/history");
+        JsonNode h3TwoWeeks = historyEntry(h3History, twoWeeksAgo.toString());
+        assertThat(h3TwoWeeks).isNotNull();
+        assertThat(h3TwoWeeks.path("status").asText()).isEqualTo("SETTLED");
+        assertThat(h3TwoWeeks.path("points").asLong()).isEqualTo(1);
+        assertThat(h3TwoWeeks.path("prizeRank").asInt()).isZero();
+        assertThat(h3TwoWeeks.has("prizeCoinsAwarded")).isFalse();
+    }
+
+    @Test
+    @DisplayName("a player who has never played a decided duel has empty history")
+    void emptyHistoryForNewPlayer() throws Exception {
+        String token = signInNewPlayer("hist_idle", "hist_idle@example.com");
+
+        JsonNode history = getData(token, "/api/v1/player/tournaments/mine/history");
+
+        assertThat(history.size()).isZero();
+    }
+
     @Test
     @DisplayName("a player who has not played this season has no standing, not an invented rank")
     void unrankedPlayerHasNoSelfRow() throws Exception {

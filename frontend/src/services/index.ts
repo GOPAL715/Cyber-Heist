@@ -37,6 +37,7 @@ import type {
   ShopItem,
   SkillTree,
   SkillUnlockResult,
+  TournamentHistoryEntry,
   TournamentSeason,
 } from '@/types'
 import type { Achievement, DailyOverview } from '@/types/phase7'
@@ -293,6 +294,10 @@ export const tournamentService = {
   },
   season(token: string, seasonStart: string): Promise<TournamentSeason> {
     return request<TournamentSeason>(`/api/v1/player/tournaments/${seasonStart}`, { token })
+  },
+  /** The caller's own season-by-season tournament history, newest first. */
+  history(token: string): Promise<TournamentHistoryEntry[]> {
+    return request<TournamentHistoryEntry[]>('/api/v1/player/tournaments/mine/history', { token })
   },
 }
 

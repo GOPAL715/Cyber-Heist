@@ -87,6 +87,39 @@ function mockApi() {
     if (url.includes('/api/v1/player/flair')) {
       return jsonResponse({ success: true, data: flairData() })
     }
+    if (url.includes('/api/v1/player/tournaments/mine/history')) {
+      return jsonResponse({
+        success: true,
+        data: [
+          {
+            seasonStart: '2026-12-07',
+            seasonEnd: '2026-12-14',
+            status: 'LIVE',
+            rank: 3,
+            points: 4,
+            wins: 1,
+            losses: 0,
+            draws: 1,
+            played: 2,
+            prizeRank: 2,
+          },
+          {
+            seasonStart: '2026-11-30',
+            seasonEnd: '2026-12-07',
+            status: 'SETTLED',
+            rank: 1,
+            points: 7,
+            wins: 2,
+            losses: 0,
+            draws: 1,
+            played: 3,
+            prizeRank: 1,
+            prizeExperienceAwarded: 500,
+            prizeCoinsAwarded: 1000,
+          },
+        ],
+      })
+    }
     if (url.includes('/api/v1/player/profile')) {
       return jsonResponse({
         success: true,
@@ -147,6 +180,12 @@ describe('ProfilePage flair', () => {
     await user.click(within(champion).getByRole('button', { name: 'Equip' }))
     expect(await screen.findByText(/now wearing: Circuit Champion/i)).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Circuit Champion' })).toHaveTextContent('Worn')
+
+    // Tournament history (Phase 22): settled amounts credited, live line in line for a prize.
+    const history = await screen.findByLabelText('Tournament history')
+    expect(history).toHaveTextContent('Tournament history (2)')
+    expect(history).toHaveTextContent('+1,000 coins')
+    expect(history).toHaveTextContent('In line for prize #2')
 
     await user.click(screen.getByRole('button', { name: 'Avatar 🦊' }))
 

@@ -3,7 +3,11 @@
 # means the schema under test is the schema that ships.
 spring:
   datasource:
-    url: jdbc:h2:mem:cyberheist;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    # QUERY_CACHE_SIZE=0: H2's prepared-query cache can replay a previous
+    # window's standings when the same SQL is re-bound with different
+    # timestamp parameters (Phase 22 history computes several season
+    # windows per request). PostgreSQL has no result cache like this.
+    url: jdbc:h2:mem:cyberheist;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;QUERY_CACHE_SIZE=0
     username: sa
     password: ""
     driver-class-name: org.h2.Driver

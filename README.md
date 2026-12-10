@@ -22,7 +22,8 @@ A cyberpunk-themed browser game.
 - **Phase 18** — weekly tournament seasons with settled prizes.
 - **Phase 19** — tournament champion titles in profile flair.
 - **Phase 20** — everyone activity feed beyond friends.
-- **Phase 21 (current)** — The Sphinx boss and elite generative missions.
+- **Phase 21** — The Sphinx boss and elite generative missions.
+- **Phase 22 (current)** — tournament season history on profiles.
 
 Implemented gameplay loop:
 
@@ -1058,7 +1059,12 @@ finishes also grant wearable flair (Phase 19): top-three finishes earn
 *Podium Finisher*, a season win *Circuit Champion*, three season wins
 *Three-Time Champion* — ownership derived from the award rows in the same
 profile picker as the achievement titles, so a champion's title shows on
-their profile, the leaderboards and friend lists like any other.
+their profile, the leaderboards and friend lists like any other. Phase 22
+adds the caller's own season-by-season history
+(`GET /player/tournaments/mine/history`, newest first, capped at 52
+seasons) on the Profile page: rank, points and W/L/D per season with the
+amounts actually credited once settled — derived from the same standings,
+so history can never disagree with the boards.
 
 ---
 

@@ -450,6 +450,25 @@ export interface TournamentSeason {
   awards: TournamentAward[]
 }
 
+/**
+ * The caller's own line in one past/live season (Phase 22), newest first.
+ * Awarded amounts are absent until the season settles with a prize.
+ */
+export interface TournamentHistoryEntry {
+  seasonStart: string
+  seasonEnd: string
+  status: 'LIVE' | 'SETTLED' | 'PENDING_SETTLEMENT'
+  rank: number
+  points: number
+  wins: number
+  losses: number
+  draws: number
+  played: number
+  prizeRank: number
+  prizeExperienceAwarded?: number
+  prizeCoinsAwarded?: number
+}
+
 /** One directed friend request, as either side sees it. */
 export interface FriendRequestView {
   id: string

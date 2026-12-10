@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, FullPageLoader } from '@/components/ui'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
-import { playerService } from '@/services'
-import type { FlairView, PlayerProfile } from '@/types'
+import { playerService, tournamentService } from '@/services'
+import type { FlairView, PlayerProfile, TournamentHistoryEntry } from '@/types'
 
 /**
  * The signed-in account, exactly as the backend returns it — plus the flair
- * picker (Phase 16): titles earned through achievements and a chosen avatar.
+ * picker (Phase 16): titles earned through achievements and a chosen avatar,
+ * and the caller's tournament season history (Phase 22).
  *
  * <p>Ownership and validity are server-derived: the picker renders what the
  * flair endpoint reports (locked titles included, greyed with their earning
@@ -19,6 +20,7 @@ export function ProfilePage() {
 
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [flair, setFlair] = useState<FlairView | null>(null)
+  const [history, setHistory] = useState<TournamentHistoryEntry[] | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -27,12 +29,14 @@ export function ProfilePage() {
   const load = useCallback(async () => {
     try {
       setError(null)
-      const [profileData, flairData] = await Promise.all([
+      const [profileData, flairData, historyData] = await Promise.all([
         authorizedRequest((token) => playerService.profile(token)),
         authorizedRequest((token) => playerService.flair(token)),
+        authorizedRequest((token) => tournamentService.history(token)),
       ])
       setProfile(profileData)
       setFlair(flairData)
+      setHistory(historyData)
     } catch (loadError) {
       setError(
         loadError instanceof ApiError ? loadError.message : 'Unable to load your profile right now.',
@@ -229,9 +233,59 @@ export function ProfilePage() {
         </>
       )}
 
+      {history !== null && (
+        <section className="space-y-3" aria-label="Tournament history">
+          <h3 className="text-xs uppercase tracking-[0.3em] text-slate-500">
+            Tournament history ({history.length})
+          </h3>
+          {history.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              No tournament seasons yet — win a duel to enter the circuit.
+            </p>
+          ) : (
+            history.map((entry) => (
+              <article
+                key={entry.seasonStart}
+                className="panel flex items-center justify-between gap-3 p-4"
+                aria-label={`Week of ${entry.seasonStart}`}
+              >
+                <div>
+                  <p className="text-sm font-semibold text-slate-100">
+                    Week of {formatSeasonDate(entry.seasonStart)}{' '}
+                    <span className="text-neon">#{entry.rank}</span>
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {entry.points} pts ({entry.wins}W–{entry.losses}L–{entry.draws}D) ·{' '}
+                    {entry.played} played
+                  </p>
+                </div>
+                <p className="shrink-0 text-sm text-slate-300">
+                  {entry.prizeCoinsAwarded !== undefined
+                    ? `+${entry.prizeCoinsAwarded.toLocaleString()} coins · +${(entry.prizeExperienceAwarded ?? 0).toLocaleString()} XP`
+                    : entry.status === 'LIVE' && entry.prizeRank > 0
+                      ? `In line for prize #${entry.prizeRank}`
+                      : entry.status === 'LIVE'
+                        ? 'Live'
+                        : '—'}
+                </p>
+              </article>
+            ))
+          )}
+        </section>
+      )}
+
       <p className="text-xs text-slate-600">
         Session details such as password hashes and tokens are never sent to the browser.
       </p>
     </div>
   )
+}
+
+/** Formats a server ISO season date without timezone drift. */
+function formatSeasonDate(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
 }

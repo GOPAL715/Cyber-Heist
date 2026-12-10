@@ -2,8 +2,10 @@ package com.cyberheist.tournament;
 
 import com.cyberheist.common.ApiResponse;
 import com.cyberheist.security.CurrentUser;
+import com.cyberheist.tournament.dto.TournamentHistoryEntryResponse;
 import com.cyberheist.tournament.dto.TournamentSeasonResponse;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,6 +36,12 @@ public class TournamentController {
     @GetMapping("/current")
     public ApiResponse<TournamentSeasonResponse> current() {
         return ApiResponse.of(tournamentService.currentSeason(currentUser.requireId()));
+    }
+
+    /** The caller's own season-by-season history, newest first (Phase 22). */
+    @GetMapping("/mine/history")
+    public ApiResponse<List<TournamentHistoryEntryResponse>> history() {
+        return ApiResponse.of(tournamentService.history(currentUser.requireId()));
     }
 
     /** One season by its Monday (ISO date), past or current. */
