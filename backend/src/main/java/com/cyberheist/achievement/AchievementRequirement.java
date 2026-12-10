@@ -31,5 +31,6 @@ public enum AchievementRequirement {
     BOSSES_DEFEATED,
     DAILY_CHALLENGES_COMPLETED,
     LOGIN_STREAK,
-    CONSUMABLES_USED
+    CONSUMABLES_USED,
+    DUELS_WON
 }

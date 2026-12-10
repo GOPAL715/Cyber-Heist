@@ -14,5 +14,6 @@ public enum DailyMetric {
     XP_EARNED,
     COINS_EARNED,
     BOSSES_DEFEATED,
-    CONSUMABLES_USED
+    CONSUMABLES_USED,
+    DUELS_WON
 }

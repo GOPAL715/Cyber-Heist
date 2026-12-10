@@ -2,6 +2,8 @@ package com.cyberheist.achievement;
 
 import com.cyberheist.boss.BossEncounterRepository;
 import com.cyberheist.boss.EncounterStatus;
+import com.cyberheist.duel.DuelRepository;
+import com.cyberheist.duel.DuelStatus;
 import com.cyberheist.daily.DailyChallengeProgressRepository;
 import com.cyberheist.daily.PlayerStreak;
 import com.cyberheist.daily.PlayerStreakRepository;
@@ -51,6 +53,7 @@ public class PlayerStatsService {
     private final BossEncounterRepository encounters;
     private final DailyChallengeProgressRepository dailyProgress;
     private final PlayerStreakRepository streaks;
+    private final DuelRepository duels;
 
     public PlayerStatsService(MissionProgressRepository missions,
                               PuzzleAttemptRepository puzzles,
@@ -59,7 +62,8 @@ public class PlayerStatsService {
                               PlayerSkillRepository skills,
                               BossEncounterRepository encounters,
                               DailyChallengeProgressRepository dailyProgress,
-                              PlayerStreakRepository streaks) {
+                              PlayerStreakRepository streaks,
+                              DuelRepository duels) {
         this.missions = missions;
         this.puzzles = puzzles;
         this.inventory = inventory;
@@ -68,6 +72,7 @@ public class PlayerStatsService {
         this.encounters = encounters;
         this.dailyProgress = dailyProgress;
         this.streaks = streaks;
+        this.duels = duels;
     }
 
     /**
@@ -134,6 +139,10 @@ public class PlayerStatsService {
         }
         if (needed.contains(AchievementRequirement.LOGIN_STREAK)) {
             builder.measure(AchievementRequirement.LOGIN_STREAK, currentStreak(userId));
+        }
+        if (needed.contains(AchievementRequirement.DUELS_WON)) {
+            builder.measure(AchievementRequirement.DUELS_WON,
+                    duels.countByWinnerIdAndStatus(userId, DuelStatus.COMPLETED));
         }
 
         return builder.build();

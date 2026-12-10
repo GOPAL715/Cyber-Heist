@@ -27,16 +27,17 @@ import java.util.UUID;
  * once. Those two facts are what make duplicate submission and duplicate
  * rewards impossible.
  *
- * <h2>Ownership (Phase 6)</h2>
+ * <h2>Ownership (Phases 6 and 12)</h2>
  * Phase 3 assumed every puzzle belonged to a mission. Boss encounters broke that
  * assumption, so the row now names exactly one owner: {@code missionId} for a
- * mission puzzle, {@code bossEncounterId} for a boss stage. The database enforces
- * that exactly one is set, which is what stops a boss puzzle being submitted to
+ * mission puzzle, {@code bossEncounterId} for a boss stage, and
+ * {@code duelId} for an async duel (Phase 12). The database enforces that
+ * exactly one is set, which is what stops a boss puzzle being submitted to
  * a mission endpoint — or the reverse — even if some future code forgets to
  * check.
  *
- * <p>{@code attemptNumber} means the mission attempt number, or the boss stage
- * number, depending on the owner.
+ * <p>{@code attemptNumber} means the mission attempt number, the boss stage
+ * number, or 1 for a duel side's single puzzle, depending on the owner.
  *
  * <p>This entity is mutated only by {@code PuzzleService},
  * {@code MissionService} and {@code BossEncounterService}; puzzle providers never
@@ -53,13 +54,17 @@ public class PuzzleAttempt extends AuditableEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    /** Null for a boss stage attempt. Exactly one owner column is set. */
+    /** Null for a boss stage or duel attempt. Exactly one owner column is set. */
     @Column(name = "mission_id")
     private UUID missionId;
 
-    /** Null for a mission attempt. Exactly one owner column is set. */
+    /** Null for a mission or duel attempt. Exactly one owner column is set. */
     @Column(name = "boss_encounter_id")
     private UUID bossEncounterId;
+
+    /** Null unless this is a duel puzzle. Exactly one owner column is set. */
+    @Column(name = "duel_id")
+    private UUID duelId;
 
     /** Public instance identifier handed to the client. Unique across the table. */
     @Column(name = "puzzle_id", nullable = false, unique = true)
@@ -111,7 +116,7 @@ public class PuzzleAttempt extends AuditableEntity {
                          Instant startedAt,
                          Instant expiresAt,
                          int attemptNumber) {
-        this(id, userId, missionId, null, puzzleId, puzzleType, difficulty, seed,
+        this(id, userId, missionId, null, null, puzzleId, puzzleType, difficulty, seed,
                 startedAt, expiresAt, attemptNumber);
     }
 
@@ -126,14 +131,29 @@ public class PuzzleAttempt extends AuditableEntity {
                                              Instant startedAt,
                                              Instant expiresAt,
                                              int stageNumber) {
-        return new PuzzleAttempt(id, userId, null, bossEncounterId, puzzleId, puzzleType,
+        return new PuzzleAttempt(id, userId, null, bossEncounterId, null, puzzleId, puzzleType,
                 difficulty, seed, startedAt, expiresAt, stageNumber);
+    }
+
+    /** A puzzle generated for one side of an async duel. */
+    public static PuzzleAttempt forDuel(UUID id,
+                                        UUID userId,
+                                        UUID duelId,
+                                        UUID puzzleId,
+                                        PuzzleType puzzleType,
+                                        MissionDifficulty difficulty,
+                                        long seed,
+                                        Instant startedAt,
+                                        Instant expiresAt) {
+        return new PuzzleAttempt(id, userId, null, null, duelId, puzzleId, puzzleType,
+                difficulty, seed, startedAt, expiresAt, 1);
     }
 
     private PuzzleAttempt(UUID id,
                           UUID userId,
                           UUID missionId,
                           UUID bossEncounterId,
+                          UUID duelId,
                           UUID puzzleId,
                           PuzzleType puzzleType,
                           MissionDifficulty difficulty,
@@ -141,16 +161,18 @@ public class PuzzleAttempt extends AuditableEntity {
                           Instant startedAt,
                           Instant expiresAt,
                           int attemptNumber) {
-        if ((missionId == null) == (bossEncounterId == null)) {
+        long owners = (missionId != null ? 1 : 0) + (bossEncounterId != null ? 1 : 0) + (duelId != null ? 1 : 0);
+        if (owners != 1) {
             // Mirrors the table's CHECK constraint, so a programming mistake
             // fails here rather than at flush time with an opaque message.
             throw new IllegalArgumentException(
-                    "A puzzle attempt belongs to exactly one mission or boss encounter");
+                    "A puzzle attempt belongs to exactly one mission, boss encounter or duel");
         }
         this.id = id;
         this.userId = userId;
         this.missionId = missionId;
         this.bossEncounterId = bossEncounterId;
+        this.duelId = duelId;
         this.puzzleId = puzzleId;
         this.puzzleType = puzzleType;
         this.difficulty = difficulty;
@@ -164,6 +186,11 @@ public class PuzzleAttempt extends AuditableEntity {
     /** True when this puzzle belongs to a boss stage rather than a mission. */
     public boolean isBossPuzzle() {
         return bossEncounterId != null;
+    }
+
+    /** True when this puzzle belongs to an async duel. */
+    public boolean isDuelPuzzle() {
+        return duelId != null;
     }
 
     /**
@@ -212,6 +239,11 @@ public class PuzzleAttempt extends AuditableEntity {
     /** Null for a mission puzzle. */
     public UUID getBossEncounterId() {
         return bossEncounterId;
+    }
+
+    /** Null unless this is a duel puzzle. */
+    public UUID getDuelId() {
+        return duelId;
     }
 
     public UUID getPuzzleId() {

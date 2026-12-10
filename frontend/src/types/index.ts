@@ -406,6 +406,38 @@ export interface FriendProfile extends FriendSummary {
   memberSince: string
 }
 
+/** One async puzzle duel, as one participant sees it. */
+export interface DuelView {
+  id: string
+  challengerId: string
+  challengerUsername: string
+  opponentId: string
+  opponentUsername: string
+  puzzleType: PuzzleType
+  difficulty: MissionDifficulty
+  status: 'PENDING' | 'ACTIVE' | 'COMPLETED' | 'DECLINED' | 'EXPIRED'
+  winnerUsername: string | null
+  createdAt: string
+  activatedAt: string | null
+  completedAt: string | null
+  myAttemptStatus: string | null
+  myElapsedSeconds: number | null
+  opponentAttemptStatus: string
+  opponentElapsedSeconds: number | null
+}
+
+/** Duel state plus the caller's live puzzle, when they have one to play. */
+export interface DuelPlayView {
+  duel: DuelView
+  puzzle: PuzzleChallenge | null
+}
+
+/** The server-reported outcome of one duel submission. */
+export interface DuelSubmitView {
+  duel: DuelView
+  outcome: 'WAITING_FOR_OPPONENT' | 'WON' | 'LOST' | 'DRAW' | 'INCORRECT'
+}
+
 /** One entry in the friends activity feed. */
 export interface ActivityFeedItem {
   id: string

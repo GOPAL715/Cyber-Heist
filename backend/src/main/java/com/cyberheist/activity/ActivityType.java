@@ -4,5 +4,6 @@ package com.cyberheist.activity;
 public enum ActivityType {
     ACHIEVEMENT_UNLOCKED,
     BOSS_VICTORY,
-    LEVEL_UP
+    LEVEL_UP,
+    DUEL_WON
 }
