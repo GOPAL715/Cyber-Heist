@@ -1236,9 +1236,10 @@ hard-coded to a domain.
    web service (health-checked at `/actuator/health`, listening on the
    injected `$PORT`). Flyway migrates on first boot. Note the service URL
    Render assigns (`https://cyber-heist-backend.onrender.com`-style).
-2. **Vercel (frontend).** Import this repo; `vercel.json` at the root
-   installs/builds from `frontend/` and rewrites SPA routes to
-   `index.html`. Before the first production build, set the environment
+2. **Vercel (frontend).** Import this repo with **Root Directory =
+   `frontend`** (the `vercel.json` lives there: `npm ci` / `npm run build`
+   / `dist`, SPA rewrite to `index.html`). Before the first production
+   build, set the environment
    variable **`VITE_API_BASE_URL`** to the Render service URL from step 1
    (it is baked in at build time). Deploy, then note the production domain
    (`https://<project>.vercel.app`).
