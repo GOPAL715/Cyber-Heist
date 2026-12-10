@@ -25,10 +25,16 @@ import org.springframework.transaction.annotation.Transactional;
  * events already pass through. This class owns the table and nothing else,
  * so no feature service needs to know a feed exists.
  *
- * <p>The feed itself is a read over current friendships: events from anyone
- * who is an accepted friend <em>now</em>. Unfriending a player therefore
- * also removes their history from the feed, which is the behaviour a
- * player-facing feed wants. The caller's own events are excluded.
+ * <p>The friends feed itself is a read over current friendships: events
+ * from anyone who is an accepted friend <em>now</em>. Unfriending a player
+ * therefore also removes their history from the feed, which is the
+ * behaviour a player-facing feed wants. The caller's own events are
+ * excluded. Phase 20 adds the everyone feed beside it: the same recorded
+ * public event summaries from every enabled account but the caller's, for
+ * players with no friends yet and for browsing the wider circuit. Event
+ * details are the frozen public summaries feeds already showed friends
+ * (achievement names, bosses beaten, levels, duel wins, tournament
+ * prizes) - no profile stats or account data rides along.
  *
  * <p>Retention is unbounded for now (see the V12 migration notes); the
  * limit clamps keep reads cheap regardless of table size.
@@ -60,7 +66,7 @@ public class ActivityService {
     /** The caller's friends' most recent activity, newest first. */
     @Transactional(readOnly = true)
     public List<ActivityFeedItemResponse> feedFor(UUID userId, int requestedLimit) {
-        int limit = requestedLimit <= 0 ? DEFAULT_LIMIT : Math.min(requestedLimit, MAX_LIMIT);
+        int limit = clampLimit(requestedLimit);
         List<UUID> friendIds = acceptedFriendIds(userId);
         if (friendIds.isEmpty()) {
             return List.of();
@@ -77,9 +83,31 @@ public class ActivityService {
                 ORDER BY a.created_at DESC, a.id DESC
                 LIMIT ?
                 """.formatted(placeholders);
+        return queryFeed(sql, args.toArray());
+    }
 
+    /**
+     * Everyone's most recent public activity, newest first (Phase 20).
+     * The caller's own events and disabled accounts' events are excluded;
+     * no friendship is required or consulted.
+     */
+    @Transactional(readOnly = true)
+    public List<ActivityFeedItemResponse> publicFeedFor(UUID callerUserId, int requestedLimit) {
+        String sql = """
+                SELECT a.id AS id, a.user_id AS user_id, u.username AS username,
+                       a.activity_type AS activity_type, a.detail AS detail, a.created_at AS created_at
+                FROM activity_events a
+                JOIN users u ON u.id = a.user_id
+                WHERE a.user_id <> ? AND u.enabled = TRUE
+                ORDER BY a.created_at DESC, a.id DESC
+                LIMIT ?
+                """;
+        return queryFeed(sql, callerUserId, clampLimit(requestedLimit));
+    }
+
+    private List<ActivityFeedItemResponse> queryFeed(String sql, Object... args) {
         List<ActivityFeedItemResponse> feed = new ArrayList<>();
-        for (Map<String, Object> row : jdbcTemplate.queryForList(sql, args.toArray())) {
+        for (Map<String, Object> row : jdbcTemplate.queryForList(sql, args)) {
             Map<String, Object> columns = new LinkedHashMap<>();
             row.forEach((key, value) -> columns.put(key.toLowerCase(Locale.ROOT), value));
             feed.add(new ActivityFeedItemResponse(
@@ -91,6 +119,10 @@ public class ActivityService {
                     toInstant(columns.get("created_at"))));
         }
         return feed;
+    }
+
+    private static int clampLimit(int requestedLimit) {
+        return requestedLimit <= 0 ? DEFAULT_LIMIT : Math.min(requestedLimit, MAX_LIMIT);
     }
 
     private List<UUID> acceptedFriendIds(UUID userId) {

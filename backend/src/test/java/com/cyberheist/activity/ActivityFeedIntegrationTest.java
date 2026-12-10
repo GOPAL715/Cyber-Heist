@@ -2,13 +2,17 @@ package com.cyberheist.activity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cyberheist.IntegrationTestSupport;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 
@@ -16,8 +20,26 @@ import tools.jackson.databind.JsonNode;
  * Friends see each other's headline moments (Phase 11): achievement
  * unlocks, boss victories and level-ups recorded at the single doors those
  * events pass through, and nothing from strangers or from themselves.
+ *
+ * <p>Phase 20 adds the everyone feed beside it: the same recorded public
+ * summaries from every enabled account but the caller's.
  */
 class ActivityFeedIntegrationTest extends IntegrationTestSupport {
+
+    @Autowired
+    private ActivityEventRepository activityEvents;
+
+    private void record(UUID userId, ActivityType type, String detail) {
+        activityEvents.saveAndFlush(new ActivityEvent(UUID.randomUUID(), userId, type, detail));
+    }
+
+    private List<String> usernames(JsonNode feed) {
+        List<String> names = new ArrayList<>();
+        for (JsonNode item : feed) {
+            names.add(item.path("username").asText());
+        }
+        return names;
+    }
 
     /** Befriends the two players through the real request/accept flow. */
     private void befriend(String aliceToken, String aliceUsername, String bobToken, String bobUsername) throws Exception {
@@ -114,5 +136,55 @@ class ActivityFeedIntegrationTest extends IntegrationTestSupport {
     void feedRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/v1/player/friends/activity"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("global feed shows strangers' public events, excludes the caller's own and disabled accounts")
+    void globalFeedExcludesSelfAndDisabled() throws Exception {
+        String callerToken = signInNewPlayer("feed_caller", "feed_caller@example.com");
+        signInNewPlayer("feed_stranger", "feed_stranger@example.com");
+        signInNewPlayer("feed_champ", "feed_champ@example.com");
+        var disabled = registerDisabledPlayer("feed_disabled", "feed_disabled@example.com");
+
+        record(userIdOf("feed_stranger@example.com"), ActivityType.LEVEL_UP, "Reached level 12");
+        record(userIdOf("feed_champ@example.com"), ActivityType.TOURNAMENT_PRIZE,
+                "Finished #1 in the weekly tournament (week of 2026-11-30): +1000 coins, +500 XP");
+        record(userIdOf("feed_caller@example.com"), ActivityType.LEVEL_UP, "Reached level 3");
+        record(disabled.getId(), ActivityType.BOSS_VICTORY, "Defeated The Firewall");
+
+        JsonNode feed = getData(callerToken, "/api/v1/player/activity/global?limit=50");
+        List<String> names = usernames(feed);
+
+        assertThat(names).contains("feed_stranger", "feed_champ");
+        assertThat(names).doesNotContain("feed_caller", "feed_disabled");
+
+        boolean sawTournamentPrize = false;
+        for (JsonNode item : feed) {
+            if ("feed_champ".equals(item.path("username").asText())) {
+                assertThat(item.path("type").asText()).isEqualTo("TOURNAMENT_PRIZE");
+                sawTournamentPrize = true;
+            }
+        }
+        assertThat(sawTournamentPrize).isTrue();
+    }
+
+    @Test
+    @DisplayName("global feed limit defaults and clamps like the friends feed")
+    void globalFeedLimitClamped() throws Exception {
+        String token = signInNewPlayer("feed_limit", "feed_limit@example.com");
+        signInNewPlayer("feed_source", "feed_source@example.com");
+        record(userIdOf("feed_source@example.com"), ActivityType.ACHIEVEMENT_UNLOCKED, "First Steps");
+
+        assertThat(getData(token, "/api/v1/player/activity/global?limit=1")).hasSize(1);
+        assertThat(getData(token, "/api/v1/player/activity/global?limit=0")).hasSizeLessThanOrEqualTo(20);
+        assertThat(getData(token, "/api/v1/player/activity/global?limit=1000")).hasSizeLessThanOrEqualTo(50);
+    }
+
+    @Test
+    @DisplayName("the global feed is authenticated-only")
+    void globalFeedRequiresAuth() throws Exception {
+        mockMvc.perform(get("/api/v1/player/activity/global"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Authentication required"));
     }
 }

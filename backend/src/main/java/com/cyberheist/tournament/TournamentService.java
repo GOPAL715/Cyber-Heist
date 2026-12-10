@@ -8,6 +8,7 @@ import com.cyberheist.player.PlayerProfile;
 import com.cyberheist.player.PlayerProfileRepository;
 import com.cyberheist.player.PlayerTitle;
 import com.cyberheist.reward.Reward;
+import com.cyberheist.tournament.dto.TournamentHistoryEntryResponse;
 import com.cyberheist.tournament.dto.TournamentSeasonResponse;
 import com.cyberheist.user.UserRepository;
 import java.sql.Connection;
@@ -62,6 +63,8 @@ public class TournamentService {
     private static final int PAGE_SIZE = 50;
     private static final int WIN_POINTS = 3;
     private static final int DRAW_POINTS = 1;
+    /** A year of seasons is more history than a profile strip needs to carry. */
+    private static final int HISTORY_LIMIT = 52;
 
     private final JdbcTemplate jdbc;
     private final BusinessCalendar calendar;
@@ -121,6 +124,78 @@ public class TournamentService {
             settleSeason(seasonStart);
         }
         return build(seasonStart, callerId);
+    }
+
+    /**
+     * The caller's tournament history (Phase 22), newest season first:
+     * every season they played a decided duel in, plus any season an award
+     * row says they were paid in. Ended seasons settle on the way in, as
+     * everywhere else, so a finished season's line carries the amounts
+     * actually credited. Capped at the most recent {@value #HISTORY_LIMIT}
+     * seasons - a year of Mondays.
+     */
+    @Transactional
+    public List<TournamentHistoryEntryResponse> history(UUID callerId) {
+        settleEndedSeasons();
+
+        java.util.TreeSet<LocalDate> seasons = playedSeasons(callerId);
+        Map<LocalDate, TournamentPrizeAward> awardBySeason = new HashMap<>();
+        for (TournamentPrizeAward award : awards.findByUserIdOrderBySeasonStartDesc(callerId)) {
+            seasons.add(award.getSeasonStart());
+            awardBySeason.put(award.getSeasonStart(), award);
+        }
+
+        LocalDate currentStart = calendar.currentSeasonStart();
+        List<TournamentHistoryEntryResponse> entries = new ArrayList<>();
+        for (LocalDate seasonStart : seasons.descendingSet()) {
+            if (entries.size() >= HISTORY_LIMIT) {
+                break;
+            }
+            List<RawStanding> ranked = computeStandings(seasonStart);
+            var self = ranked.stream()
+                    .filter(standing -> standing.userId().equals(callerId))
+                    .findFirst()
+                    .orElse(null);
+            if (self == null) {
+                continue;
+            }
+            TournamentPrizeAward award = awardBySeason.get(seasonStart);
+            String status = settlements.existsBySeasonStart(seasonStart) ? "SETTLED"
+                    : seasonStart.equals(currentStart) ? "LIVE" : "PENDING_SETTLEMENT";
+            entries.add(new TournamentHistoryEntryResponse(
+                    seasonStart,
+                    seasonStart.plusWeeks(1),
+                    status,
+                    self.rank(),
+                    self.points(),
+                    self.wins(),
+                    self.losses(),
+                    self.draws(),
+                    self.played(),
+                    prizeRanksOf(ranked).getOrDefault(callerId, 0),
+                    award == null ? null : award.getXpAwarded(),
+                    award == null ? null : award.getCoinsAwarded()));
+        }
+        return entries;
+    }
+
+    /** Distinct seasons in which the caller has a decided duel, oldest first. */
+    private java.util.TreeSet<LocalDate> playedSeasons(UUID callerId) {
+        String sql = """
+                SELECT COALESCE(d.completed_at, d.activated_at, d.created_at) AS decided_at
+                FROM duels d
+                WHERE d.status IN ('COMPLETED', 'EXPIRED')
+                  AND (d.challenger_id = ? OR d.opponent_id = ?)
+                """;
+        java.util.TreeSet<LocalDate> seasons = new java.util.TreeSet<>();
+        for (Map<String, Object> row : jdbc.queryForList(sql, callerId, callerId)) {
+            var decidedAt = toInstant(lowerCasedKeys(row).get("decided_at"));
+            if (decidedAt != null) {
+                seasons.add(calendar.seasonStartOf(
+                        java.time.LocalDate.ofInstant(decidedAt, calendar.zone())));
+            }
+        }
+        return seasons;
     }
 
     // ------------------------------------------------------------- settlement
@@ -282,11 +357,11 @@ public class TournamentService {
         return standings;
     }
 
-    private TournamentSeasonResponse build(LocalDate seasonStart, UUID callerId) {
-        List<RawStanding> ranked = computeStandings(seasonStart);
-
-        // Prize tiers follow the same rule settlement pays by: the first
-        // three players with a win. Everyone else's prizeRank is 0 (none).
+    /**
+     * Prize tiers follow the same rule settlement pays by: the first three
+     * win-holders in the standings. Everyone else is absent (prizeRank 0).
+     */
+    private Map<UUID, Integer> prizeRanksOf(List<RawStanding> ranked) {
         Map<UUID, Integer> prizeRankByUser = new HashMap<>();
         int nextPrizeRank = 1;
         for (RawStanding standing : ranked) {
@@ -294,6 +369,13 @@ public class TournamentService {
                 prizeRankByUser.put(standing.userId(), nextPrizeRank++);
             }
         }
+        return prizeRankByUser;
+    }
+
+    private TournamentSeasonResponse build(LocalDate seasonStart, UUID callerId) {
+        List<RawStanding> ranked = computeStandings(seasonStart);
+
+        Map<UUID, Integer> prizeRankByUser = prizeRanksOf(ranked);
 
         List<TournamentSeasonResponse.Entry> entries = new ArrayList<>();
         TournamentSeasonResponse.Entry self = null;

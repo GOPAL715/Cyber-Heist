@@ -20,7 +20,10 @@ A cyberpunk-themed browser game.
 - **Phase 16** — profile flair (titles and avatars).
 - **Phase 17** — The Oracle boss and elite generative missions.
 - **Phase 18** — weekly tournament seasons with settled prizes.
-- **Phase 19 (current)** — tournament champion titles in profile flair.
+- **Phase 19** — tournament champion titles in profile flair.
+- **Phase 20** — everyone activity feed beyond friends.
+- **Phase 21** — The Sphinx boss and elite generative missions.
+- **Phase 22 (current)** — tournament season history on profiles.
 
 Implemented gameplay loop:
 
@@ -554,7 +557,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: five bosses, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: seven bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -573,11 +576,14 @@ nothing hard-coded per boss.
 | `BLACK_ICE` | 20 | 50 | 3 | 1200 | 750 |
 | `THE_ARCHITECT` | 26 | 50 | 3 | 1100 | 700 |
 | `THE_ORACLE` | 16 | 45 | 3 | 950 | 600 |
+| `THE_SPHINX` | 22 | 45 | 3 | 1050 | 650 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
 `CIPHER` phase is the same engine a `CRYPTOGRAPHY` mission uses, at the boss's
-difficulty. The phase's damage is the number the `boss_stages` row carries, read at
+difficulty. `THE_SPHINX` is built entirely from the Phase 15 generative families
+(ARITHMETIC → ANAGRAM → ARITHMETIC), while `THE_ORACLE` mixes those with CIPHER.
+The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
 ### Boss windows are deliberately not shortened
@@ -1015,7 +1021,12 @@ instead of creating a second row. Declined requests can be re-sent.
 Profiles are visible only to accepted friends (everyone else gets a 404),
 and unfriending deletes the row. Friends also see an activity feed
 (achievement unlocks, boss victories, level-ups) recorded at the single
-doors those events pass through.
+doors those events pass through. Phase 20 adds an everyone feed beside
+it (`GET /player/activity/global`): the same recorded public event
+summaries — now including duel wins and tournament prizes — from every
+enabled account but the caller's, authenticated-only and limit-clamped
+like the friends feed, so a new player with no friends still sees the
+circuit moving. The Friends page toggles between the two scopes.
 
 **Async puzzle duels** (Phase 12) are best-of-one races against a friend:
 the challenger picks puzzle type and difficulty, the opponent accepts, and
@@ -1048,7 +1059,12 @@ finishes also grant wearable flair (Phase 19): top-three finishes earn
 *Podium Finisher*, a season win *Circuit Champion*, three season wins
 *Three-Time Champion* — ownership derived from the award rows in the same
 profile picker as the achievement titles, so a champion's title shows on
-their profile, the leaderboards and friend lists like any other.
+their profile, the leaderboards and friend lists like any other. Phase 22
+adds the caller's own season-by-season history
+(`GET /player/tournaments/mine/history`, newest first, capped at 52
+seasons) on the Profile page: rank, points and W/L/D per season with the
+amounts actually credited once settled — derived from the same standings,
+so history can never disagree with the boards.
 
 ---
 
@@ -1208,6 +1224,35 @@ docker compose up --build
 `docker compose up -d postgres` (Option A above) still starts only the
 database. Stop everything with `docker compose down` (add `-v` to also
 delete the database volume).
+
+### Deploying to Render + Vercel
+
+The hosted split is **Render** for the backend and PostgreSQL, **Vercel**
+for the SPA. Both are wired as config-as-code in this repo; nothing is
+hard-coded to a domain.
+
+1. **Render (backend first).** Dashboard → *New → Blueprint* → select this
+   repo. `render.yaml` creates the free PostgreSQL database and the Docker
+   web service (health-checked at `/actuator/health`, listening on the
+   injected `$PORT`). Flyway migrates on first boot. Note the service URL
+   Render assigns (`https://cyber-heist-backend.onrender.com`-style).
+2. **Vercel (frontend).** Import this repo; `vercel.json` at the root
+   installs/builds from `frontend/` and rewrites SPA routes to
+   `index.html`. Before the first production build, set the environment
+   variable **`VITE_API_BASE_URL`** to the Render service URL from step 1
+   (it is baked in at build time). Deploy, then note the production domain
+   (`https://<project>.vercel.app`).
+3. **CORS + cookies.** Set `CORS_ALLOWED_ORIGINS` on the Render service to
+   the Vercel production origin and redeploy/restart it. The Blueprint
+   already sets `COOKIE_SECURE=true` and `COOKIE_SAME_SITE=None`: SPA and
+   API are different sites, so the refresh cookie only travels cross-site
+   with `None` + `Secure` (the server refuses to boot with `None` alone).
+   The duel WebSocket uses the same allowed-origins list.
+4. **Free-plan caveats.** The Render free web service sleeps when idle
+   (first request wakes it, slowly), and free PostgreSQL expires 30 days
+   after creation — upgrade the database plan before recycling an
+   established save. Rate limiting runs on the in-memory store (the
+   documented single-instance fallback).
 
 ---
 

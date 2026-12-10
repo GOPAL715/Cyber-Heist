@@ -450,6 +450,25 @@ export interface TournamentSeason {
   awards: TournamentAward[]
 }
 
+/**
+ * The caller's own line in one past/live season (Phase 22), newest first.
+ * Awarded amounts are absent until the season settles with a prize.
+ */
+export interface TournamentHistoryEntry {
+  seasonStart: string
+  seasonEnd: string
+  status: 'LIVE' | 'SETTLED' | 'PENDING_SETTLEMENT'
+  rank: number
+  points: number
+  wins: number
+  losses: number
+  draws: number
+  played: number
+  prizeRank: number
+  prizeExperienceAwarded?: number
+  prizeCoinsAwarded?: number
+}
+
 /** One directed friend request, as either side sees it. */
 export interface FriendRequestView {
   id: string
@@ -549,12 +568,12 @@ export interface DuelSocketMessage {
   online?: boolean
 }
 
-/** One entry in the friends activity feed. */
+/** One entry in an activity feed (friends-scoped or everyone, Phase 20). */
 export interface ActivityFeedItem {
   id: string
   userId: string
   username: string
-  type: 'ACHIEVEMENT_UNLOCKED' | 'BOSS_VICTORY' | 'LEVEL_UP'
+  type: 'ACHIEVEMENT_UNLOCKED' | 'BOSS_VICTORY' | 'LEVEL_UP' | 'DUEL_WON' | 'TOURNAMENT_PRIZE'
   detail: string
   createdAt: string
 }
