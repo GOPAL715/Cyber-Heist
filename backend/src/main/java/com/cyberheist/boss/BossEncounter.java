@@ -103,12 +103,13 @@ public class BossEncounter extends AuditableEntity {
     private Integer activeMarker;
 
     /**
-     * Prestige rematch (Phase 28): difficulties bumped one tier and the
-     * victory pays 1.5x. Set once at creation from the server-side unlock
-     * check; never changed afterwards, so history reads honestly.
+     * Prestige tier (Phase 28 boolean, tiered in Phase 29): 0 is a normal
+     * run; 1..3 bump difficulties that many tiers and multiply the victory
+     * payout by (2 + tier) / 2. Set once at creation from the server-side
+     * unlock check; never changed afterwards, so history reads honestly.
      */
-    @Column(name = "prestige", nullable = false)
-    private boolean prestige;
+    @Column(name = "prestige_level", nullable = false)
+    private int prestigeLevel;
 
     protected BossEncounter() {
         // for JPA
@@ -116,11 +117,11 @@ public class BossEncounter extends AuditableEntity {
 
     public BossEncounter(UUID id, UUID userId, UUID bossId, int stageCount, Instant now,
                          Duration window) {
-        this(id, userId, bossId, stageCount, now, window, false);
+        this(id, userId, bossId, stageCount, now, window, 0);
     }
 
     public BossEncounter(UUID id, UUID userId, UUID bossId, int stageCount, Instant now,
-                         Duration window, boolean prestige) {
+                         Duration window, int prestigeLevel) {
         this.id = id;
         this.userId = userId;
         this.bossId = bossId;
@@ -133,15 +134,23 @@ public class BossEncounter extends AuditableEntity {
         this.startedAt = now;
         this.expiresAt = now.plus(window);
         this.activeMarker = 1;
-        this.prestige = prestige;
+        this.prestigeLevel = prestigeLevel;
         if (stageCount < 1) {
             throw new IllegalArgumentException("A boss must have at least one stage");
         }
+        if (prestigeLevel < 0 || prestigeLevel > 3) {
+            throw new IllegalArgumentException("Prestige tier must be between 0 and 3");
+        }
     }
 
-    /** True for a prestige rematch (Phase 28): bumped difficulties, 1.5x victory payout. */
+    /** True for any prestige run (tier 1..3): bumped difficulties, multiplied payout. */
     public boolean isPrestige() {
-        return prestige;
+        return prestigeLevel > 0;
+    }
+
+    /** The prestige tier of this run: 0 normal, 1..3 prestige (Phase 29). */
+    public int getPrestigeLevel() {
+        return prestigeLevel;
     }
 
     /** True while the encounter may still be progressed. */

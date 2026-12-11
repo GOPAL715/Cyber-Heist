@@ -14,7 +14,9 @@ import java.util.UUID;
  *
  * @param bossIntegrityPercent integrity as a percentage, derived server-side so
  *                            the bar cannot disagree with the win condition
- * @param prestige            prestige rematch (Phase 28): bumped difficulties
+ * @param prestige            any prestige run (tier &gt; 0)
+ * @param prestigeLevel       prestige tier 0..3 (Phase 29); difficulties are
+ *                            bumped this many tiers, payout is (2+tier)/2 x base
  * @param rewards             what was actually paid; zero unless VICTORY
  */
 public record EncounterState(
@@ -24,6 +26,7 @@ public record EncounterState(
         String bossName,
         String bossDifficulty,
         boolean prestige,
+        int prestigeLevel,
         EncounterStatus status,
         int currentStage,
         int stageCount,

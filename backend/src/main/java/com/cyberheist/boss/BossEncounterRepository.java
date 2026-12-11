@@ -62,4 +62,8 @@ public interface BossEncounterRepository extends JpaRepository<BossEncounter, UU
 
     /** Has this player ever beaten this boss? The prestige-rematch unlock (Phase 28). */
     boolean existsByUserIdAndBossIdAndStatus(UUID userId, UUID bossId, EncounterStatus status);
+
+    /** Has this player beaten this boss at prestige tier {@code prestigeLevel - 1}? (Phase 29 ladder.) */
+    boolean existsByUserIdAndBossIdAndStatusAndPrestigeLevel(
+            UUID userId, UUID bossId, EncounterStatus status, int prestigeLevel);
 }

@@ -10,7 +10,9 @@ import tools.jackson.databind.JsonNode;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
@@ -21,6 +23,9 @@ import org.springframework.test.web.servlet.MvcResult;
  * and that losing pays nothing.
  */
 class BossEncounterIntegrationTest extends IntegrationTestSupport {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     @DisplayName("starting a boss charges energy once and opens the encounter")
@@ -601,9 +606,9 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
             }
         }
         assertThat(wardenBefore).isNotNull();
-        assertThat(wardenBefore.path("prestigeUnlocked").asBoolean()).isFalse();
+        assertThat(wardenBefore.path("prestigeTierUnlocked").asInt()).isZero();
 
-        String prestigeBody = objectMapper.writeValueAsString(java.util.Map.of("prestige", true));
+        String prestigeBody = objectMapper.writeValueAsString(java.util.Map.of("prestigeLevel", 1));
         mockMvc.perform(authPost("/api/v1/player/bosses/" + warden.getId() + "/start", token)
                         .contentType(MediaType.APPLICATION_JSON).content(prestigeBody))
                 .andExpect(status().isBadRequest());
@@ -625,6 +630,17 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
         cooldownField.setAccessible(true);
         cooldownField.set(victoryRow, null);
         bossEncounterRepository.saveAndFlush(victoryRow);
+
+        // Tier 2 stays locked until a tier-1 victory exists, and tier 4 does
+        // not exist at all - both are plain 400s before any charge.
+        mockMvc.perform(authPost("/api/v1/player/bosses/" + warden.getId() + "/start", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("prestigeLevel", 2))))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(authPost("/api/v1/player/bosses/" + warden.getId() + "/start", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("prestigeLevel", 4))))
+                .andExpect(status().isBadRequest());
 
         // Prestige start: flagged, and stage 2 (TIMED, catalogue HARD) is
         // generated one tier up at ELITE.
@@ -652,6 +668,28 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
                 .isEqualTo(warden.getXpReward() * 3 / 2);
         assertThat(prestigeVictory.path("rewards").path("coins").asLong())
                 .isEqualTo(warden.getCoinReward() * 3 / 2);
+
+        // Tier 2 (Phase 29): unlocked by the tier-1 victory, pays 2x base.
+        jdbcTemplate.update("UPDATE boss_encounters SET cooldown_until = NULL "
+                        + "WHERE user_id = ? AND boss_id = ? AND status = 'VICTORY'",
+                userIdOf(email), warden.getId());
+        setEnergy(email, 100);
+        JsonNode tier2Started = objectMapper.readTree(mockMvc.perform(
+                        authPost("/api/v1/player/bosses/" + warden.getId() + "/start", token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(
+                                        java.util.Map.of("prestigeLevel", 2))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(tier2Started.path("prestige").asBoolean()).isTrue();
+        assertThat(tier2Started.path("prestigeLevel").asInt()).isEqualTo(2);
+
+        JsonNode tier2Victory = defeatBoss(token, email, warden.getStageCount());
+        assertThat(tier2Victory.path("status").asText()).isEqualTo("VICTORY");
+        assertThat(tier2Victory.path("rewards").path("experience").asLong())
+                .isEqualTo(warden.getXpReward() * 2);
+        assertThat(tier2Victory.path("rewards").path("coins").asLong())
+                .isEqualTo(warden.getCoinReward() * 2);
     }
 
     private UUID finalStagePuzzleId(String email) {

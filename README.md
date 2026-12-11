@@ -29,7 +29,8 @@ A cyberpunk-themed browser game.
 - **Phase 25** — head-to-head duel records between players.
 - **Phase 26** — one-click duel rematches from the profile panel.
 - **Phase 27** — The Singularity capstone boss and final missions.
-- **Phase 28 (current)** — prestige boss rematches.
+- **Phase 28** — prestige boss rematches.
+- **Phase 29 (current)** — prestige tiers (NG+1 to NG+3).
 
 Implemented gameplay loop:
 
@@ -596,9 +597,12 @@ and `THE_WARDEN` runs the classic PATTERN/TIMED families no earlier boss used.
 stages (SEQUENCE → CIPHER → LOGIC). Phase 28 adds **prestige rematches**:
 any boss once defeated can be refought with every stage generated one
 difficulty tier up (ELITE stays ELITE) for a 1.5× victory payout — unlocked
-from the caller's own VICTORY rows, stated to the server only as a boolean
-flag on the start request, and shown as a Prestige button/tag on the board,
-in the encounter header, and in history.
+from the caller's own VICTORY rows, stated to the server only as a flag
+on the start request, and shown as a Prestige button/tag on the board,
+in the encounter header, and in history. Phase 29 tiers the ladder:
+prestige tiers 1–3 (each unlocked by a victory at the previous tier)
+bump difficulties that many tiers and pay (2+tier)/2 × base — ×1.5, ×2,
+×2.5 — with the board offering the highest unlocked tier per boss.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

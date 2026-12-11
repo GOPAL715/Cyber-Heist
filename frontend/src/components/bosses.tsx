@@ -79,14 +79,14 @@ export function BossCard({ boss, isStarting, onStart, onPrestige }: BossCardProp
           </Link>
         ) : (
           <span className="flex gap-2">
-            {boss.prestigeUnlocked && onPrestige && (
+            {(boss.prestigeTierUnlocked ?? 0) > 0 && onPrestige && (
               <button
                 type="button"
                 className="btn-secondary px-4 py-1.5 text-xs"
                 disabled={!boss.canStart || isStarting}
                 onClick={() => onPrestige(boss)}
               >
-                Prestige ×1.5
+                Prestige ×{(2 + (boss.prestigeTierUnlocked ?? 0)) / 2}
               </button>
             )}
             <button
@@ -239,7 +239,7 @@ export function BossHistoryList({ encounters }: { encounters: BossEncounter[] })
               </span>
               {encounter.prestige && (
                 <span className="text-[0.65rem] font-semibold uppercase tracking-widest text-amber-300">
-                  Prestige
+                  Prestige{(encounter.prestigeLevel ?? 0) > 1 ? ` ${encounter.prestigeLevel}` : ''}
                 </span>
               )}
             </span>
