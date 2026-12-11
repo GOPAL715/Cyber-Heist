@@ -116,6 +116,7 @@ public class PlayerStatsService {
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.SEQUENCE_SOLVED, PuzzleType.SEQUENCE);
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.TIMED_SOLVED, PuzzleType.TIMED);
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.MEMORY_SOLVED, PuzzleType.MEMORY);
+        measurePuzzleFamily(builder, userId, needed, AchievementRequirement.BINARY_SOLVED, PuzzleType.BINARY);
 
         if (needed.contains(AchievementRequirement.ITEMS_OWNED)) {
             builder.measure(AchievementRequirement.ITEMS_OWNED, inventory.countByUserId(userId));

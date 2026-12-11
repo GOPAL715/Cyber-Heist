@@ -37,7 +37,8 @@ class PuzzleProviderContractTest {
                     new com.cyberheist.puzzle.provider.TimedPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.AnagramPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.ArithmeticPuzzleProvider(),
-                    new com.cyberheist.puzzle.provider.MemoryPuzzleProvider()));
+                    new com.cyberheist.puzzle.provider.MemoryPuzzleProvider(),
+                    new com.cyberheist.puzzle.provider.BinaryPuzzleProvider()));
 
     @Nested
     @DisplayName("registry")
