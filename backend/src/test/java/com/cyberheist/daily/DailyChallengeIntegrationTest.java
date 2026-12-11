@@ -9,7 +9,9 @@ import com.cyberheist.player.PlayerProfile;
 import tools.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -321,6 +323,56 @@ class DailyChallengeIntegrationTest extends IntegrationTestSupport {
             if ("PERFECT_PRESTIGE_MONTH".equals(title.path("code").asText())) {
                 owned = title.path("owned").asBoolean();
                 assertThat(title.path("name").asText()).isEqualTo("Perfect Month");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
+    @Test
+    @DisplayName("365 perfect prestige days unlock the Perfect Prestige Year capstone")
+    void perfectPrestigeYearUnlocks() throws Exception {
+        String email = "daily_perfect_year@example.com";
+        String token = signInNewPlayer("daily_year", email);
+        UUID userId = userIdOf(email);
+
+        JsonNode before = findAchievement(getData(token, "/api/v1/player/achievements"), "PERFECT_PRESTIGE_YEAR");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isZero();
+        assertThat(before.path("requirement").asLong()).isEqualTo(365);
+
+        // 364 past perfect days: materialise each date's frozen set and
+        // record every objective complete at prestige tier 3.
+        LocalDate today = dailyChallenges.businessDate();
+        for (int daysAgo = 1; daysAgo <= 364; daysAgo++) {
+            List<DailyChallengeProgress> rows = new ArrayList<>();
+            for (DailyChallenge challenge : dailyChallenges.forDate(today.minusDays(daysAgo))) {
+                DailyChallengeProgress row = DailyChallengeProgress.forPrestige(userId, challenge, 3);
+                row.completeIfSatisfied((long) challenge.getRequirementValue() * 4, challenge, Instant.now());
+                rows.add(row);
+            }
+            progressRows.saveAllAndFlush(rows);
+        }
+
+        JsonNode yearShort = findAchievement(getData(token, "/api/v1/player/achievements"), "PERFECT_PRESTIGE_YEAR");
+        assertThat(yearShort.path("unlocked").asBoolean()).isFalse();
+        assertThat(yearShort.path("progress").asLong()).isEqualTo(364);
+
+        // The 365th is today, swept through the real cascade.
+        var todays = dailyChallenges.todayFor(userId);
+        todays.stream().map(DailyChallengeView::requirementType).distinct()
+                .forEach(metric -> dailyChallenges.recordEvent(userId, metric, 1_000_000L));
+        postEvaluate(token);
+
+        JsonNode after = findAchievement(getData(token, "/api/v1/player/achievements"), "PERFECT_PRESTIGE_YEAR");
+        assertThat(after.path("unlocked").asBoolean()).isTrue();
+        assertThat(after.path("progress").asLong()).isEqualTo(365);
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("PERFECT_PRESTIGE_YEAR".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Perfect Year");
             }
         }
         assertThat(owned).isTrue();

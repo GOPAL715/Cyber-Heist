@@ -127,11 +127,12 @@ public class PlayerStatsService {
         boolean wantsPerfectDays = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_DAYS);
         boolean wantsPerfectWeeks = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_WEEKS);
         boolean wantsPerfectMonths = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_MONTHS);
-        if (wantsPerfectDays || wantsPerfectWeeks || wantsPerfectMonths) {
+        boolean wantsPerfectYears = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_YEARS);
+        if (wantsPerfectDays || wantsPerfectWeeks || wantsPerfectMonths || wantsPerfectYears) {
             // A perfect day = a date whose completed tier-3 objectives cover
             // the whole daily set (challengesPerDay objectives that date).
-            // All three capstones read the same distinct-date count; only the
-            // thresholds differ (1 day, 7 days, 30 days - Phases 39/41/43).
+            // All four capstones read the same distinct-date count; only the
+            // thresholds differ (1, 7, 30, 365 days - Phases 39/41/43/45).
             int perDay = properties.challengesPerDay();
             long perfectDays = dailyProgress.countCompletedTier3ByDate(userId).stream()
                     .filter(row -> ((Number) row[1]).longValue() >= perDay)
@@ -144,6 +145,9 @@ public class PlayerStatsService {
             }
             if (wantsPerfectMonths) {
                 builder.measure(AchievementRequirement.PERFECT_PRESTIGE_MONTHS, perfectDays);
+            }
+            if (wantsPerfectYears) {
+                builder.measure(AchievementRequirement.PERFECT_PRESTIGE_YEARS, perfectDays);
             }
         }
 

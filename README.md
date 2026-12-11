@@ -45,7 +45,8 @@ A cyberpunk-themed browser game.
 - **Phase 41** — Perfect Prestige Week capstone achievement.
 - **Phase 42** — GRID puzzle family, The Labyrinth boss.
 - **Phase 43** — Perfect Prestige Month capstone achievement.
-- **Phase 44 (current)** — ROMAN puzzle family, The Caesar boss.
+- **Phase 44** — ROMAN puzzle family, The Caesar boss.
+- **Phase 45 (current)** — Perfect Prestige Year capstone achievement.
 
 Implemented gameplay loop:
 
@@ -652,7 +653,9 @@ Phase 41 extends it to a week: *Perfect Prestige Week* — a full
 tier-3 sweep on seven different business days — granting
 *Perfect Week*. Phase 43 stretches the same count to a month:
 *Perfect Prestige Month* — thirty different perfect days —
-granting *Perfect Month*.
+granting *Perfect Month*. Phase 45 caps the ladder at a year:
+*Perfect Prestige Year* — 365 different perfect days — granting
+*Perfect Year*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
