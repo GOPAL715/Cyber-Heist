@@ -544,6 +544,31 @@ export interface DuelView {
   opponentElapsedSeconds: number | null
 }
 
+/** One decided meeting in a head-to-head record. Winner absent on a draw. */
+export interface HeadToHeadMeeting {
+  duelId: string
+  completedAt: string
+  winnerUsername?: string
+  puzzleType: PuzzleType
+  difficulty: MissionDifficulty
+  status: 'COMPLETED' | 'EXPIRED'
+}
+
+/** The caller's duel record against one opponent (Phase 25), server-derived. */
+export interface HeadToHeadView {
+  opponentId: string
+  opponentUsername: string
+  played: number
+  wins: number
+  losses: number
+  draws: number
+  winRate: number
+  streakType: 'WIN' | 'LOSS' | 'DRAW' | 'NONE'
+  streakCount: number
+  lastMeeting: HeadToHeadMeeting | null
+  recentMeetings: HeadToHeadMeeting[]
+}
+
 /** Duel state plus the caller's live puzzle, when they have one to play. */
 export interface DuelPlayView {
   duel: DuelView

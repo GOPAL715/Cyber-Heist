@@ -3,6 +3,7 @@ package com.cyberheist.duel;
 import com.cyberheist.activity.ActivityService;
 import com.cyberheist.activity.ActivityType;
 import com.cyberheist.duel.dto.DuelPlayResponse;
+import com.cyberheist.duel.dto.HeadToHeadResponse;
 import com.cyberheist.duel.dto.DuelResponse;
 import com.cyberheist.duel.dto.DuelSocketMessage;
 import com.cyberheist.duel.dto.DuelSubmitResponse;
@@ -198,6 +199,78 @@ public class DuelService {
             }
         }
         return responses;
+    }
+
+    /**
+     * The caller's head-to-head record against one opponent (Phase 25),
+     * derived from their decided duels in either direction. Any player the
+     * caller has actually faced - a friend or a matchmaking rival - can be
+     * queried; pairing with someone never met simply reads as zeroes, and
+     * knowing an opponent's id at all requires having encountered them.
+     *
+     * @throws DuelException unknown/disabled opponent (404), or the caller themself (400)
+     */
+    @Transactional(readOnly = true)
+    public HeadToHeadResponse headToHead(UUID callerId, UUID opponentId) {
+        if (callerId.equals(opponentId)) {
+            throw DuelException.selfDuel();
+        }
+        User opponent = users.findById(opponentId)
+                .filter(User::isEnabled)
+                .orElseThrow(DuelException::playerNotFound);
+
+        List<Duel> decided = duels.findDecidedBetween(callerId, opponentId);
+        Map<UUID, String> names = new HashMap<>();
+        users.findAllById(List.of(callerId, opponentId))
+                .forEach(user -> names.put(user.getId(), user.getUsername()));
+
+        long wins = 0;
+        long losses = 0;
+        long draws = 0;
+        String streakType = "NONE";
+        long streakCount = 0;
+        List<HeadToHeadResponse.Meeting> meetings = new ArrayList<>();
+        for (Duel duel : decided) {
+            String outcome = duel.getWinnerId() == null ? "DRAW"
+                    : duel.getWinnerId().equals(callerId) ? "WIN" : "LOSS";
+            if (outcome.equals("WIN")) {
+                wins++;
+            } else if (outcome.equals("LOSS")) {
+                losses++;
+            } else {
+                draws++;
+            }
+            if (meetings.isEmpty()) {
+                streakType = outcome;
+            }
+            if (outcome.equals(streakType)) {
+                streakCount++;
+            }
+            if (meetings.size() < 5) {
+                meetings.add(new HeadToHeadResponse.Meeting(
+                        duel.getId(),
+                        duel.getCompletedAt(),
+                        duel.getWinnerId() == null ? null : names.get(duel.getWinnerId()),
+                        duel.getPuzzleType().name(),
+                        duel.getDifficulty().name(),
+                        duel.getStatus().name()));
+            }
+        }
+
+        long played = decided.size();
+        double winRate = played == 0 ? 0.0 : (double) wins / played;
+        return new HeadToHeadResponse(
+                opponentId,
+                opponent.getUsername(),
+                played,
+                wins,
+                losses,
+                draws,
+                winRate,
+                streakType,
+                streakCount,
+                meetings.isEmpty() ? null : meetings.get(0),
+                meetings);
     }
 
     /** One duel as a participant sees it, resolving expiry on the way. */

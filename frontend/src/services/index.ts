@@ -11,6 +11,7 @@ import type {
   DuelPlayView,
   DuelSubmitView,
   DuelView,
+  HeadToHeadView,
   EquipmentLoadout,
   FlairView,
   FriendProfile,
@@ -402,6 +403,11 @@ export const duelService = {
 
   mine(token: string): Promise<DuelView[]> {
     return request<DuelView[]>('/api/v1/player/duels', { token })
+  },
+
+  /** The caller's head-to-head record against one opponent (Phase 25). */
+  headToHead(token: string, opponentId: string): Promise<HeadToHeadView> {
+    return request<HeadToHeadView>(`/api/v1/player/duels/head-to-head/${opponentId}`, { token })
   },
 
   get(token: string, duelId: string): Promise<DuelPlayView> {

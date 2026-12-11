@@ -2,10 +2,16 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Alert, Button, FullPageLoader } from '@/components/ui'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
-import { friendService } from '@/services'
+import { duelService, friendService } from '@/services'
 import { DuelSocket } from '@/services/duelSocket'
 import { loadSession } from '@/services/sessionStorage'
-import type { ActivityFeedItem, FriendProfile, FriendRequestView, FriendSummary } from '@/types'
+import type {
+  ActivityFeedItem,
+  FriendProfile,
+  FriendRequestView,
+  FriendSummary,
+  HeadToHeadView,
+} from '@/types'
 
 const ACTIVITY_ICONS: Record<ActivityFeedItem['type'], string> = {
   ACHIEVEMENT_UNLOCKED: '🏆',
@@ -42,6 +48,7 @@ export function FriendsPage() {
   const [loadingGlobal, setLoadingGlobal] = useState(false)
   const [username, setUsername] = useState('')
   const [selectedProfile, setSelectedProfile] = useState<FriendProfile | null>(null)
+  const [headToHead, setHeadToHead] = useState<HeadToHeadView | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -205,8 +212,12 @@ export function FriendsPage() {
     void act(
       friend.userId,
       async () => {
-        const profile = await authorizedRequest((token) => friendService.profile(token, friend.userId))
+        const [profile, record] = await Promise.all([
+          authorizedRequest((token) => friendService.profile(token, friend.userId)),
+          authorizedRequest((token) => duelService.headToHead(token, friend.userId)),
+        ])
         setSelectedProfile(profile)
+        setHeadToHead(record)
       },
       'That profile could not be loaded.',
     )
@@ -220,6 +231,7 @@ export function FriendsPage() {
         setNotice(`${friend.username} removed from your friends.`)
         if (selectedProfile?.userId === friend.userId) {
           setSelectedProfile(null)
+          setHeadToHead(null)
         }
       },
       'That friend could not be removed.',
@@ -431,6 +443,46 @@ export function FriendsPage() {
               value={new Date(selectedProfile.memberSince).toLocaleDateString()}
             />
           </dl>
+
+          {headToHead && (
+            <div className="mt-4 border-t border-slate-700/60 pt-4" aria-label="Head-to-head">
+              <h4 className="text-xs uppercase tracking-[0.3em] text-slate-500">
+                Head-to-head vs {headToHead.opponentUsername}
+              </h4>
+              <p className="mt-2 text-sm text-slate-300">
+                {headToHead.wins}W–{headToHead.losses}L–{headToHead.draws}D ·{' '}
+                {Math.round(headToHead.winRate * 100)}% wins
+                {headToHead.streakCount > 0 ? (
+                  <>
+                    {' · '}Streak{' '}
+                    {headToHead.streakType === 'WIN'
+                      ? 'W'
+                      : headToHead.streakType === 'LOSS'
+                        ? 'L'
+                        : 'D'}
+                    {headToHead.streakCount}
+                  </>
+                ) : (
+                  ' · No decided duels yet'
+                )}
+              </p>
+              {headToHead.recentMeetings.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {headToHead.recentMeetings.map((meeting) => (
+                    <li key={meeting.duelId} className="text-xs text-slate-400">
+                      {meeting.winnerUsername === undefined
+                        ? 'Draw'
+                        : meeting.winnerUsername === selectedProfile.username
+                          ? 'Lost'
+                          : 'Won'}{' '}
+                      · {meeting.puzzleType} ({meeting.difficulty}) ·{' '}
+                      {new Date(meeting.completedAt).toLocaleDateString()}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </section>
       )}
     </div>

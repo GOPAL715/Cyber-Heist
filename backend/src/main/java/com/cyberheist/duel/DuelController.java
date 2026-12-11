@@ -8,6 +8,7 @@ import com.cyberheist.duel.dto.DuelPlayResponse;
 import com.cyberheist.duel.dto.DuelResponse;
 import com.cyberheist.duel.dto.DuelSubmitRequest;
 import com.cyberheist.duel.dto.DuelSubmitResponse;
+import com.cyberheist.duel.dto.HeadToHeadResponse;
 import com.cyberheist.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -72,6 +73,12 @@ public class DuelController {
     @DeleteMapping("/matchmaking")
     public ApiResponse<MatchmakingStatusResponse> cancelMatchmaking() {
         return ApiResponse.of(matchmakingService.cancel(currentUser.requireId()), "Matchmaking cancelled");
+    }
+
+    /** The caller's head-to-head record against one opponent (Phase 25). */
+    @GetMapping("/head-to-head/{opponentId}")
+    public ApiResponse<HeadToHeadResponse> headToHead(@PathVariable UUID opponentId) {
+        return ApiResponse.of(duelService.headToHead(currentUser.requireId(), opponentId));
     }
 
     /** One duel with the caller's live puzzle, if they have one. */

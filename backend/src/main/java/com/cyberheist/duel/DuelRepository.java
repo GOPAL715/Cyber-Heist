@@ -26,6 +26,17 @@ public interface DuelRepository extends JpaRepository<Duel, UUID> {
             + "and ((d.challengerId = :a and d.opponentId = :b) or (d.challengerId = :b and d.opponentId = :a))")
     long countOpenBetween(@Param("a") UUID a, @Param("b") UUID b);
 
+    /**
+     * Every decided duel between a pair, either direction, newest first
+     * (head-to-head derivation, Phase 25). Outcome time breaks ties via
+     * creation order so same-instant meetings stay deterministic.
+     */
+    @Query("select d from Duel d where d.status in "
+            + "(com.cyberheist.duel.DuelStatus.COMPLETED, com.cyberheist.duel.DuelStatus.EXPIRED) "
+            + "and ((d.challengerId = :a and d.opponentId = :b) or (d.challengerId = :b and d.opponentId = :a)) "
+            + "order by d.completedAt desc, d.createdAt desc")
+    List<Duel> findDecidedBetween(@Param("a") UUID a, @Param("b") UUID b);
+
     /** Lifetime wins for the DUELS_WON milestone derivation. */
     long countByWinnerIdAndStatus(UUID winnerId, DuelStatus status);
 }

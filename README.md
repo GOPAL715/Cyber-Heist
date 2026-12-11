@@ -25,7 +25,8 @@ A cyberpunk-themed browser game.
 - **Phase 21** — The Sphinx boss and elite generative missions.
 - **Phase 22** — tournament season history on profiles.
 - **Phase 23** — cursor pagination for the everyone feed.
-- **Phase 24 (current)** — The Warden boss and classic-family missions.
+- **Phase 24** — The Warden boss and classic-family missions.
+- **Phase 25 (current)** — head-to-head duel records between players.
 
 Implemented gameplay loop:
 
@@ -1049,7 +1050,11 @@ handshake (`Authorization` header, or `Sec-WebSocket-Protocol` from
 browsers), with personalized state broadcasts to both seats on every
 transition. REST remains the source of truth and the fallback transport;
 no broker is involved, so the socket layer is single-instance today (see
-`DuelSocketRegistry`).
+`DuelSocketRegistry`). Phase 25 adds the pair's head-to-head record
+(`GET /player/duels/head-to-head/{opponentId}`): wins/losses/draws, win
+rate, current streak and the five most recent meetings, derived live
+from decided duels in either direction — shown on a friend's profile
+panel, and equally valid against matchmaking rivals.
 
 **Weekly tournaments** (Phase 18) turn duel results into a season: each
 business week (Monday to Monday) is a circuit, scored from the duels table
