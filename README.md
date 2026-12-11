@@ -23,7 +23,8 @@ A cyberpunk-themed browser game.
 - **Phase 19** — tournament champion titles in profile flair.
 - **Phase 20** — everyone activity feed beyond friends.
 - **Phase 21** — The Sphinx boss and elite generative missions.
-- **Phase 22 (current)** — tournament season history on profiles.
+- **Phase 22** — tournament season history on profiles.
+- **Phase 23 (current)** — cursor pagination for the everyone feed.
 
 Implemented gameplay loop:
 
@@ -1026,7 +1027,10 @@ it (`GET /player/activity/global`): the same recorded public event
 summaries — now including duel wins and tournament prizes — from every
 enabled account but the caller's, authenticated-only and limit-clamped
 like the friends feed, so a new player with no friends still sees the
-circuit moving. The Friends page toggles between the two scopes.
+circuit moving. The Friends page toggles between the two scopes, and
+Phase 23 pages the everyone feed by keyset cursor (`before` +
+`beforeId` from the previous page's last item) — stable under new
+arrivals and past the old 50-item ceiling.
 
 **Async puzzle duels** (Phase 12) are best-of-one races against a friend:
 the challenger picks puzzle type and difficulty, the opponent accepts, and

@@ -15,7 +15,7 @@ const ACTIVITY_ICONS: Record<ActivityFeedItem['type'], string> = {
   TOURNAMENT_PRIZE: '👑',
 }
 
-const GLOBAL_FEED_MAX = 50
+const FEED_PAGE_SIZE = 20
 
 /**
  * Friends: send and answer requests, browse the accepted list, and open a
@@ -38,7 +38,7 @@ export function FriendsPage() {
   const [activity, setActivity] = useState<ActivityFeedItem[]>([])
   const [feedScope, setFeedScope] = useState<'friends' | 'global'>('friends')
   const [globalActivity, setGlobalActivity] = useState<ActivityFeedItem[] | null>(null)
-  const [globalLimit, setGlobalLimit] = useState(20)
+  const [globalPageSize, setGlobalPageSize] = useState(0)
   const [loadingGlobal, setLoadingGlobal] = useState(false)
   const [username, setUsername] = useState('')
   const [selectedProfile, setSelectedProfile] = useState<FriendProfile | null>(null)
@@ -160,13 +160,22 @@ export function FriendsPage() {
     )
   }
 
-  async function loadGlobal(limit: number) {
+  async function loadGlobal(cursorItem: ActivityFeedItem | null) {
     setLoadingGlobal(true)
     setError(null)
     try {
-      const list = await authorizedRequest((token) => friendService.globalActivity(token, limit))
-      setGlobalActivity(list)
-      setGlobalLimit(limit)
+      const cursor = cursorItem
+        ? { before: cursorItem.createdAt, beforeId: cursorItem.id }
+        : undefined
+      const list = await authorizedRequest((token) =>
+        friendService.globalActivity(token, FEED_PAGE_SIZE, cursor),
+      )
+      setGlobalPageSize(list.length)
+      setGlobalActivity((previous) => {
+        if (!cursorItem || previous === null) return list
+        const seen = new Set(previous.map((item) => item.id))
+        return [...previous, ...list.filter((item) => !seen.has(item.id))]
+      })
     } catch (loadError) {
       setError(
         loadError instanceof ApiError
@@ -181,7 +190,14 @@ export function FriendsPage() {
   function showFeedScope(scope: 'friends' | 'global') {
     setFeedScope(scope)
     if (scope === 'global' && globalActivity === null) {
-      void loadGlobal(20)
+      void loadGlobal(null)
+    }
+  }
+
+  function loadMoreGlobal() {
+    const last = globalActivity?.[globalActivity.length - 1]
+    if (last) {
+      void loadGlobal(last)
     }
   }
 
@@ -390,13 +406,8 @@ export function FriendsPage() {
             </ul>
             {feedScope === 'global' &&
               globalActivity !== null &&
-              globalActivity.length === globalLimit &&
-              globalLimit < GLOBAL_FEED_MAX && (
-                <Button
-                  variant="secondary"
-                  onClick={() => void loadGlobal(Math.min(GLOBAL_FEED_MAX, globalLimit + 20))}
-                  isLoading={loadingGlobal}
-                >
+              globalPageSize === FEED_PAGE_SIZE && (
+                <Button variant="secondary" onClick={loadMoreGlobal} isLoading={loadingGlobal}>
                   Load more
                 </Button>
               )}

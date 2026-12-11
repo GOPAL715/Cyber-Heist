@@ -93,16 +93,42 @@ public class ActivityService {
      */
     @Transactional(readOnly = true)
     public List<ActivityFeedItemResponse> publicFeedFor(UUID callerUserId, int requestedLimit) {
+        return publicFeedFor(callerUserId, requestedLimit, null, null);
+    }
+
+    /**
+     * One page of the everyone feed (Phase 23), newest first. The cursor is
+     * the last item of the previous page - its {@code (createdAt, id)} pair,
+     * matching the feed ordering exactly - so paging is keyset-stable: new
+     * events arriving at the head never shift, skip or duplicate rows in
+     * pages already being walked, unlike OFFSET. Both halves are required
+     * together; timestamps alone cannot order same-instant events.
+     *
+     * @throws ActivityException only one half of the cursor was supplied
+     */
+    @Transactional(readOnly = true)
+    public List<ActivityFeedItemResponse> publicFeedFor(UUID callerUserId, int requestedLimit,
+                                                        java.time.Instant beforeCreatedAt, UUID beforeId) {
+        if ((beforeCreatedAt == null) != (beforeId == null)) {
+            throw ActivityException.incompleteCursor();
+        }
+        String cursorPredicate = beforeCreatedAt == null ? "" :
+                "AND (a.created_at < ? OR (a.created_at = ? AND a.id < ?)) ";
         String sql = """
                 SELECT a.id AS id, a.user_id AS user_id, u.username AS username,
                        a.activity_type AS activity_type, a.detail AS detail, a.created_at AS created_at
                 FROM activity_events a
                 JOIN users u ON u.id = a.user_id
                 WHERE a.user_id <> ? AND u.enabled = TRUE
+                """ + cursorPredicate + """
                 ORDER BY a.created_at DESC, a.id DESC
                 LIMIT ?
                 """;
-        return queryFeed(sql, callerUserId, clampLimit(requestedLimit));
+        if (beforeCreatedAt == null) {
+            return queryFeed(sql, callerUserId, clampLimit(requestedLimit));
+        }
+        var before = java.sql.Timestamp.from(beforeCreatedAt);
+        return queryFeed(sql, callerUserId, before, before, beforeId, clampLimit(requestedLimit));
     }
 
     private List<ActivityFeedItemResponse> queryFeed(String sql, Object... args) {

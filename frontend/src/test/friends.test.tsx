@@ -118,7 +118,13 @@ function mockApi(state: {
       return jsonResponse({ success: true, data: state.outgoing ?? [] })
     }
     if (url.includes('/activity/global')) {
-      return jsonResponse({ success: true, data: state.globalActivity ?? [] })
+      // Keyset paging like the server: `beforeId` continues after that item.
+      const all = state.globalActivity ?? []
+      const params = new URL(url).searchParams
+      const limit = Number(params.get('limit') ?? '20')
+      const beforeId = params.get('beforeId')
+      const startIndex = beforeId ? all.findIndex((item) => item.id === beforeId) + 1 : 0
+      return jsonResponse({ success: true, data: all.slice(startIndex, startIndex + limit) })
     }
     if (url.includes('/friends/activity')) {
       return jsonResponse({ success: true, data: state.activity ?? [] })
@@ -209,6 +215,36 @@ describe('FriendsPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Friends' }))
     expect(await screen.findByLabelText('Friends activity')).toHaveTextContent('carol — First Steps')
+  })
+
+  it('pages the everyone feed by cursor past the first page', async () => {
+    const user = userEvent.setup()
+    const globalActivity: ActivityFeedItem[] = Array.from({ length: 25 }, (_, i) => ({
+      id: `page-${i}`,
+      userId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      username: 'pager',
+      type: 'LEVEL_UP' as const,
+      detail: `Event ${i}`,
+      createdAt: new Date(Date.UTC(2026, 11, 10, 12, 0, 0) - i * 60_000).toISOString(),
+    }))
+    mockApi({ globalActivity })
+
+    renderWithProviders(<FriendsPage />)
+    await screen.findByLabelText('Friends activity')
+
+    await user.click(screen.getByRole('tab', { name: 'Everyone' }))
+
+    const section = await screen.findByLabelText('Everyone activity')
+    expect(section).toHaveTextContent('pager — Event 0')
+    expect(section).toHaveTextContent('pager — Event 19')
+    expect(section).not.toHaveTextContent('Event 24')
+
+    await user.click(screen.getByRole('button', { name: 'Load more' }))
+
+    await waitFor(() => expect(section).toHaveTextContent('pager — Event 24'), { timeout: 5000 })
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument(),
+    )
   })
 
   it('shows a friend profile fetched on demand', async () => {
