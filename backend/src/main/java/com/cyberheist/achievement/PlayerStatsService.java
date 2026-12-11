@@ -133,6 +133,10 @@ public class PlayerStatsService {
             builder.measure(AchievementRequirement.BOSSES_DEFEATED,
                     encounters.countByUserIdAndStatus(userId, EncounterStatus.VICTORY));
         }
+        if (needed.contains(AchievementRequirement.DISTINCT_BOSSES_DEFEATED)) {
+            builder.measure(AchievementRequirement.DISTINCT_BOSSES_DEFEATED,
+                    encounters.countDistinctBossesDefeated(userId));
+        }
         if (needed.contains(AchievementRequirement.DAILY_CHALLENGES_COMPLETED)) {
             builder.measure(AchievementRequirement.DAILY_CHALLENGES_COMPLETED,
                     dailyProgress.countByUserIdAndCompletedTrue(userId));

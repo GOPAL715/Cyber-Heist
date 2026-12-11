@@ -5,11 +5,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cyberheist.IntegrationTestSupport;
+import com.cyberheist.boss.BossEncounter;
+import com.cyberheist.boss.BossEncounterRepository;
 import com.cyberheist.player.PlayerProfile;
 import tools.jackson.databind.JsonNode;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * The achievement gallery and the milestones behind it.
@@ -23,6 +30,9 @@ import org.junit.jupiter.api.Test;
 class AchievementIntegrationTest extends IntegrationTestSupport {
 
     private static final String CATALOGUE = "/api/v1/player/achievements";
+
+    @Autowired
+    private BossEncounterRepository bossEncounterRepository;
 
     @Test
     @DisplayName("a fresh player sees the whole catalogue, locked and at zero")
@@ -131,6 +141,58 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
 
         assertThat(find(getData(otherToken, CATALOGUE), "FIRST_STEPS").path("unlocked").asBoolean())
                 .isFalse();
+    }
+
+    @Test
+    @DisplayName("the capstone counts distinct bosses: repeats do not advance it, the ninth boss unlocks it")
+    void capstoneCountsDistinctBosses() throws Exception {
+        String email = "ach_capstone@example.com";
+        String token = signInNewPlayer("ach_capstone", email);
+        UUID userId = userIdOf(email);
+
+        List<UUID> bossIds = bossRepository.findAll().stream()
+                .sorted(Comparator.comparingInt(com.cyberheist.boss.Boss::getRequiredLevel)
+                        .thenComparing(com.cyberheist.boss.Boss::getCode))
+                .map(com.cyberheist.boss.Boss::getId)
+                .toList();
+        assertThat(bossIds).hasSize(9);
+
+        // Eight distinct victories, then two repeats of the first boss:
+        // ten victory rows, still eight distinct bosses.
+        for (int i = 0; i < 8; i++) {
+            seedVictory(userId, bossIds.get(i));
+        }
+        seedVictory(userId, bossIds.get(0));
+        seedVictory(userId, bossIds.get(0));
+
+        JsonNode before = find(getData(token, CATALOGUE), "LADDER_COMPLETE");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(8);
+        assertThat(before.path("requirement").asInt()).isEqualTo(9);
+        assertThat(before.path("requirementType").asText()).isEqualTo("DISTINCT_BOSSES_DEFEATED");
+
+        // The ninth distinct boss completes the ladder - and grants its title.
+        seedVictory(userId, bossIds.get(8));
+        assertThat(find(getData(token, CATALOGUE), "LADDER_COMPLETE").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean ladderOwned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("LADDER_COMPLETE".equals(title.path("code").asText())) {
+                ladderOwned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Ladder Lord");
+            }
+        }
+        assertThat(ladderOwned).isTrue();
+    }
+
+    private void seedVictory(UUID userId, UUID bossId) {
+        BossEncounter encounter = new BossEncounter(
+                UUID.randomUUID(), userId, bossId, 3, Instant.now(), Duration.ofMinutes(60));
+        // Positive awards: the rewards check constraint requires them on a VICTORY row.
+        encounter.win(100, 50, Instant.now());
+        bossEncounterRepository.saveAndFlush(encounter);
     }
 
     private static JsonNode find(JsonNode catalogue, String code) {

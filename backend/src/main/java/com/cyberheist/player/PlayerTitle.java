@@ -29,7 +29,8 @@ public enum PlayerTitle {
     LEGEND("Legend", "Reach level 50."),
     PODIUM_FINISH("Podium Finisher", "Finish in a weekly tournament's top three."),
     CIRCUIT_CHAMPION("Circuit Champion", "Win a weekly tournament season."),
-    THREE_TIME_CHAMPION("Three-Time Champion", "Win three weekly tournament seasons.");
+    THREE_TIME_CHAMPION("Three-Time Champion", "Win three weekly tournament seasons."),
+    LADDER_COMPLETE("Ladder Lord", "Defeat all nine bosses.");
 
     private final String displayName;
     private final String description;
