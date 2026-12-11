@@ -40,7 +40,8 @@ public enum PlayerTitle {
     BINARY_SOLVED("Bitwise", "Solve 10 binary puzzles."),
     PERFECT_PRESTIGE_DAY("Perfect Day", "Complete every objective at prestige tier 3 in a single day."),
     COORDS_SOLVED("Pathfinder", "Solve 10 coordinate puzzles."),
-    PERFECT_PRESTIGE_WEEK("Perfect Week", "Complete every objective at prestige tier 3 on seven different days.");
+    PERFECT_PRESTIGE_WEEK("Perfect Week", "Complete every objective at prestige tier 3 on seven different days."),
+    GRID_SOLVED("Trailblazer", "Solve 10 grid puzzles.");
 
     private final String displayName;
     private final String description;

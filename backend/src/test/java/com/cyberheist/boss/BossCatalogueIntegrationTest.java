@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(12);
+        assertThat(bosses).hasSize(13);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -265,6 +265,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 24);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_NAVIGATOR"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Labyrinth's stages run grid, sequence, grid — and it can be beaten")
+    void labyrinthUsesGridFamily() throws Exception {
+        String email = "boss_labyrinth@example.com";
+        String token = signInNewPlayer("boss_labyrinth", email);
+
+        JsonNode labyrinth = findBoss(getData(token, "/api/v1/player/bosses"), "THE_LABYRINTH");
+        assertThat(labyrinth).isNotNull();
+        assertThat(labyrinth.path("requiredLevel").asInt()).isEqualTo(26);
+        assertThat(labyrinth.path("stages")).hasSize(3);
+        assertThat(labyrinth.path("stages").get(0).path("puzzleType").asText()).isEqualTo("GRID");
+        assertThat(labyrinth.path("stages").get(1).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(labyrinth.path("stages").get(2).path("puzzleType").asText()).isEqualTo("GRID");
+
+        levelUpTo(email, 26);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_LABYRINTH"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

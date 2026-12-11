@@ -159,7 +159,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.boss.Boss::getCode))
                 .map(com.cyberheist.boss.Boss::getId)
                 .toList();
-        assertThat(bossIds).hasSize(12);
+        assertThat(bossIds).hasSize(13);
 
         // Eight distinct victories, then two repeats of the first boss:
         // ten victory rows, still eight distinct bosses.
@@ -244,7 +244,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.mission.Mission::getCode))
                 .map(com.cyberheist.mission.Mission::getId)
                 .toList();
-        assertThat(missionIds).hasSize(28);
+        assertThat(missionIds).hasSize(29);
         for (int i = 0; i < 24; i++) {
             var progress = new com.cyberheist.mission.MissionProgress(
                     UUID.randomUUID(), userId, missionIds.get(i));
@@ -393,6 +393,36 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
             if ("COORDS_SOLVED".equals(title.path("code").asText())) {
                 owned = title.path("owned").asBoolean();
                 assertThat(title.path("name").asText()).isEqualTo("Pathfinder");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
+    @Test
+    @DisplayName("grid solves accumulate to Trailblazer at ten, granting its title")
+    void gridSolvedCapstone() throws Exception {
+        String email = "ach_grid@example.com";
+        String token = signInNewPlayer("ach_grid", email);
+        UUID userId = userIdOf(email);
+        UUID missionId = missionId("SHORTEST_PATH");
+
+        for (int i = 1; i <= 9; i++) {
+            seedSolvedAttempt(userId, missionId, i, PuzzleType.GRID);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "GRID_SOLVED");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(9);
+
+        seedSolvedAttempt(userId, missionId, 10, PuzzleType.GRID);
+        assertThat(find(getData(token, CATALOGUE), "GRID_SOLVED").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("GRID_SOLVED".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Trailblazer");
             }
         }
         assertThat(owned).isTrue();
