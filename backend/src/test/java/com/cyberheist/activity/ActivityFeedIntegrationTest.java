@@ -6,6 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cyberheist.IntegrationTestSupport;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -186,5 +189,121 @@ class ActivityFeedIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/api/v1/player/activity/global"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Authentication required"));
+    }
+
+    // ------------------------------------------------------------------
+    // Phase 23: keyset cursor pagination.
+    //
+    // Fixture events are future-dated so they sort ahead of every real
+    // event other tests wrote into the shared database - page contents
+    // are then exactly this test's events, in any execution order.
+    // ------------------------------------------------------------------
+
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
+    private void backdateTo(UUID userId, String detail, Instant at) {
+        int updated = jdbcTemplate.update(
+                "UPDATE activity_events SET created_at = ? WHERE user_id = ? AND detail = ?",
+                Timestamp.from(at), userId, detail);
+        assertThat(updated).isEqualTo(1);
+    }
+
+    private List<String> details(JsonNode feed) {
+        List<String> result = new ArrayList<>();
+        for (JsonNode item : feed) {
+            result.add(item.path("detail").asText());
+        }
+        return result;
+    }
+
+    private String nextPageUrl(JsonNode page, int limit) {
+        JsonNode last = page.get(page.size() - 1);
+        return "/api/v1/player/activity/global?limit=" + limit
+                + "&before=" + last.path("createdAt").asText()
+                + "&beforeId=" + last.path("id").asText();
+    }
+
+    private List<JsonNode> onlyDetails(JsonNode feed, String prefix) {
+        List<JsonNode> result = new ArrayList<>();
+        for (JsonNode item : feed) {
+            if (item.path("detail").asText().startsWith(prefix)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    @Test
+    @DisplayName("cursor pages walk the whole feed without overlap or skips")
+    void globalFeedCursorPagesWithoutOverlap() throws Exception {
+        String callerToken = signInNewPlayer("page_caller", "page_caller@example.com");
+        signInNewPlayer("page_source", "page_source@example.com");
+        UUID source = userIdOf("page_source@example.com");
+        Instant base = Instant.now().plus(Duration.ofDays(30));
+        for (int i = 0; i < 5; i++) {
+            record(source, ActivityType.LEVEL_UP, "PageEvent-" + i);
+            backdateTo(source, "PageEvent-" + i, base.plus(Duration.ofMinutes(i)));
+        }
+
+        // Assertions filter to this test's fixtures: other tests' real
+        // events (all older than these future-dated ones) may legitimately
+        // fill the tail of a page in the shared database.
+        JsonNode page1 = getData(callerToken, "/api/v1/player/activity/global?limit=50");
+        List<JsonNode> ours = onlyDetails(page1, "PageEvent-");
+        assertThat(details(page1)).containsSubsequence("PageEvent-4", "PageEvent-3", "PageEvent-2", "PageEvent-1", "PageEvent-0");
+        assertThat(ours).hasSize(5);
+
+        // Resuming from PageEvent-3's cursor yields exactly the next two.
+        JsonNode pageEvent3 = ours.get(1);
+        JsonNode resumed = getData(callerToken,
+                "/api/v1/player/activity/global?limit=2&before=" + pageEvent3.path("createdAt").asText()
+                        + "&beforeId=" + pageEvent3.path("id").asText());
+        assertThat(details(resumed)).containsExactly("PageEvent-2", "PageEvent-1");
+
+        // And resuming past the end of page 1 never repeats our events.
+        JsonNode page2 = getData(callerToken, nextPageUrl(page1, 50));
+        assertThat(onlyDetails(page2, "PageEvent-")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("cursor breaks same-instant ties by id, so tied events are not skipped")
+    void globalFeedCursorBreaksTiesById() throws Exception {
+        String callerToken = signInNewPlayer("tie_caller", "tie_caller@example.com");
+        signInNewPlayer("tie_source", "tie_source@example.com");
+        UUID source = userIdOf("tie_source@example.com");
+        Instant sameInstant = Instant.now().plus(Duration.ofDays(90));
+        record(source, ActivityType.LEVEL_UP, "TieEvent-A");
+        backdateTo(source, "TieEvent-A", sameInstant);
+        record(source, ActivityType.LEVEL_UP, "TieEvent-B");
+        backdateTo(source, "TieEvent-B", sameInstant);
+
+        JsonNode page1 = getData(callerToken, "/api/v1/player/activity/global?limit=1");
+        assertThat(details(page1)).hasSize(1);
+        String first = details(page1).get(0);
+        assertThat(first).isIn("TieEvent-A", "TieEvent-B");
+
+        JsonNode page2 = getData(callerToken, nextPageUrl(page1, 1));
+        assertThat(details(page2)).hasSize(1);
+        assertThat(details(page2).get(0)).isNotEqualTo(first);
+        assertThat(details(page2).get(0)).isIn("TieEvent-A", "TieEvent-B");
+    }
+
+    @Test
+    @DisplayName("an incomplete or malformed cursor is a 400, never a silent first page")
+    void malformedCursorRejected() throws Exception {
+        String token = signInNewPlayer("page_bad", "page_bad@example.com");
+        String now = Instant.now().toString();
+        String id = UUID.randomUUID().toString();
+
+        mockMvc.perform(authGet("/api/v1/player/activity/global?before=" + now, token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Feed cursor must include both the timestamp and the id"));
+        mockMvc.perform(authGet("/api/v1/player/activity/global?beforeId=" + id, token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Feed cursor must include both the timestamp and the id"));
+        mockMvc.perform(authGet("/api/v1/player/activity/global?before=not-a-date&beforeId=" + id, token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid feed cursor"));
     }
 }

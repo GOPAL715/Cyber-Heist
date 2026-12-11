@@ -360,9 +360,22 @@ export const friendService = {
     return request<ActivityFeedItem[]>(`/api/v1/player/friends/activity?limit=${limit}`, { token })
   },
 
-  /** Everyone's recent public activity (Phase 20), newest first, clamped server-side. */
-  globalActivity(token: string, limit = 20): Promise<ActivityFeedItem[]> {
-    return request<ActivityFeedItem[]>(`/api/v1/player/activity/global?limit=${limit}`, { token })
+  /**
+   * Everyone's recent public activity (Phase 20), newest first, clamped
+   * server-side. Pass the previous page's last item as `cursor` to walk
+   * further with keyset pagination (Phase 23) - no 50-item ceiling.
+   */
+  globalActivity(
+    token: string,
+    limit = 20,
+    cursor?: { before: string; beforeId: string },
+  ): Promise<ActivityFeedItem[]> {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (cursor) {
+      params.set('before', cursor.before)
+      params.set('beforeId', cursor.beforeId)
+    }
+    return request<ActivityFeedItem[]>(`/api/v1/player/activity/global?${params.toString()}`, { token })
   },
 }
 
