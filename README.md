@@ -42,7 +42,8 @@ A cyberpunk-themed browser game.
 - **Phase 38** — BINARY puzzle family, The Overflow boss.
 - **Phase 39** — Perfect Prestige Day capstone achievement.
 - **Phase 40** — COORDS puzzle family, The Navigator boss.
-- **Phase 41 (current)** — Perfect Prestige Week capstone achievement.
+- **Phase 41** — Perfect Prestige Week capstone achievement.
+- **Phase 42 (current)** — GRID puzzle family, The Labyrinth boss.
 
 Implemented gameplay loop:
 
@@ -174,6 +175,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `MEMORY` | `puzzle/provider/MemoryPuzzleProvider.java` | Memorise a symbol sequence (4–9 tokens by difficulty), pick its exact repeat from one-token mutations | 90–180 s |
 | `BINARY` | `puzzle/provider/BinaryPuzzleProvider.java` | Decimal ↔ fixed-width binary conversion (HARD runs binary→decimal) | 120–210 s |
 | `COORDS` | `puzzle/provider/CoordsPuzzleProvider.java` | Constant-vector point chain on a grid; choose the next point | 120–210 s |
+| `GRID` | `puzzle/provider/GridPuzzleProvider.java` | Shortest S→T route length through an obstacle maze (BFS) | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -579,7 +581,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: twelve bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: thirteen bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -604,6 +606,7 @@ nothing hard-coded per boss.
 | `THE_MNEMONIST` | 14 | 40 | 3 | 750 | 450 |
 | `THE_OVERFLOW` | 12 | 40 | 3 | 700 | 420 |
 | `THE_NAVIGATOR` | 24 | 45 | 3 | 900 | 550 |
+| `THE_LABYRINTH` | 26 | 45 | 3 | 950 | 600 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a

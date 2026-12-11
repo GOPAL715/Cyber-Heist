@@ -52,5 +52,7 @@ public enum AchievementRequirement {
     /** Coordinate puzzles solved on missions (Phase 40). */
     COORDS_SOLVED,
     /** Distinct perfect prestige days (Phase 41): the same count as PERFECT_PRESTIGE_DAYS, threshold seven. */
-    PERFECT_PRESTIGE_WEEKS
+    PERFECT_PRESTIGE_WEEKS,
+    /** Grid puzzles solved on missions (Phase 42). */
+    GRID_SOLVED
 }

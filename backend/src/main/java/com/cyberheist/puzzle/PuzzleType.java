@@ -21,7 +21,8 @@ public enum PuzzleType {
     ARITHMETIC,
     MEMORY,
     BINARY,
-    COORDS;
+    COORDS,
+    GRID;
 
     /**
      * Short label used in player-facing messages.
@@ -41,6 +42,7 @@ public enum PuzzleType {
             case MEMORY -> "Memory";
             case BINARY -> "Binary";
             case COORDS -> "Coordinates";
+            case GRID -> "Grid";
         };
     }
 }
