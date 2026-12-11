@@ -125,11 +125,12 @@ public class PlayerStatsService {
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.GRID_SOLVED, PuzzleType.GRID);
         boolean wantsPerfectDays = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_DAYS);
         boolean wantsPerfectWeeks = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_WEEKS);
-        if (wantsPerfectDays || wantsPerfectWeeks) {
+        boolean wantsPerfectMonths = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_MONTHS);
+        if (wantsPerfectDays || wantsPerfectWeeks || wantsPerfectMonths) {
             // A perfect day = a date whose completed tier-3 objectives cover
             // the whole daily set (challengesPerDay objectives that date).
-            // Both capstones read the same distinct-date count; only the
-            // thresholds differ (1 day vs 7 days, Phase 41).
+            // All three capstones read the same distinct-date count; only the
+            // thresholds differ (1 day, 7 days, 30 days - Phases 39/41/43).
             int perDay = properties.challengesPerDay();
             long perfectDays = dailyProgress.countCompletedTier3ByDate(userId).stream()
                     .filter(row -> ((Number) row[1]).longValue() >= perDay)
@@ -139,6 +140,9 @@ public class PlayerStatsService {
             }
             if (wantsPerfectWeeks) {
                 builder.measure(AchievementRequirement.PERFECT_PRESTIGE_WEEKS, perfectDays);
+            }
+            if (wantsPerfectMonths) {
+                builder.measure(AchievementRequirement.PERFECT_PRESTIGE_MONTHS, perfectDays);
             }
         }
 

@@ -52,7 +52,7 @@ class PlayerFlairIntegrationTest extends IntegrationTestSupport {
         String token = signInNewPlayer("flair_new", "flair_new@example.com");
 
         JsonNode flair = flair(token);
-        assertThat(flair.at("/titles")).hasSize(23);
+        assertThat(flair.at("/titles")).hasSize(24);
         for (JsonNode title : flair.at("/titles")) {
             assertThat(title.at("/owned").asBoolean()).isFalse();
             assertThat(title.at("/equipped").asBoolean()).isFalse();
