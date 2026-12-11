@@ -30,11 +30,13 @@ public enum PlayerTitle {
     PODIUM_FINISH("Podium Finisher", "Finish in a weekly tournament's top three."),
     CIRCUIT_CHAMPION("Circuit Champion", "Win a weekly tournament season."),
     THREE_TIME_CHAMPION("Three-Time Champion", "Win three weekly tournament seasons."),
+    SEASON_MVP("Season MVP", "Win a tournament season by double the runner-up's points."),
     LADDER_COMPLETE("Ladder Lord", "Defeat all nine bosses."),
     PRESTIGE_MASTER("Prestige Master", "Complete a mission at prestige tier 3."),
     TRIPLE_PRESTIGE("Triple Crown", "Defeat a boss at prestige tier 3."),
     GRAND_TOUR("Grand Tourer", "Complete every mission at prestige tier 3."),
-    PRESTIGE_CONQUEROR("Prestige Conqueror", "Defeat all nine bosses at prestige tier 3.");
+    PRESTIGE_CONQUEROR("Prestige Conqueror", "Defeat all nine bosses at prestige tier 3."),
+    MEMORY_SOLVED("Memory Palace", "Solve 10 memory puzzles.");
 
     private final String displayName;
     private final String description;

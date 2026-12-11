@@ -35,7 +35,9 @@ A cyberpunk-themed browser game.
 - **Phase 31** — prestige tiers for mission reruns.
 - **Phase 32** — prestige capstone achievements.
 - **Phase 33** — season-over-season rival history.
-- **Phase 34 (current)** — prestige ultra-capstone achievements.
+- **Phase 34** — prestige ultra-capstone achievements.
+- **Phase 35** — MEMORY puzzle family, The Mnemonist boss.
+- **Phase 36 (current)** — Season MVP titles for dominant tournament wins.
 
 Implemented gameplay loop:
 
@@ -164,6 +166,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `TIMED` | `puzzle/provider/TimedPuzzleProvider.java` | Recall a displayed code before it is hidden | 45–12 s |
 | `ANAGRAM` | `puzzle/provider/AnagramPuzzleProvider.java` | Unscramble a banked word (length by difficulty) | 120–210 s |
 | `ARITHMETIC` | `puzzle/provider/ArithmeticPuzzleProvider.java` | Equation with one hidden value (two-step at HARD+) | 90–180 s |
+| `MEMORY` | `puzzle/provider/MemoryPuzzleProvider.java` | Memorise a symbol sequence (4–9 tokens by difficulty), pick its exact repeat from one-token mutations | 90–180 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -569,7 +572,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: nine bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: ten bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -591,6 +594,7 @@ nothing hard-coded per boss.
 | `THE_SPHINX` | 22 | 45 | 3 | 1050 | 650 |
 | `THE_WARDEN` | 18 | 45 | 3 | 1000 | 625 |
 | `THE_SINGULARITY` | 30 | 50 | 3 | 1500 | 900 |
+| `THE_MNEMONIST` | 14 | 40 | 3 | 750 | 450 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
@@ -1092,7 +1096,11 @@ no broker is involved, so the socket layer is single-instance today (see
 rate, current streak and the five most recent meetings, derived live
 from decided duels in either direction — shown on a friend's profile
 panel, and equally valid against matchmaking rivals; Phase 33 splits it
-by tournament season week (newest first) on the same panel. Phase 26 adds a
+by tournament season week (newest first) on the same panel. Phase 36
+adds the **Season MVP** title for a champion whose settled season points
+at least double the runner-up's (with a 9-point floor) — derived from the
+award rows and the same standings, worn like every other title.
+Phase 26 adds a
 one-click **Rematch** there: it re-challenges the same opponent on the
 last meeting's terms (CIPHER/EASY if the pair never met) through the
 ordinary duel-creation endpoint, so friendship and open-duel checks

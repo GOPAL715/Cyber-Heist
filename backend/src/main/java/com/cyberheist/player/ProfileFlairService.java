@@ -3,6 +3,7 @@ package com.cyberheist.player;
 import com.cyberheist.achievement.PlayerAchievementRepository;
 import com.cyberheist.player.dto.FlairResponse;
 import com.cyberheist.tournament.TournamentPrizeAwardRepository;
+import com.cyberheist.tournament.TournamentService;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -35,13 +36,16 @@ public class ProfileFlairService {
     private final PlayerProfileRepository profiles;
     private final PlayerAchievementRepository playerAchievements;
     private final TournamentPrizeAwardRepository tournamentAwards;
+    private final TournamentService tournaments;
 
     public ProfileFlairService(PlayerProfileRepository profiles,
                                PlayerAchievementRepository playerAchievements,
-                               TournamentPrizeAwardRepository tournamentAwards) {
+                               TournamentPrizeAwardRepository tournamentAwards,
+                               TournamentService tournaments) {
         this.profiles = profiles;
         this.playerAchievements = playerAchievements;
         this.tournamentAwards = tournamentAwards;
+        this.tournaments = tournaments;
     }
 
     /** The full picker state: catalogue with ownership, options, and what is worn. */
@@ -118,6 +122,9 @@ public class ProfileFlairService {
         }
         if (tournamentAwards.existsByUserIdAndPrizeRankIn(userId, List.of(1, 2, 3))) {
             owned.add(PlayerTitle.PODIUM_FINISH.code());
+        }
+        if (tournaments.hasMvpSeason(userId)) {
+            owned.add(PlayerTitle.SEASON_MVP.code());
         }
         return owned;
     }

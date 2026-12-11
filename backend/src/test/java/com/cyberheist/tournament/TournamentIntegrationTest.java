@@ -329,6 +329,56 @@ class TournamentIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("a dominant season win (double the runner-up) grants the Season MVP title")
+    void seasonMvpTitle() throws Exception {
+        String tokenA = signInNewPlayer("mvp_a", "mvp_a@example.com");
+        String tokenB = signInNewPlayer("mvp_b", "mvp_b@example.com");
+        signInNewPlayer("mvp_c", "mvp_c@example.com");
+        UUID a = userIdOf("mvp_a@example.com");
+        UUID b = userIdOf("mvp_b@example.com");
+        UUID c = userIdOf("mvp_c@example.com");
+
+        String tokenX = signInNewPlayer("mvp_x", "mvp_x@example.com");
+        signInNewPlayer("mvp_y", "mvp_y@example.com");
+        signInNewPlayer("mvp_z", "mvp_z@example.com");
+        UUID x = userIdOf("mvp_x@example.com");
+        UUID y = userIdOf("mvp_y@example.com");
+        UUID z = userIdOf("mvp_z@example.com");
+
+        // Four weeks ago: A sweeps B (9 pts) while B's only win is over C (3 pts).
+        // (Four/five weeks back, not two or three: the history and rival
+        // tests own those seasons' settlements and standings.)
+        LocalDate fourWeeksAgo = calendar.currentSeasonStart().minusWeeks(4);
+        Instant tuesday = calendar.startOfSeason(fourWeeksAgo).plus(Duration.ofDays(1));
+        recordWins(a, b, 3, tuesday);
+        recordWins(b, c, 1, tuesday.plus(Duration.ofHours(2)));
+
+        // Five weeks ago: X wins the season 10 pts to Y's 7 - champion, not MVP.
+        LocalDate fiveWeeksAgo = calendar.currentSeasonStart().minusWeeks(5);
+        Instant pastTuesday = calendar.startOfSeason(fiveWeeksAgo).plus(Duration.ofDays(1));
+        recordWins(x, y, 3, pastTuesday);
+        recordDecidedDuel(x, y, null, pastTuesday.plus(Duration.ofHours(2)));
+        recordWins(y, z, 2, pastTuesday.plus(Duration.ofHours(3)));
+        flushDuels();
+
+        // Settling both seasons (the read settles every ended duel season).
+        season(tokenA, fourWeeksAgo);
+        season(tokenX, fiveWeeksAgo);
+
+        JsonNode flairA = getData(tokenA, "/api/v1/player/flair");
+        assertThat(ownsTitle(flairA, "SEASON_MVP")).isTrue();
+        assertThat(ownsTitle(flairA, "CIRCUIT_CHAMPION")).isTrue();
+
+        JsonNode flairB = getData(tokenB, "/api/v1/player/flair");
+        assertThat(ownsTitle(flairB, "SEASON_MVP")).isFalse();
+        assertThat(ownsTitle(flairB, "PODIUM_FINISH")).isTrue();
+
+        JsonNode flairX = getData(tokenX, "/api/v1/player/flair");
+        assertThat(ownsTitle(flairX, "CIRCUIT_CHAMPION")).isTrue();
+        assertThat(ownsTitle(flairX, "SEASON_MVP")).isFalse();
+    }
+
+    @Test
     @DisplayName("a player who has not played this season has no standing, not an invented rank")
     void unrankedPlayerHasNoSelfRow() throws Exception {
         String token = signInNewPlayer("tourn_idle", "tourn_idle@example.com");

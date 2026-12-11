@@ -7,7 +7,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.cyberheist.IntegrationTestSupport;
 import com.cyberheist.boss.BossEncounter;
 import com.cyberheist.boss.BossEncounterRepository;
+import com.cyberheist.mission.MissionDifficulty;
 import com.cyberheist.player.PlayerProfile;
+import com.cyberheist.puzzle.PuzzleAttempt;
+import com.cyberheist.puzzle.PuzzleAttemptStatus;
+import com.cyberheist.puzzle.PuzzleType;
 import tools.jackson.databind.JsonNode;
 import java.time.Duration;
 import java.time.Instant;
@@ -155,7 +159,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.boss.Boss::getCode))
                 .map(com.cyberheist.boss.Boss::getId)
                 .toList();
-        assertThat(bossIds).hasSize(9);
+        assertThat(bossIds).hasSize(10);
 
         // Eight distinct victories, then two repeats of the first boss:
         // ten victory rows, still eight distinct bosses.
@@ -240,7 +244,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.mission.Mission::getCode))
                 .map(com.cyberheist.mission.Mission::getId)
                 .toList();
-        assertThat(missionIds).hasSize(25);
+        assertThat(missionIds).hasSize(26);
         for (int i = 0; i < 24; i++) {
             var progress = new com.cyberheist.mission.MissionProgress(
                     UUID.randomUUID(), userId, missionIds.get(i));
@@ -291,6 +295,47 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
         assertThat(titlesByCode.get("PRESTIGE_CONQUEROR").path("owned").asBoolean()).isTrue();
         assertThat(titlesByCode.get("PRESTIGE_CONQUEROR").path("name").asText())
                 .isEqualTo("Prestige Conqueror");
+    }
+
+    @Test
+    @DisplayName("memory solves accumulate to Perfect Recall at ten, granting Memory Palace")
+    void memorySolvedCapstone() throws Exception {
+        String email = "ach_memory@example.com";
+        String token = signInNewPlayer("ach_memory", email);
+        UUID userId = userIdOf(email);
+        UUID missionId = missionId("RECALL_PROTOCOL");
+
+        for (int i = 1; i <= 9; i++) {
+            seedSolvedMemoryAttempt(userId, missionId, i);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "MEMORY_SOLVED");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(9);
+        assertThat(before.path("requirement").asInt()).isEqualTo(10);
+
+        seedSolvedMemoryAttempt(userId, missionId, 10);
+        assertThat(find(getData(token, CATALOGUE), "MEMORY_SOLVED").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("MEMORY_SOLVED".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Memory Palace");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
+    private void seedSolvedMemoryAttempt(UUID userId, UUID missionId, int attemptNumber) {
+        Instant now = Instant.now();
+        PuzzleAttempt attempt = new PuzzleAttempt(
+                UUID.randomUUID(), userId, missionId, UUID.randomUUID(),
+                PuzzleType.MEMORY, MissionDifficulty.MEDIUM, 4242L + attemptNumber,
+                now, now.plus(Duration.ofMinutes(5)), attemptNumber);
+        attempt.submit(PuzzleAttemptStatus.SUCCEEDED, now);
+        puzzleRepository.saveAndFlush(attempt);
     }
 
     private void seedVictoryAtTier(UUID userId, UUID bossId, int prestigeLevel) {
