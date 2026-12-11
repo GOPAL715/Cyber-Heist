@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cyberheist.IntegrationTestSupport;
+import com.cyberheist.game.BusinessCalendar;
 import com.cyberheist.mission.MissionDifficulty;
 import com.cyberheist.puzzle.PuzzleType;
 import java.time.Duration;
@@ -24,6 +25,9 @@ class HeadToHeadIntegrationTest extends IntegrationTestSupport {
 
     @Autowired
     private DuelRepository duelRepository;
+
+    @Autowired
+    private BusinessCalendar calendar;
 
     private void decidedDuel(UUID challengerId, UUID opponentId, UUID winnerId, Instant completedAt) {
         Duel duel = new Duel(UUID.randomUUID(), challengerId, opponentId,
@@ -70,6 +74,14 @@ class HeadToHeadIntegrationTest extends IntegrationTestSupport {
         assertThat(fromA.path("streakCount").asLong()).isEqualTo(3);
         assertThat(fromA.at("/lastMeeting/winnerUsername").asText()).isEqualTo("h2h_alpha");
 
+        // One season only: every fixture duel sits in the current week.
+        JsonNode seasons = fromA.path("seasons");
+        assertThat(seasons).hasSize(1);
+        assertThat(seasons.get(0).path("seasonStart").asText())
+                .isEqualTo(calendar.currentSeasonStart().toString());
+        assertThat(seasons.get(0).path("played").asLong()).isEqualTo(5);
+        assertThat(seasons.get(0).path("wins").asLong()).isEqualTo(3);
+
         JsonNode recent = fromA.path("recentMeetings");
         assertThat(recent).hasSize(5);
         assertThat(recent.get(0).path("winnerUsername").asText()).isEqualTo("h2h_alpha");
@@ -87,6 +99,45 @@ class HeadToHeadIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("seasons split the record by tournament week, newest first")
+    void seasonsSplitByWeek() throws Exception {
+        String tokenA = signInNewPlayer("rival_a", "rival_a@example.com");
+        signInNewPlayer("rival_b", "rival_b@example.com");
+        UUID a = userIdOf("rival_a@example.com");
+        UUID b = userIdOf("rival_b@example.com");
+
+        // Three seasons ago: split 1-1. This season: A sweeps both meetings.
+        // (Not last week - the tournament settlement test owns it - and not
+        // two weeks ago either: the tournament history test owns that
+        // season's settlement, and a rival duel settling it first would
+        // freeze the season without its fixtures.)
+        java.time.LocalDate threeWeeksAgo = calendar.currentSeasonStart().minusWeeks(3);
+        Instant then = calendar.startOfSeason(threeWeeksAgo).plus(Duration.ofHours(1));
+        decidedDuel(a, b, a, then);
+        decidedDuel(b, a, b, then.plus(Duration.ofHours(1)));
+
+        Instant now = calendar.startOfSeason(calendar.currentSeasonStart()).plus(Duration.ofHours(1));
+        decidedDuel(b, a, a, now);
+        decidedDuel(a, b, a, now.plus(Duration.ofHours(1)));
+
+        JsonNode record = headToHead(tokenA, b);
+        assertThat(record.path("played").asLong()).isEqualTo(4); // totals include both seasons
+
+        JsonNode seasons = record.path("seasons");
+        assertThat(seasons).hasSize(2);
+        assertThat(seasons.get(0).path("seasonStart").asText())
+                .isEqualTo(calendar.currentSeasonStart().toString());
+        assertThat(seasons.get(0).path("played").asLong()).isEqualTo(2);
+        assertThat(seasons.get(0).path("wins").asLong()).isEqualTo(2);
+        assertThat(seasons.get(0).path("losses").asLong()).isZero();
+        assertThat(seasons.get(1).path("seasonStart").asText()).isEqualTo(threeWeeksAgo.toString());
+        assertThat(seasons.get(1).path("played").asLong()).isEqualTo(2);
+        assertThat(seasons.get(1).path("wins").asLong()).isEqualTo(1);
+        assertThat(seasons.get(1).path("losses").asLong()).isEqualTo(1);
+        assertThat(seasons.get(1).path("draws").asLong()).isZero();
+    }
+
+    @Test
     @DisplayName("a pair who never met reads as zeroes with no streak and no meetings")
     void neverMetReadsZeros() throws Exception {
         String tokenA = signInNewPlayer("h2h_solo", "h2h_solo@example.com");
@@ -100,6 +151,7 @@ class HeadToHeadIntegrationTest extends IntegrationTestSupport {
         assertThat(record.path("streakCount").asLong()).isZero();
         assertThat(record.path("lastMeeting").isNull() || record.path("lastMeeting").isMissingNode()).isTrue();
         assertThat(record.path("recentMeetings")).isEmpty();
+        assertThat(record.path("seasons")).isEmpty();
     }
 
     @Test

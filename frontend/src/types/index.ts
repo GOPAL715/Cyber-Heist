@@ -561,6 +561,15 @@ export interface HeadToHeadMeeting {
   status: 'COMPLETED' | 'EXPIRED'
 }
 
+/** The caller's record within one tournament season week (Phase 33). */
+export interface HeadToHeadSeason {
+  seasonStart: string
+  played: number
+  wins: number
+  losses: number
+  draws: number
+}
+
 /** The caller's duel record against one opponent (Phase 25), server-derived. */
 export interface HeadToHeadView {
   opponentId: string
@@ -574,6 +583,8 @@ export interface HeadToHeadView {
   streakCount: number
   lastMeeting: HeadToHeadMeeting | null
   recentMeetings: HeadToHeadMeeting[]
+  /** Per-season splits, newest first (Phase 33). */
+  seasons: HeadToHeadSeason[]
 }
 
 /** Duel state plus the caller's live puzzle, when they have one to play. */

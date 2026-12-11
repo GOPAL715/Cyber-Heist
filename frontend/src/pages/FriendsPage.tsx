@@ -527,12 +527,36 @@ export function FriendsPage() {
                   ))}
                 </ul>
               )}
+              {headToHead.seasons.length > 0 && (
+                <div className="mt-3">
+                  <p className="text-[0.65rem] uppercase tracking-[0.2em] text-slate-500">
+                    By season
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {headToHead.seasons.map((season) => (
+                      <li key={season.seasonStart} className="text-xs text-slate-400">
+                        Week of {formatSeasonDate(season.seasonStart)}: {season.wins}W–
+                        {season.losses}L–{season.draws}D
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </section>
       )}
     </div>
   )
+}
+
+/** Formats a server ISO season Monday without timezone drift. */
+function formatSeasonDate(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
 }
 
 function ProfileStat({ label, value }: { label: string; value: string }) {
