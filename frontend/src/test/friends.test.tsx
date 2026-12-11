@@ -177,6 +177,29 @@ function mockApi(state: {
     if (url.includes('/duels/head-to-head/')) {
       return jsonResponse({ success: true, data: state.headToHead ?? bobHeadToHead })
     }
+    if (url.includes('/api/v1/player/duels') && method === 'POST') {
+      return jsonResponse({
+        success: true,
+        data: {
+          id: 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+          challengerId: tokens.user.id,
+          challengerUsername: 'shadow',
+          opponentId: bobSummary.userId,
+          opponentUsername: 'bob',
+          puzzleType: 'CIPHER',
+          difficulty: 'HARD',
+          status: 'PENDING',
+          winnerUsername: null,
+          createdAt: '2026-12-10T04:00:00Z',
+          activatedAt: null,
+          completedAt: null,
+          myAttemptStatus: null,
+          myElapsedSeconds: null,
+          opponentAttemptStatus: 'NOT_STARTED',
+          opponentElapsedSeconds: null,
+        },
+      })
+    }
     if (url.includes('/accept')) {
       accepted.value = true
       return jsonResponse({ success: true, data: { ...bobRequest, status: 'ACCEPTED' } })
@@ -301,7 +324,7 @@ describe('FriendsPage', () => {
       ...bobSummary,
       memberSince: '2026-01-15T00:00:00Z',
     }
-    mockApi({ friends: [bobSummary], profile })
+    const fetchSpy = mockApi({ friends: [bobSummary], profile })
 
     renderWithProviders(<FriendsPage />)
 
@@ -324,6 +347,21 @@ describe('FriendsPage', () => {
     expect(panel).toHaveTextContent('Streak W2')
     expect(panel).toHaveTextContent('Won · CIPHER (HARD)')
     expect(panel).toHaveTextContent('Lost · SEQUENCE (MEDIUM)')
+
+    // Rematch (Phase 26): challenges again on the last meeting's terms.
+    await user.click(within(panel).getByRole('button', { name: /Rematch/ }))
+    expect(await screen.findByText(/Rematch challenge sent to bob/)).toBeInTheDocument()
+    const rematchCall = fetchSpy.mock.calls.find(
+      ([url, init]) =>
+        String(url).includes('/api/v1/player/duels') &&
+        ((init as RequestInit | undefined)?.method ?? 'GET') === 'POST',
+    )
+    expect(rematchCall).toBeDefined()
+    expect(JSON.parse(String((rematchCall?.[1] as RequestInit).body))).toEqual({
+      opponentId: bobSummary.userId,
+      puzzleType: 'CIPHER',
+      difficulty: 'HARD',
+    })
   })
 
   it('sends a request by username and surfaces server errors', async () => {
