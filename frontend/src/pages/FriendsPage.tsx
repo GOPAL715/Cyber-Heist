@@ -49,6 +49,7 @@ export function FriendsPage() {
   const [username, setUsername] = useState('')
   const [selectedProfile, setSelectedProfile] = useState<FriendProfile | null>(null)
   const [headToHead, setHeadToHead] = useState<HeadToHeadView | null>(null)
+  const [rematching, setRematching] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -221,6 +222,39 @@ export function FriendsPage() {
       },
       'That profile could not be loaded.',
     )
+  }
+
+  /**
+   * One-click rematch (Phase 26): challenge this opponent again on the
+   * last meeting's terms (or a default CIPHER/EASY opener if the pair has
+   * never met). The server re-validates friendship and open-duel state;
+   * its verdict (sent, or 409 already open) is what we show.
+   */
+  async function handleRematch() {
+    if (!headToHead) return
+    setRematching(true)
+    setError(null)
+    setNotice(null)
+    try {
+      const last = headToHead.lastMeeting
+      await authorizedRequest((token) =>
+        duelService.create(
+          token,
+          headToHead.opponentId,
+          last?.puzzleType ?? 'CIPHER',
+          last?.difficulty ?? 'EASY',
+        ),
+      )
+      setNotice(`Rematch challenge sent to ${headToHead.opponentUsername}.`)
+    } catch (rematchError) {
+      setError(
+        rematchError instanceof ApiError
+          ? rematchError.message
+          : 'That rematch could not be sent.',
+      )
+    } finally {
+      setRematching(false)
+    }
   }
 
   function handleRemove(friend: FriendSummary) {
@@ -466,6 +500,18 @@ export function FriendsPage() {
                   ' · No decided duels yet'
                 )}
               </p>
+              <div className="mt-3">
+                <Button
+                  variant="secondary"
+                  onClick={() => void handleRematch()}
+                  isLoading={rematching}
+                >
+                  Rematch
+                  {headToHead.lastMeeting
+                    ? ` (${headToHead.lastMeeting.puzzleType} · ${headToHead.lastMeeting.difficulty})`
+                    : ''}
+                </Button>
+              </div>
               {headToHead.recentMeetings.length > 0 && (
                 <ul className="mt-2 space-y-1">
                   {headToHead.recentMeetings.map((meeting) => (

@@ -26,7 +26,8 @@ A cyberpunk-themed browser game.
 - **Phase 22** — tournament season history on profiles.
 - **Phase 23** — cursor pagination for the everyone feed.
 - **Phase 24** — The Warden boss and classic-family missions.
-- **Phase 25 (current)** — head-to-head duel records between players.
+- **Phase 25** — head-to-head duel records between players.
+- **Phase 26 (current)** — one-click duel rematches from the profile panel.
 
 Implemented gameplay loop:
 
@@ -1054,7 +1055,11 @@ no broker is involved, so the socket layer is single-instance today (see
 (`GET /player/duels/head-to-head/{opponentId}`): wins/losses/draws, win
 rate, current streak and the five most recent meetings, derived live
 from decided duels in either direction — shown on a friend's profile
-panel, and equally valid against matchmaking rivals.
+panel, and equally valid against matchmaking rivals. Phase 26 adds a
+one-click **Rematch** there: it re-challenges the same opponent on the
+last meeting's terms (CIPHER/EASY if the pair never met) through the
+ordinary duel-creation endpoint, so friendship and open-duel checks
+still decide whether the challenge goes out.
 
 **Weekly tournaments** (Phase 18) turn duel results into a season: each
 business week (Monday to Monday) is a circuit, scored from the duels table
