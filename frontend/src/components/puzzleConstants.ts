@@ -21,6 +21,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   COORDS: 'Coordinates',
   GRID: 'Grid',
   ROMAN: 'Roman',
+  CLOCK: 'Clock',
 }
 
 /**
