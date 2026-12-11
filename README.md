@@ -43,7 +43,8 @@ A cyberpunk-themed browser game.
 - **Phase 39** — Perfect Prestige Day capstone achievement.
 - **Phase 40** — COORDS puzzle family, The Navigator boss.
 - **Phase 41** — Perfect Prestige Week capstone achievement.
-- **Phase 42 (current)** — GRID puzzle family, The Labyrinth boss.
+- **Phase 42** — GRID puzzle family, The Labyrinth boss.
+- **Phase 43 (current)** — Perfect Prestige Month capstone achievement.
 
 Implemented gameplay loop:
 
@@ -646,7 +647,9 @@ Phase 39 caps the daily ladder (Phase 37) the same way:
 single business day, counted per date — granting *Perfect Day*.
 Phase 41 extends it to a week: *Perfect Prestige Week* — a full
 tier-3 sweep on seven different business days — granting
-*Perfect Week*.
+*Perfect Week*. Phase 43 stretches the same count to a month:
+*Perfect Prestige Month* — thirty different perfect days —
+granting *Perfect Month*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

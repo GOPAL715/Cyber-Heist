@@ -41,7 +41,8 @@ public enum PlayerTitle {
     PERFECT_PRESTIGE_DAY("Perfect Day", "Complete every objective at prestige tier 3 in a single day."),
     COORDS_SOLVED("Pathfinder", "Solve 10 coordinate puzzles."),
     PERFECT_PRESTIGE_WEEK("Perfect Week", "Complete every objective at prestige tier 3 on seven different days."),
-    GRID_SOLVED("Trailblazer", "Solve 10 grid puzzles.");
+    GRID_SOLVED("Trailblazer", "Solve 10 grid puzzles."),
+    PERFECT_PRESTIGE_MONTH("Perfect Month", "Complete every objective at prestige tier 3 on thirty different days.");
 
     private final String displayName;
     private final String description;

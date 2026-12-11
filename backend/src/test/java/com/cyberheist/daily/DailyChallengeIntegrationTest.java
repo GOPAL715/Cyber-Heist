@@ -278,6 +278,54 @@ class DailyChallengeIntegrationTest extends IntegrationTestSupport {
         assertThat(owned).isTrue();
     }
 
+    @Test
+    @DisplayName("thirty perfect prestige days unlock the Perfect Prestige Month capstone")
+    void perfectPrestigeMonthUnlocks() throws Exception {
+        String email = "daily_perfect_month@example.com";
+        String token = signInNewPlayer("daily_month", email);
+        UUID userId = userIdOf(email);
+
+        JsonNode before = findAchievement(getData(token, "/api/v1/player/achievements"), "PERFECT_PRESTIGE_MONTH");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isZero();
+        assertThat(before.path("requirement").asLong()).isEqualTo(30);
+
+        // Twenty-nine past perfect days: materialise each date's frozen set
+        // and record every objective complete at prestige tier 3.
+        LocalDate today = dailyChallenges.businessDate();
+        for (int daysAgo = 1; daysAgo <= 29; daysAgo++) {
+            for (DailyChallenge challenge : dailyChallenges.forDate(today.minusDays(daysAgo))) {
+                DailyChallengeProgress row = DailyChallengeProgress.forPrestige(userId, challenge, 3);
+                row.completeIfSatisfied((long) challenge.getRequirementValue() * 4, challenge, Instant.now());
+                progressRows.saveAndFlush(row);
+            }
+        }
+
+        JsonNode twentyNineDays = findAchievement(getData(token, "/api/v1/player/achievements"), "PERFECT_PRESTIGE_MONTH");
+        assertThat(twentyNineDays.path("unlocked").asBoolean()).isFalse();
+        assertThat(twentyNineDays.path("progress").asLong()).isEqualTo(29);
+
+        // The thirtieth is today, swept through the real cascade.
+        var todays = dailyChallenges.todayFor(userId);
+        todays.stream().map(DailyChallengeView::requirementType).distinct()
+                .forEach(metric -> dailyChallenges.recordEvent(userId, metric, 1_000_000L));
+        postEvaluate(token);
+
+        JsonNode after = findAchievement(getData(token, "/api/v1/player/achievements"), "PERFECT_PRESTIGE_MONTH");
+        assertThat(after.path("unlocked").asBoolean()).isTrue();
+        assertThat(after.path("progress").asLong()).isEqualTo(30);
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("PERFECT_PRESTIGE_MONTH".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Perfect Month");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
     private static JsonNode findAchievement(JsonNode catalogue, String code) {
         for (JsonNode node : catalogue) {
             if (code.equals(node.path("code").asText())) {

@@ -54,5 +54,7 @@ public enum AchievementRequirement {
     /** Distinct perfect prestige days (Phase 41): the same count as PERFECT_PRESTIGE_DAYS, threshold seven. */
     PERFECT_PRESTIGE_WEEKS,
     /** Grid puzzles solved on missions (Phase 42). */
-    GRID_SOLVED
+    GRID_SOLVED,
+    /** Distinct perfect prestige days (Phase 43): the same count as PERFECT_PRESTIGE_DAYS, threshold thirty. */
+    PERFECT_PRESTIGE_MONTHS
 }
