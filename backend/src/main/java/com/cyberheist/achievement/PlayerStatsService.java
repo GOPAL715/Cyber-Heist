@@ -7,6 +7,7 @@ import com.cyberheist.duel.DuelStatus;
 import com.cyberheist.daily.DailyChallengeProgressRepository;
 import com.cyberheist.daily.PlayerStreak;
 import com.cyberheist.daily.PlayerStreakRepository;
+import com.cyberheist.game.GameProperties;
 import com.cyberheist.mission.MissionProgressRepository;
 import com.cyberheist.mission.MissionStatus;
 import com.cyberheist.player.PlayerProfile;
@@ -54,6 +55,7 @@ public class PlayerStatsService {
     private final DailyChallengeProgressRepository dailyProgress;
     private final PlayerStreakRepository streaks;
     private final DuelRepository duels;
+    private final GameProperties properties;
 
     public PlayerStatsService(MissionProgressRepository missions,
                               PuzzleAttemptRepository puzzles,
@@ -63,7 +65,8 @@ public class PlayerStatsService {
                               BossEncounterRepository encounters,
                               DailyChallengeProgressRepository dailyProgress,
                               PlayerStreakRepository streaks,
-                              DuelRepository duels) {
+                              DuelRepository duels,
+                              GameProperties properties) {
         this.missions = missions;
         this.puzzles = puzzles;
         this.inventory = inventory;
@@ -73,6 +76,7 @@ public class PlayerStatsService {
         this.dailyProgress = dailyProgress;
         this.streaks = streaks;
         this.duels = duels;
+        this.properties = properties;
     }
 
     /**
@@ -117,6 +121,25 @@ public class PlayerStatsService {
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.TIMED_SOLVED, PuzzleType.TIMED);
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.MEMORY_SOLVED, PuzzleType.MEMORY);
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.BINARY_SOLVED, PuzzleType.BINARY);
+        measurePuzzleFamily(builder, userId, needed, AchievementRequirement.COORDS_SOLVED, PuzzleType.COORDS);
+        boolean wantsPerfectDays = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_DAYS);
+        boolean wantsPerfectWeeks = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_WEEKS);
+        if (wantsPerfectDays || wantsPerfectWeeks) {
+            // A perfect day = a date whose completed tier-3 objectives cover
+            // the whole daily set (challengesPerDay objectives that date).
+            // Both capstones read the same distinct-date count; only the
+            // thresholds differ (1 day vs 7 days, Phase 41).
+            int perDay = properties.challengesPerDay();
+            long perfectDays = dailyProgress.countCompletedTier3ByDate(userId).stream()
+                    .filter(row -> ((Number) row[1]).longValue() >= perDay)
+                    .count();
+            if (wantsPerfectDays) {
+                builder.measure(AchievementRequirement.PERFECT_PRESTIGE_DAYS, perfectDays);
+            }
+            if (wantsPerfectWeeks) {
+                builder.measure(AchievementRequirement.PERFECT_PRESTIGE_WEEKS, perfectDays);
+            }
+        }
 
         if (needed.contains(AchievementRequirement.ITEMS_OWNED)) {
             builder.measure(AchievementRequirement.ITEMS_OWNED, inventory.countByUserId(userId));

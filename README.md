@@ -39,7 +39,10 @@ A cyberpunk-themed browser game.
 - **Phase 35** — MEMORY puzzle family, The Mnemonist boss.
 - **Phase 36** — Season MVP titles for dominant tournament wins.
 - **Phase 37** — prestige-scaled daily challenges.
-- **Phase 38 (current)** — BINARY puzzle family, The Overflow boss.
+- **Phase 38** — BINARY puzzle family, The Overflow boss.
+- **Phase 39** — Perfect Prestige Day capstone achievement.
+- **Phase 40** — COORDS puzzle family, The Navigator boss.
+- **Phase 41 (current)** — Perfect Prestige Week capstone achievement.
 
 Implemented gameplay loop:
 
@@ -170,6 +173,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `ARITHMETIC` | `puzzle/provider/ArithmeticPuzzleProvider.java` | Equation with one hidden value (two-step at HARD+) | 90–180 s |
 | `MEMORY` | `puzzle/provider/MemoryPuzzleProvider.java` | Memorise a symbol sequence (4–9 tokens by difficulty), pick its exact repeat from one-token mutations | 90–180 s |
 | `BINARY` | `puzzle/provider/BinaryPuzzleProvider.java` | Decimal ↔ fixed-width binary conversion (HARD runs binary→decimal) | 120–210 s |
+| `COORDS` | `puzzle/provider/CoordsPuzzleProvider.java` | Constant-vector point chain on a grid; choose the next point | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -575,7 +579,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: eleven bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: twelve bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -599,6 +603,7 @@ nothing hard-coded per boss.
 | `THE_SINGULARITY` | 30 | 50 | 3 | 1500 | 900 |
 | `THE_MNEMONIST` | 14 | 40 | 3 | 750 | 450 |
 | `THE_OVERFLOW` | 12 | 40 | 3 | 700 | 420 |
+| `THE_NAVIGATOR` | 24 | 45 | 3 | 900 | 550 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
@@ -633,6 +638,12 @@ and each granting its title — *Prestige Master* and *Triple Crown*.
 Phase 34 extends both to the whole catalogue at tier 3:
 *Grand Tour* (all 25 missions) and *Prestige Conqueror* (all nine
 bosses, distinct), granting *Grand Tourer* and *Prestige Conqueror*.
+Phase 39 caps the daily ladder (Phase 37) the same way:
+*Perfect Prestige Day* — every objective completed at tier 3 in a
+single business day, counted per date — granting *Perfect Day*.
+Phase 41 extends it to a week: *Perfect Prestige Week* — a full
+tier-3 sweep on seven different business days — granting
+*Perfect Week*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
