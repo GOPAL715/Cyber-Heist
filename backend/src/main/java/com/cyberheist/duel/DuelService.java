@@ -10,6 +10,7 @@ import com.cyberheist.duel.dto.DuelSubmitResponse;
 import com.cyberheist.duel.ws.DuelSocketRegistry;
 import com.cyberheist.exception.ConflictException;
 import com.cyberheist.friend.FriendRequestRepository;
+import com.cyberheist.game.BusinessCalendar;
 import com.cyberheist.game.MilestoneRewardService;
 import com.cyberheist.game.PlayerMilestoneService;
 import com.cyberheist.mission.MissionDifficulty;
@@ -93,6 +94,7 @@ public class DuelService {
     private final ActivityService activity;
     private final DuelSocketRegistry socketRegistry;
     private final ObjectMapper objectMapper;
+    private final BusinessCalendar calendar;
     private final Clock clock;
 
     @Autowired
@@ -106,9 +108,11 @@ public class DuelService {
                        PlayerMilestoneService milestoneService,
                        ActivityService activity,
                        DuelSocketRegistry socketRegistry,
-                       ObjectMapper objectMapper) {
+                       ObjectMapper objectMapper,
+                       BusinessCalendar calendar) {
         this(duels, attempts, puzzles, users, friendRequests, profiles,
-                milestoneRewards, milestoneService, activity, socketRegistry, objectMapper, Clock.systemUTC());
+                milestoneRewards, milestoneService, activity, socketRegistry, objectMapper,
+                calendar, Clock.systemUTC());
     }
 
     DuelService(DuelRepository duels,
@@ -122,6 +126,7 @@ public class DuelService {
                 ActivityService activity,
                 DuelSocketRegistry socketRegistry,
                 ObjectMapper objectMapper,
+                BusinessCalendar calendar,
                 Clock clock) {
         this.duels = duels;
         this.attempts = attempts;
@@ -134,6 +139,7 @@ public class DuelService {
         this.activity = activity;
         this.socketRegistry = socketRegistry;
         this.objectMapper = objectMapper;
+        this.calendar = calendar;
         this.clock = clock;
     }
 
@@ -230,6 +236,8 @@ public class DuelService {
         String streakType = "NONE";
         long streakCount = 0;
         List<HeadToHeadResponse.Meeting> meetings = new ArrayList<>();
+        // Per-season splits (Phase 33), keyed by tournament week Monday.
+        java.util.TreeMap<java.time.LocalDate, long[]> bySeason = new java.util.TreeMap<>();
         for (Duel duel : decided) {
             String outcome = duel.getWinnerId() == null ? "DRAW"
                     : duel.getWinnerId().equals(callerId) ? "WIN" : "LOSS";
@@ -246,6 +254,21 @@ public class DuelService {
             if (outcome.equals(streakType)) {
                 streakCount++;
             }
+            Instant decidedAt = duel.getCompletedAt() != null ? duel.getCompletedAt()
+                    : duel.getActivatedAt() != null ? duel.getActivatedAt() : duel.getCreatedAt();
+            if (decidedAt != null) {
+                var seasonStart = calendar.seasonStartOf(
+                        java.time.LocalDate.ofInstant(decidedAt, calendar.zone()));
+                long[] split = bySeason.computeIfAbsent(seasonStart, key -> new long[4]);
+                split[0]++;
+                if (outcome.equals("WIN")) {
+                    split[1]++;
+                } else if (outcome.equals("LOSS")) {
+                    split[2]++;
+                } else {
+                    split[3]++;
+                }
+            }
             if (meetings.size() < 5) {
                 meetings.add(new HeadToHeadResponse.Meeting(
                         duel.getId(),
@@ -259,6 +282,11 @@ public class DuelService {
 
         long played = decided.size();
         double winRate = played == 0 ? 0.0 : (double) wins / played;
+        List<HeadToHeadResponse.SeasonSplit> seasons = bySeason.descendingMap().entrySet().stream()
+                .map(entry -> new HeadToHeadResponse.SeasonSplit(
+                        entry.getKey(), entry.getValue()[0], entry.getValue()[1],
+                        entry.getValue()[2], entry.getValue()[3]))
+                .toList();
         return new HeadToHeadResponse(
                 opponentId,
                 opponent.getUsername(),
@@ -270,7 +298,8 @@ public class DuelService {
                 streakType,
                 streakCount,
                 meetings.isEmpty() ? null : meetings.get(0),
-                meetings);
+                meetings,
+                seasons);
     }
 
     /** One duel as a participant sees it, resolving expiry on the way. */

@@ -1,6 +1,7 @@
 package com.cyberheist.duel.dto;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,6 +15,8 @@ import java.util.UUID;
  * outcome (WIN, LOSS or DRAW, or NONE with no decided meetings) and
  * {@code streakCount} how many consecutive meetings share it, newest
  * first. {@code lastMeeting} is null until the pair has a decided duel.
+ * {@code seasons} (Phase 33) splits the same record by tournament season
+ * week, newest first - the pair's form week over week.
  */
 public record HeadToHeadResponse(
         UUID opponentId,
@@ -26,8 +29,19 @@ public record HeadToHeadResponse(
         String streakType,
         long streakCount,
         Meeting lastMeeting,
-        List<Meeting> recentMeetings
+        List<Meeting> recentMeetings,
+        List<SeasonSplit> seasons
 ) {
+
+    /** The caller's record within one tournament season week (Phase 33). */
+    public record SeasonSplit(
+            LocalDate seasonStart,
+            long played,
+            long wins,
+            long losses,
+            long draws
+    ) {
+    }
 
     /** One decided meeting, newest first in lists. Winner is null for a draw. */
     public record Meeting(

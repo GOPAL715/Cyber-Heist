@@ -33,7 +33,8 @@ A cyberpunk-themed browser game.
 - **Phase 29** — prestige tiers (NG+1 to NG+3).
 - **Phase 30** — capstone achievement for defeating all nine bosses.
 - **Phase 31** — prestige tiers for mission reruns.
-- **Phase 32 (current)** — prestige capstone achievements.
+- **Phase 32** — prestige capstone achievements.
+- **Phase 33 (current)** — season-over-season rival history.
 
 Implemented gameplay loop:
 
@@ -1086,7 +1087,8 @@ no broker is involved, so the socket layer is single-instance today (see
 (`GET /player/duels/head-to-head/{opponentId}`): wins/losses/draws, win
 rate, current streak and the five most recent meetings, derived live
 from decided duels in either direction — shown on a friend's profile
-panel, and equally valid against matchmaking rivals. Phase 26 adds a
+panel, and equally valid against matchmaking rivals; Phase 33 splits it
+by tournament season week (newest first) on the same panel. Phase 26 adds a
 one-click **Rematch** there: it re-challenges the same opponent on the
 last meeting's terms (CIPHER/EASY if the pair never met) through the
 ordinary duel-creation endpoint, so friendship and open-duel checks

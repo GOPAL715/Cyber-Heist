@@ -90,6 +90,10 @@ const bobHeadToHead: HeadToHeadView = {
       status: 'COMPLETED',
     },
   ],
+  seasons: [
+    { seasonStart: '2026-12-07', played: 4, wins: 3, losses: 1, draws: 0 },
+    { seasonStart: '2026-11-30', played: 2, wins: 1, losses: 0, draws: 1 },
+  ],
 }
 
 const bobRequest: FriendRequestView = {
@@ -347,6 +351,9 @@ describe('FriendsPage', () => {
     expect(panel).toHaveTextContent('Streak W2')
     expect(panel).toHaveTextContent('Won · CIPHER (HARD)')
     expect(panel).toHaveTextContent('Lost · SEQUENCE (MEDIUM)')
+    expect(panel).toHaveTextContent('By season')
+    expect(panel).toHaveTextContent('3W–1L–0D')
+    expect(panel).toHaveTextContent('1W–0L–1D')
 
     // Rematch (Phase 26): challenges again on the last meeting's terms.
     await user.click(within(panel).getByRole('button', { name: /Rematch/ }))
