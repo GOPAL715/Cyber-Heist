@@ -194,6 +194,48 @@ class DailyChallengeIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("a full sweep at prestige tier 3 unlocks the Perfect Prestige Day capstone")
+    void perfectPrestigeDayUnlocks() throws Exception {
+        String email = "daily_perfect@example.com";
+        String token = signInNewPlayer("daily_perfect", email);
+        UUID userId = userIdOf(email);
+
+        // Locked before anything is credited today.
+        JsonNode before = findAchievement(getData(token, "/api/v1/player/achievements"), "PERFECT_PRESTIGE_DAY");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isZero();
+
+        // Sweep today at every tier (the cascade test's setup), then evaluate.
+        var todays = dailyChallenges.todayFor(userId);
+        todays.stream().map(DailyChallengeView::requirementType).distinct()
+                .forEach(metric -> dailyChallenges.recordEvent(userId, metric, 1_000_000L));
+        postEvaluate(token);
+
+        JsonNode after = findAchievement(getData(token, "/api/v1/player/achievements"), "PERFECT_PRESTIGE_DAY");
+        assertThat(after.path("unlocked").asBoolean()).isTrue();
+        assertThat(after.path("progress").asLong()).isGreaterThanOrEqualTo(1);
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("PERFECT_PRESTIGE_DAY".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Perfect Day");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
+    private static JsonNode findAchievement(JsonNode catalogue, String code) {
+        for (JsonNode node : catalogue) {
+            if (code.equals(node.path("code").asText())) {
+                return node;
+            }
+        }
+        throw new AssertionError("Achievement " + code + " was not in the catalogue");
+    }
+
+    @Test
     @DisplayName("evaluate ignores any client-supplied progress")
     void evaluateIgnoresClientBody() throws Exception {
         String email = "daily_body@example.com";

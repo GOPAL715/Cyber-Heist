@@ -39,7 +39,8 @@ A cyberpunk-themed browser game.
 - **Phase 35** — MEMORY puzzle family, The Mnemonist boss.
 - **Phase 36** — Season MVP titles for dominant tournament wins.
 - **Phase 37** — prestige-scaled daily challenges.
-- **Phase 38 (current)** — BINARY puzzle family, The Overflow boss.
+- **Phase 38** — BINARY puzzle family, The Overflow boss.
+- **Phase 39 (current)** — Perfect Prestige Day capstone achievement.
 
 Implemented gameplay loop:
 
@@ -633,6 +634,9 @@ and each granting its title — *Prestige Master* and *Triple Crown*.
 Phase 34 extends both to the whole catalogue at tier 3:
 *Grand Tour* (all 25 missions) and *Prestige Conqueror* (all nine
 bosses, distinct), granting *Grand Tourer* and *Prestige Conqueror*.
+Phase 39 caps the daily ladder (Phase 37) the same way:
+*Perfect Prestige Day* — every objective completed at tier 3 in a
+single business day, counted per date — granting *Perfect Day*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
