@@ -4,7 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { FriendsPage } from '@/pages/FriendsPage'
 import { saveSession } from '@/services/sessionStorage'
 import { jsonResponse, renderWithProviders, tokens } from './helpers'
-import type { ActivityFeedItem, FriendProfile, FriendRequestView, FriendSummary } from '@/types'
+import type {
+  ActivityFeedItem,
+  FriendProfile,
+  FriendRequestView,
+  FriendSummary,
+  HeadToHeadView,
+} from '@/types'
 
 const bobSummary: FriendSummary = {
   userId: '33333333-3333-3333-3333-333333333333',
@@ -46,6 +52,44 @@ class FakeWebSocket {
   emit(payload: unknown): void {
     this.onmessage?.({ data: JSON.stringify(payload) })
   }
+}
+
+const bobHeadToHead: HeadToHeadView = {
+  opponentId: bobSummary.userId,
+  opponentUsername: 'bob',
+  played: 6,
+  wins: 4,
+  losses: 1,
+  draws: 1,
+  winRate: 0.67,
+  streakType: 'WIN',
+  streakCount: 2,
+  lastMeeting: {
+    duelId: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+    completedAt: '2026-12-09T10:00:00Z',
+    winnerUsername: 'shadow',
+    puzzleType: 'CIPHER',
+    difficulty: 'HARD',
+    status: 'COMPLETED',
+  },
+  recentMeetings: [
+    {
+      duelId: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+      completedAt: '2026-12-09T10:00:00Z',
+      winnerUsername: 'shadow',
+      puzzleType: 'CIPHER',
+      difficulty: 'HARD',
+      status: 'COMPLETED',
+    },
+    {
+      duelId: 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+      completedAt: '2026-12-08T10:00:00Z',
+      winnerUsername: 'bob',
+      puzzleType: 'SEQUENCE',
+      difficulty: 'MEDIUM',
+      status: 'COMPLETED',
+    },
+  ],
 }
 
 const bobRequest: FriendRequestView = {
@@ -99,6 +143,7 @@ function mockApi(state: {
   outgoing?: FriendRequestView[]
   activity?: ActivityFeedItem[]
   globalActivity?: ActivityFeedItem[]
+  headToHead?: HeadToHeadView
   sendStatus?: number
   sendMessage?: string
   profile?: FriendProfile
@@ -128,6 +173,9 @@ function mockApi(state: {
     }
     if (url.includes('/friends/activity')) {
       return jsonResponse({ success: true, data: state.activity ?? [] })
+    }
+    if (url.includes('/duels/head-to-head/')) {
+      return jsonResponse({ success: true, data: state.headToHead ?? bobHeadToHead })
     }
     if (url.includes('/accept')) {
       accepted.value = true
@@ -268,6 +316,14 @@ describe('FriendsPage', () => {
     expect(panel).toHaveTextContent('7')
     expect(panel).toHaveTextContent('Boss victories')
     await waitFor(() => expect(panel).toHaveTextContent('2026'))
+
+    // Head-to-head record rides along with the profile fetch (Phase 25).
+    await waitFor(() => expect(panel).toHaveTextContent('Head-to-head vs bob'))
+    expect(panel).toHaveTextContent('4W–1L–1D')
+    expect(panel).toHaveTextContent('67% wins')
+    expect(panel).toHaveTextContent('Streak W2')
+    expect(panel).toHaveTextContent('Won · CIPHER (HARD)')
+    expect(panel).toHaveTextContent('Lost · SEQUENCE (MEDIUM)')
   })
 
   it('sends a request by username and surfaces server errors', async () => {
