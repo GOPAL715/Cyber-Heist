@@ -28,7 +28,8 @@ A cyberpunk-themed browser game.
 - **Phase 24** — The Warden boss and classic-family missions.
 - **Phase 25** — head-to-head duel records between players.
 - **Phase 26** — one-click duel rematches from the profile panel.
-- **Phase 27 (current)** — The Singularity capstone boss and final missions.
+- **Phase 27** — The Singularity capstone boss and final missions.
+- **Phase 28 (current)** — prestige boss rematches.
 
 Implemented gameplay loop:
 
@@ -592,7 +593,12 @@ difficulty. `THE_SPHINX` is built entirely from the Phase 15 generative families
 (ARITHMETIC → ANAGRAM → ARITHMETIC), while `THE_ORACLE` mixes those with CIPHER,
 and `THE_WARDEN` runs the classic PATTERN/TIMED families no earlier boss used.
 `THE_SINGULARITY` crowns the ladder at level 30 with three all-ELITE classic
-stages (SEQUENCE → CIPHER → LOGIC).
+stages (SEQUENCE → CIPHER → LOGIC). Phase 28 adds **prestige rematches**:
+any boss once defeated can be refought with every stage generated one
+difficulty tier up (ELITE stays ELITE) for a 1.5× victory payout — unlocked
+from the caller's own VICTORY rows, stated to the server only as a boolean
+flag on the start request, and shown as a Prestige button/tag on the board,
+in the encounter header, and in history.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

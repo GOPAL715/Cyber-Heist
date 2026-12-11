@@ -30,6 +30,7 @@ public record BossDetail(
         boolean canStart,
         String blockedReason,
         Instant cooldownUntil,
+        boolean prestigeUnlocked,
         List<BossListItem.StageView> stages,
         Integer timesDefeated
 ) {

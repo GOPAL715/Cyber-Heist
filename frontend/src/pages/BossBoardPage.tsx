@@ -59,12 +59,13 @@ export function BossBoardPage() {
   }, [isInitialising, load])
 
   const handleStart = useCallback(
-    async (boss: Boss) => {
+    async (boss: Boss, prestige = false) => {
       setStartingId(boss.id)
       setError(null)
       try {
-        // One field goes out. The server decides the cost and the first phase.
-        await authorizedRequest((token) => bossService.start(token, boss.id))
+        // At most one field goes out (the prestige flag). The server decides
+        // the cost, the first phase and whether prestige is unlocked.
+        await authorizedRequest((token) => bossService.start(token, boss.id, prestige))
         navigate('/bosses/encounter')
       } catch (startError) {
         // Reload first, then report. Reloading clears any previous error, so
@@ -90,8 +91,8 @@ export function BossBoardPage() {
       <header>
         <h2 className="text-2xl font-bold text-slate-100">Boss Network</h2>
         <p className="mt-1 text-sm text-slate-400">
-          Five targets are listening. Each one takes three phases, and one wrong
-          answer ends the run.
+          {bosses.length} targets are listening. Each one takes three phases, and
+          one wrong answer ends the run.
         </p>
       </header>
 
@@ -104,6 +105,7 @@ export function BossBoardPage() {
             boss={boss}
             isStarting={startingId === boss.id}
             onStart={(selected) => void handleStart(selected)}
+            onPrestige={(selected) => void handleStart(selected, true)}
           />
         ))}
       </div>

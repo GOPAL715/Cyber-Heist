@@ -178,11 +178,16 @@ export const bossService = {
     return request<BossEncounter[]>('/api/v1/player/bosses/history', { token })
   },
 
-  /** Charges the entry cost and opens an encounter. No request body. */
-  start(token: string, bossId: string): Promise<BossEncounter> {
+  /**
+   * Charges the entry cost and opens an encounter. A normal start sends no
+   * body; a prestige rematch states only that one flag - the server proves
+   * the unlock from its own victory rows either way.
+   */
+  start(token: string, bossId: string, prestige = false): Promise<BossEncounter> {
     return request<BossEncounter>(`/api/v1/player/bosses/${bossId}/start`, {
       method: 'POST',
       token,
+      body: prestige ? { prestige: true } : undefined,
     })
   },
 
