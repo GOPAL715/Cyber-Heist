@@ -13,6 +13,8 @@ import java.util.UUID;
  * @param canStart      the server's verdict, used directly for the button
  * @param blockedReason player-safe explanation when it cannot be started
  * @param activeEncounterId the live encounter, when there is one
+ * @param prestigeUnlocked  the caller has beaten this boss, so a prestige
+ *                          rematch (Phase 28) may be offered alongside
  */
 public record BossListItem(
         UUID id,
@@ -30,6 +32,7 @@ public record BossListItem(
         String blockedReason,
         java.time.Instant cooldownUntil,
         UUID activeEncounterId,
+        boolean prestigeUnlocked,
         List<StageView> stages
 ) {
 

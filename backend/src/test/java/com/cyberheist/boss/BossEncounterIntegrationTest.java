@@ -584,6 +584,76 @@ class BossEncounterIntegrationTest extends IntegrationTestSupport {
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
 
+    @Test
+    @DisplayName("prestige rematch unlocks after a victory, bumps difficulties and pays 1.5x")
+    void prestigeRematchFlow() throws Exception {
+        String email = "enc_prestige@example.com";
+        String token = signInNewPlayer("enc_prestige", email);
+        levelUpTo(email, 18);
+        Boss warden = bossRepository.findByCode("THE_WARDEN").orElseThrow();
+
+        // Locked before any victory, and the catalogue says so.
+        JsonNode before = getData(token, "/api/v1/player/bosses");
+        JsonNode wardenBefore = null;
+        for (JsonNode entry : before) {
+            if ("THE_WARDEN".equals(entry.path("code").asText())) {
+                wardenBefore = entry;
+            }
+        }
+        assertThat(wardenBefore).isNotNull();
+        assertThat(wardenBefore.path("prestigeUnlocked").asBoolean()).isFalse();
+
+        String prestigeBody = objectMapper.writeValueAsString(java.util.Map.of("prestige", true));
+        mockMvc.perform(authPost("/api/v1/player/bosses/" + warden.getId() + "/start", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(prestigeBody))
+                .andExpect(status().isBadRequest());
+
+        // Beat it normally first.
+        setEnergy(email, 100);
+        startBoss(token, warden.getId());
+        JsonNode normalVictory = defeatBoss(token, email, warden.getStageCount());
+        assertThat(normalVictory.path("status").asText()).isEqualTo("VICTORY");
+        assertThat(normalVictory.path("prestige").asBoolean()).isFalse();
+        assertThat(normalVictory.path("rewards").path("coins").asLong()).isEqualTo(warden.getCoinReward());
+
+        // Clear the victory cooldown the way time would (field is server-owned;
+        // tests elsewhere rewind windows reflectively for the same reason).
+        BossEncounter victoryRow = bossEncounterRepository
+                .findByUserIdAndStatus(userIdOf(email), EncounterStatus.VICTORY)
+                .orElseThrow();
+        var cooldownField = BossEncounter.class.getDeclaredField("cooldownUntil");
+        cooldownField.setAccessible(true);
+        cooldownField.set(victoryRow, null);
+        bossEncounterRepository.saveAndFlush(victoryRow);
+
+        // Prestige start: flagged, and stage 2 (TIMED, catalogue HARD) is
+        // generated one tier up at ELITE.
+        setEnergy(email, 100);
+        JsonNode started = objectMapper.readTree(mockMvc.perform(
+                        authPost("/api/v1/player/bosses/" + warden.getId() + "/start", token)
+                                .contentType(MediaType.APPLICATION_JSON).content(prestigeBody))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).path("data");
+        assertThat(started.path("prestige").asBoolean()).isTrue();
+        UUID encounterId = UUID.fromString(started.path("encounterId").asText());
+
+        submitBossStage(token, email, correctBossAnswer(token, email)); // clear stage 1
+        var stageTwo = puzzleRepository
+                .findByBossEncounterIdAndAttemptNumber(encounterId, 2)
+                .orElseThrow();
+        assertThat(stageTwo.getDifficulty())
+                .as("prestige bumps HARD to ELITE")
+                .isEqualTo(com.cyberheist.mission.MissionDifficulty.ELITE);
+
+        JsonNode prestigeVictory = defeatBoss(token, email, 2); // stages 2 and 3
+        assertThat(prestigeVictory.path("status").asText()).isEqualTo("VICTORY");
+        assertThat(prestigeVictory.path("prestige").asBoolean()).isTrue();
+        assertThat(prestigeVictory.path("rewards").path("experience").asLong())
+                .isEqualTo(warden.getXpReward() * 3 / 2);
+        assertThat(prestigeVictory.path("rewards").path("coins").asLong())
+                .isEqualTo(warden.getCoinReward() * 3 / 2);
+    }
+
     private UUID finalStagePuzzleId(String email) {
         return puzzleRepository
                 .findByBossEncounterIdOrderByAttemptNumberAsc(

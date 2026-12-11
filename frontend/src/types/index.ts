@@ -827,6 +827,8 @@ export interface Boss {
   cooldownUntil?: string
   /** The live encounter, when one is running. */
   activeEncounterId?: string
+  /** A prior victory unlocks prestige rematches against this boss (Phase 28). */
+  prestigeUnlocked?: boolean
   stages: BossStage[]
 }
 
@@ -867,6 +869,8 @@ export interface BossEncounter {
   bossCode: string
   bossName: string
   bossDifficulty: BossDifficulty
+  /** Prestige rematch (Phase 28): bumped difficulties, 1.5x victory payout. */
+  prestige?: boolean
   status: EncounterStatus
   currentStage: number
   stageCount: number

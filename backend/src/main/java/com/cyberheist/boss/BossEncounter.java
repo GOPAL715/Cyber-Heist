@@ -102,12 +102,25 @@ public class BossEncounter extends AuditableEntity {
     @Column(name = "active_marker")
     private Integer activeMarker;
 
+    /**
+     * Prestige rematch (Phase 28): difficulties bumped one tier and the
+     * victory pays 1.5x. Set once at creation from the server-side unlock
+     * check; never changed afterwards, so history reads honestly.
+     */
+    @Column(name = "prestige", nullable = false)
+    private boolean prestige;
+
     protected BossEncounter() {
         // for JPA
     }
 
     public BossEncounter(UUID id, UUID userId, UUID bossId, int stageCount, Instant now,
                          Duration window) {
+        this(id, userId, bossId, stageCount, now, window, false);
+    }
+
+    public BossEncounter(UUID id, UUID userId, UUID bossId, int stageCount, Instant now,
+                         Duration window, boolean prestige) {
         this.id = id;
         this.userId = userId;
         this.bossId = bossId;
@@ -120,9 +133,15 @@ public class BossEncounter extends AuditableEntity {
         this.startedAt = now;
         this.expiresAt = now.plus(window);
         this.activeMarker = 1;
+        this.prestige = prestige;
         if (stageCount < 1) {
             throw new IllegalArgumentException("A boss must have at least one stage");
         }
+    }
+
+    /** True for a prestige rematch (Phase 28): bumped difficulties, 1.5x victory payout. */
+    public boolean isPrestige() {
+        return prestige;
     }
 
     /** True while the encounter may still be progressed. */

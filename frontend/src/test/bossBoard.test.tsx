@@ -190,6 +190,33 @@ describe('BossBoardPage', () => {
     )
   })
 
+  it('offers a prestige rematch for an unlocked boss and states only the flag', async () => {
+    const user = userEvent.setup()
+    const fetchSpy = mockFetch([
+      jsonResponse({ success: true, data: tokens.user }),
+      jsonResponse({ success: true, data: [boss({ prestigeUnlocked: true })] }),
+      jsonResponse({ success: true, data: [victoryEncounter({ prestige: true })] }),
+      jsonResponse({ success: true, data: activeEncounter({ prestige: true }) }),
+    ])
+
+    renderWithProviders(<BossBoardPage />)
+
+    const card = await screen.findByRole('article', { name: 'The Firewall' })
+    expect(within(card).getByRole('button', { name: /Prestige/ })).toBeInTheDocument()
+
+    // History rows carry the prestige tag too.
+    expect(await screen.findByLabelText('Boss history')).toHaveTextContent('Prestige')
+
+    await user.click(within(card).getByRole('button', { name: /Prestige/ }))
+
+    await waitFor(() =>
+      expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/start'))).toBe(true),
+    )
+    const startCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/start'))
+    const [, options] = startCall as [string, RequestInit]
+    expect(JSON.parse(String(options.body))).toEqual({ prestige: true })
+  })
+
   it('shows the servers refusal when a boss cannot be entered', async () => {
     const user = userEvent.setup()
     mockFetch([

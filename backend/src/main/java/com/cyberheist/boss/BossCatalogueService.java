@@ -151,6 +151,7 @@ public class BossCatalogueService {
                 item.canStart(),
                 item.blockedReason(),
                 item.cooldownUntil(),
+                item.prestigeUnlocked(),
                 item.stages(),
                 defeats);
     }
@@ -193,6 +194,9 @@ public class BossCatalogueService {
             availability = BossAvailability.AVAILABLE;
         }
 
+        boolean prestigeUnlocked = encounters.existsByUserIdAndBossIdAndStatus(
+                userId, boss.getId(), EncounterStatus.VICTORY);
+
         return new BossListItem(
                 boss.getId(),
                 boss.getCode(),
@@ -209,6 +213,7 @@ public class BossCatalogueService {
                 reason,
                 cooldownUntil,
                 activeId,
+                prestigeUnlocked,
                 bossStages.stream().map(BossListItem.StageView::of).toList());
     }
 

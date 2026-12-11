@@ -124,6 +124,11 @@ export function BossEncounterPage() {
         <h2 className="text-2xl font-bold text-slate-100">{encounter.bossName}</h2>
         <p className="text-sm text-slate-400">
           Stage {encounter.currentStage} of {encounter.stageCount}
+          {encounter.prestige && (
+            <span className="ml-2 font-semibold text-amber-300">
+              Prestige — phases hit harder, victory pays ×1.5
+            </span>
+          )}
         </p>
       </header>
 

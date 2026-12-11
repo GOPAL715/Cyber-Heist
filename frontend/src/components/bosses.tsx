@@ -33,9 +33,10 @@ interface BossCardProps {
   boss: Boss
   isStarting: boolean
   onStart: (boss: Boss) => void
+  onPrestige?: (boss: Boss) => void
 }
 
-export function BossCard({ boss, isStarting, onStart }: BossCardProps) {
+export function BossCard({ boss, isStarting, onStart, onPrestige }: BossCardProps) {
   return (
     <article className="panel flex h-full flex-col gap-3 p-4" aria-label={boss.name}>
       <div className="flex items-start justify-between gap-2">
@@ -77,14 +78,26 @@ export function BossCard({ boss, isStarting, onStart }: BossCardProps) {
             Resume
           </Link>
         ) : (
-          <button
-            type="button"
-            className="btn-primary px-4 py-1.5 text-xs"
-            disabled={!boss.canStart || isStarting}
-            onClick={() => onStart(boss)}
-          >
-            {isStarting ? 'Entering...' : boss.canStart ? 'Enter battle' : 'Locked'}
-          </button>
+          <span className="flex gap-2">
+            {boss.prestigeUnlocked && onPrestige && (
+              <button
+                type="button"
+                className="btn-secondary px-4 py-1.5 text-xs"
+                disabled={!boss.canStart || isStarting}
+                onClick={() => onPrestige(boss)}
+              >
+                Prestige ×1.5
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-primary px-4 py-1.5 text-xs"
+              disabled={!boss.canStart || isStarting}
+              onClick={() => onStart(boss)}
+            >
+              {isStarting ? 'Entering...' : boss.canStart ? 'Enter battle' : 'Locked'}
+            </button>
+          </span>
         )}
       </div>
 
@@ -224,6 +237,11 @@ export function BossHistoryList({ encounters }: { encounters: BossEncounter[] })
               <span className="text-[0.65rem] uppercase tracking-widest text-slate-500">
                 {encounter.status}
               </span>
+              {encounter.prestige && (
+                <span className="text-[0.65rem] font-semibold uppercase tracking-widest text-amber-300">
+                  Prestige
+                </span>
+              )}
             </span>
 
             <span className="flex items-center gap-3 text-xs">
