@@ -15,6 +15,7 @@ public record MissionProgressResponse(
         String status,
         int attemptCount,
         Instant startedAt,
-        Instant completedAt
+        Instant completedAt,
+        int prestigeLevel
 ) {
 }

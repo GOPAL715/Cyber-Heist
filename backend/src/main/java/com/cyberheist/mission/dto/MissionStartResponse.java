@@ -25,6 +25,9 @@ import java.util.UUID;
  * <p>{@code puzzle} carries no answer. See {@link PuzzleChallengeView}.
  *
  * @param player authoritative energy figures after the mission's cost was charged
+ * @param prestigeLevel tier of THIS run (Phase 31; 0 = normal first run) -
+ *                     unlike {@code MissionResponse.prestigeLevel}, which is
+ *                     the highest tier already completed
  */
 public record MissionStartResponse(
         UUID id,
@@ -44,6 +47,8 @@ public record MissionStartResponse(
         String lockReason,
         boolean startable,
         String blockedReason,
+        int prestigeLevel,
+        int prestigeTierUnlocked,
         PuzzleChallengeView puzzle,
         int attemptCount,
         EnergySnapshot player
@@ -52,7 +57,8 @@ public record MissionStartResponse(
     public static MissionStartResponse of(MissionResponse mission,
                                           PuzzleChallengeView puzzle,
                                           int attemptCount,
-                                          EnergySnapshot player) {
+                                          EnergySnapshot player,
+                                          int prestigeTier) {
         return new MissionStartResponse(
                 mission.id(),
                 mission.code(),
@@ -71,6 +77,8 @@ public record MissionStartResponse(
                 mission.lockReason(),
                 mission.startable(),
                 mission.blockedReason(),
+                prestigeTier,
+                mission.prestigeTierUnlocked(),
                 puzzle,
                 attemptCount,
                 player);

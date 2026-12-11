@@ -76,6 +76,7 @@ interface MissionCardProps {
   mission: Mission
   isBusy: boolean
   onStart: (mission: Mission) => void
+  onPrestige?: (mission: Mission) => void
 }
 
 /**
@@ -89,7 +90,7 @@ interface MissionCardProps {
  * it with the puzzle, and the start button stays available so a player who wants
  * a different puzzle can simply take a new one at the energy cost.
  */
-export function MissionCard({ mission, isBusy, onStart }: MissionCardProps) {
+export function MissionCard({ mission, isBusy, onStart, onPrestige }: MissionCardProps) {
   const isLocked = mission.locked
   const isCompleted = mission.status === 'COMPLETED'
   const isInProgress = mission.status === 'IN_PROGRESS'
@@ -148,7 +149,24 @@ export function MissionCard({ mission, isBusy, onStart }: MissionCardProps) {
       {isLocked ? (
         <p className="text-xs font-medium text-amber">{mission.lockReason}</p>
       ) : isCompleted ? (
-        <p className="text-xs font-semibold text-lime">✓ {STATUS_LABELS.COMPLETED}</p>
+        <>
+          <p className="text-xs font-semibold text-lime">
+            ✓ {STATUS_LABELS.COMPLETED}
+            {(mission.prestigeLevel ?? 0) > 0 && ` · Prestige ${mission.prestigeLevel} cleared`}
+          </p>
+          {(mission.prestigeTierUnlocked ?? 0) > 0 && onPrestige && (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => onPrestige(mission)}
+              className="btn-secondary w-full"
+            >
+              {isBusy
+                ? 'Starting…'
+                : `Prestige ×${(2 + (mission.prestigeTierUnlocked ?? 0)) / 2}`}
+            </button>
+          )}
+        </>
       ) : (
         <>
           <p className="text-[0.65rem] uppercase tracking-widest text-slate-500">
