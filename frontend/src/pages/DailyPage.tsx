@@ -125,7 +125,7 @@ export function DailyPage() {
 
         <div className='space-y-4'>
           {overview.challenges.map((challenge) => (
-            <div key={challenge.code} className='flex items-start gap-4'>
+            <div key={`${challenge.code}-${challenge.prestigeLevel ?? 0}`} className='flex items-start gap-4'>
               <div className={'inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold ' + (challenge.completed ? 'bg-emerald-400/20 text-emerald-400' : 'bg-slate-700/50 text-slate-400')}>
                 {challenge.completed ? <span aria-hidden='true'>&#10003;</span> : challenge.progress}
               </div>
@@ -134,6 +134,11 @@ export function DailyPage() {
                   <h4 className={'font-semibold text-slate-100 ' + (challenge.completed ? 'text-emerald-400' : '')}>
                     {challenge.title}
                   </h4>
+                  {(challenge.prestigeLevel ?? 0) > 0 && (
+                    <span className='text-xs font-semibold text-amber-300'>
+                      PRESTIGE {challenge.prestigeLevel}
+                    </span>
+                  )}
                   {challenge.completed && (
                     <span className='text-xs font-semibold text-emerald-400'>
                       COMPLETED

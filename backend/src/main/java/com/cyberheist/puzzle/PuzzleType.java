@@ -19,7 +19,8 @@ public enum PuzzleType {
     TIMED,
     ANAGRAM,
     ARITHMETIC,
-    MEMORY;
+    MEMORY,
+    BINARY;
 
     /**
      * Short label used in player-facing messages.
@@ -37,6 +38,7 @@ public enum PuzzleType {
             case ANAGRAM -> "Anagram";
             case ARITHMETIC -> "Arithmetic";
             case MEMORY -> "Memory";
+            case BINARY -> "Binary";
         };
     }
 }

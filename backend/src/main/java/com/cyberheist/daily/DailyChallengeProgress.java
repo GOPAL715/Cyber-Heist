@@ -44,12 +44,25 @@ public class DailyChallengeProgress extends AuditableEntity {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    /**
+     * Prestige tier of this row (Phase 37): 0 is the normal daily set.
+     * The effective requirement is the frozen base requirement times
+     * {@code (prestigeLevel + 1)}, measured against the same daily totals.
+     */
+    @Column(name = "prestige_level", nullable = false)
+    private int prestigeLevel = 0;
+
     protected DailyChallengeProgress() {
         // for JPA
     }
 
     /** A zero-progress row, created lazily the first time a player opens the day. */
     public static DailyChallengeProgress untouched(UUID userId, DailyChallenge challenge) {
+        return forPrestige(userId, challenge, 0);
+    }
+
+    /** A zero-progress prestige-tier row, created when the previous tier completes (Phase 37). */
+    public static DailyChallengeProgress forPrestige(UUID userId, DailyChallenge challenge, int prestigeLevel) {
         DailyChallengeProgress row = new DailyChallengeProgress();
         row.id = UUID.randomUUID();
         row.userId = userId;
@@ -57,6 +70,7 @@ public class DailyChallengeProgress extends AuditableEntity {
         row.progress = 0;
         row.completed = false;
         row.completedAt = null;
+        row.prestigeLevel = prestigeLevel;
         return row;
     }
 
@@ -84,6 +98,15 @@ public class DailyChallengeProgress extends AuditableEntity {
         return completedAt;
     }
 
+    public int getPrestigeLevel() {
+        return prestigeLevel;
+    }
+
+    /** The requirement this row is actually measured against: base × (tier + 1). */
+    public int effectiveRequirement(DailyChallenge challenge) {
+        return challenge.getRequirementValue() * (prestigeLevel + 1);
+    }
+
     /**
      * Copies a freshly measured total in, clamped to the requirement.
      *
@@ -94,7 +117,7 @@ public class DailyChallengeProgress extends AuditableEntity {
         if (completed) {
             return;
         }
-        long bounded = Math.max(0L, Math.min(measured, challenge.getRequirementValue()));
+        long bounded = Math.max(0L, Math.min(measured, effectiveRequirement(challenge)));
         this.progress = (int) bounded;
     }
 
@@ -109,7 +132,7 @@ public class DailyChallengeProgress extends AuditableEntity {
             return false;
         }
         record(measured, challenge);
-        if (progress < challenge.getRequirementValue()) {
+        if (progress < effectiveRequirement(challenge)) {
             return false;
         }
         this.completed = true;
@@ -119,7 +142,7 @@ public class DailyChallengeProgress extends AuditableEntity {
 
     /** Progress as reported to the client, clamped again for the same reason as achievements. */
     public int reportedProgress(DailyChallenge challenge) {
-        long bounded = Math.max(0L, Math.min(progress, challenge.getRequirementValue()));
+        long bounded = Math.max(0L, Math.min(progress, effectiveRequirement(challenge)));
         return (int) bounded;
     }
 }

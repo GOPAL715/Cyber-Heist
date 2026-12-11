@@ -46,6 +46,9 @@ public class DailyChallengeService {
 
     private static final Logger log = LoggerFactory.getLogger(DailyChallengeService.class);
 
+    /** Highest prestige tier for daily objectives (Phase 37), mirroring missions/bosses. */
+    static final int MAX_PRESTIGE_TIER = 3;
+
     private final DailyChallengeRepository challenges;
     private final DailyChallengeDefinitionRepository definitions;
     private final DailyChallengeProgressRepository progress;
@@ -178,45 +181,64 @@ public class DailyChallengeService {
         }
 
         Map<DailyMetric, Long> totals = readTotals(userId, today);
-        Map<UUID, DailyChallengeProgress> existing = loadProgress(userId);
+        Map<String, DailyChallengeProgress> existing = loadProgress(userId);
         Instant now = calendar.now();
 
         List<MilestoneUnlock> completed = new ArrayList<>();
 
-        for (DailyChallenge challenge : todays) {
-            DailyChallengeProgress row = existing.get(challenge.getId());
-            if (row == null) {
-                row = DailyChallengeProgress.untouched(userId, challenge);
-                existing.put(challenge.getId(), row);
-            }
+        // Prestige tiers (Phase 37), lowest first: tier t+1 rows are created
+        // only once every tier-t objective is complete, then measured
+        // against the same daily totals at (t+2)x the base requirement -
+        // so a genuinely huge day cascades upward in this one evaluation,
+        // paying each tier's scaled reward exactly once as its rows flip.
+        boolean previousTierComplete = true;
+        for (int tier = 0; tier <= MAX_PRESTIGE_TIER && previousTierComplete; tier++) {
+            boolean tierComplete = true;
+            for (DailyChallenge challenge : todays) {
+                String key = keyOf(challenge.getId(), tier);
+                DailyChallengeProgress row = existing.get(key);
+                if (row == null) {
+                    row = tier == 0
+                            ? DailyChallengeProgress.untouched(userId, challenge)
+                            : DailyChallengeProgress.forPrestige(userId, challenge, tier);
+                    existing.put(key, row);
+                }
 
-            long measured = totals.getOrDefault(challenge.getRequirement(), 0L);
+                long measured = totals.getOrDefault(challenge.getRequirement(), 0L);
 
-            // True only for the evaluation that actually crossed the requirement, so
-            // this branch is the only one that can pay.
-            if (row.completeIfSatisfied(measured, challenge, now)) {
-                MilestoneRewardService.Payout payout =
-                        milestoneRewards.pay(profile, challenge.reward());
-                progress.save(row);
-                completed.add(new MilestoneUnlock(
-                        MilestoneKind.DAILY_CHALLENGE,
-                        challenge.getCode(),
-                        challenge.getTitle(),
-                        challenge.getDescription(),
-                        "◐",
-                        payout.experience(),
-                        payout.coins(),
-                        payout.levelsGained()));
-                log.info("Player {} completed daily challenge {} (+{} xp, +{} coins)",
-                        userId, challenge.getCode(), challenge.getXpReward(),
-                        challenge.getCoinReward());
-            } else {
-                // Either still short of the requirement, or already complete - in
-                // which case record() is a no-op and the row is left exactly as the
-                // player last saw it.
-                row.record(measured, challenge);
-                progress.save(row);
+                // True only for the evaluation that actually crossed the
+                // effective requirement, so this branch is the only one that can pay.
+                if (row.completeIfSatisfied(measured, challenge, now)) {
+                    var scaledBase = new com.cyberheist.reward.Reward(
+                            challenge.getXpReward() * (2 + tier) / 2,
+                            challenge.getCoinReward() * (2 + tier) / 2);
+                    MilestoneRewardService.Payout payout =
+                            milestoneRewards.pay(profile, scaledBase);
+                    progress.save(row);
+                    completed.add(new MilestoneUnlock(
+                            MilestoneKind.DAILY_CHALLENGE,
+                            challenge.getCode(),
+                            tier > 0 ? challenge.getTitle() + " (Prestige " + tier + ")"
+                                    : challenge.getTitle(),
+                            challenge.getDescription(),
+                            "◐",
+                            payout.experience(),
+                            payout.coins(),
+                            payout.levelsGained()));
+                    log.info("Player {} completed daily challenge {} prestige tier {} (+{} xp, +{} coins)",
+                            userId, challenge.getCode(), tier, payout.experience(), payout.coins());
+                } else {
+                    // Either still short of the requirement, or already complete - in
+                    // which case record() is a no-op and the row is left exactly as the
+                    // player last saw it.
+                    row.record(measured, challenge);
+                    progress.save(row);
+                    if (!row.isCompleted()) {
+                        tierComplete = false;
+                    }
+                }
             }
+            previousTierComplete = tierComplete;
         }
 
         if (!completed.isEmpty()) {
@@ -225,21 +247,42 @@ public class DailyChallengeService {
         return completed;
     }
 
-    /** Today's objectives with this player's progress against each. */
+    /** Today's objectives with this player's progress against each, prestige tiers included when opened. */
     @Transactional
     public List<DailyChallengeView> todayFor(UUID userId) {
         LocalDate today = calendar.today();
         List<DailyChallenge> todays = forDate(today);
-        Map<UUID, DailyChallengeProgress> existing = loadProgress(userId);
+        Map<String, DailyChallengeProgress> existing = loadProgress(userId);
         Map<DailyMetric, Long> totals = readTotals(userId, today);
 
+        // Tiers actually opened for today's set, ascending; tier 0 always
+        // renders (rows are created lazily by evaluation, views are not).
+        java.util.Set<UUID> todayIds = new java.util.HashSet<>();
+        todays.forEach(challenge -> todayIds.add(challenge.getId()));
+        java.util.TreeSet<Integer> tiersPresent = new java.util.TreeSet<>();
+        tiersPresent.add(0);
+        for (DailyChallengeProgress row : existing.values()) {
+            if (todayIds.contains(row.getDailyChallengeId())) {
+                tiersPresent.add(row.getPrestigeLevel());
+            }
+        }
+
         List<DailyChallengeView> views = new ArrayList<>();
-        for (DailyChallenge challenge : todays) {
-            DailyChallengeProgress row = existing.get(challenge.getId());
-            long measured = totals.getOrDefault(challenge.getRequirement(), 0L);
-            views.add(DailyChallengeView.of(challenge, row, measured));
+        for (int tier : tiersPresent) {
+            for (DailyChallenge challenge : todays) {
+                DailyChallengeProgress row = existing.get(keyOf(challenge.getId(), tier));
+                if (row == null && tier > 0) {
+                    continue;
+                }
+                long measured = totals.getOrDefault(challenge.getRequirement(), 0L);
+                views.add(DailyChallengeView.of(challenge, row, measured));
+            }
         }
         return views;
+    }
+
+    private static String keyOf(UUID challengeId, int prestigeLevel) {
+        return challengeId + "#" + prestigeLevel;
     }
 
     /** The business date in force, as the client should display it. */
@@ -262,10 +305,10 @@ public class DailyChallengeService {
         return totals;
     }
 
-    private Map<UUID, DailyChallengeProgress> loadProgress(UUID userId) {
-        Map<UUID, DailyChallengeProgress> existing = new HashMap<>();
+    private Map<String, DailyChallengeProgress> loadProgress(UUID userId) {
+        Map<String, DailyChallengeProgress> existing = new HashMap<>();
         for (DailyChallengeProgress row : progress.findByUserId(userId)) {
-            existing.put(row.getDailyChallengeId(), row);
+            existing.put(keyOf(row.getDailyChallengeId(), row.getPrestigeLevel()), row);
         }
         return existing;
     }
