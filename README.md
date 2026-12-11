@@ -27,7 +27,8 @@ A cyberpunk-themed browser game.
 - **Phase 23** — cursor pagination for the everyone feed.
 - **Phase 24** — The Warden boss and classic-family missions.
 - **Phase 25** — head-to-head duel records between players.
-- **Phase 26 (current)** — one-click duel rematches from the profile panel.
+- **Phase 26** — one-click duel rematches from the profile panel.
+- **Phase 27 (current)** — The Singularity capstone boss and final missions.
 
 Implemented gameplay loop:
 
@@ -561,7 +562,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: eight bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: nine bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -582,6 +583,7 @@ nothing hard-coded per boss.
 | `THE_ORACLE` | 16 | 45 | 3 | 950 | 600 |
 | `THE_SPHINX` | 22 | 45 | 3 | 1050 | 650 |
 | `THE_WARDEN` | 18 | 45 | 3 | 1000 | 625 |
+| `THE_SINGULARITY` | 30 | 50 | 3 | 1500 | 900 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
@@ -589,6 +591,8 @@ Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 difficulty. `THE_SPHINX` is built entirely from the Phase 15 generative families
 (ARITHMETIC → ANAGRAM → ARITHMETIC), while `THE_ORACLE` mixes those with CIPHER,
 and `THE_WARDEN` runs the classic PATTERN/TIMED families no earlier boss used.
+`THE_SINGULARITY` crowns the ladder at level 30 with three all-ELITE classic
+stages (SEQUENCE → CIPHER → LOGIC).
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

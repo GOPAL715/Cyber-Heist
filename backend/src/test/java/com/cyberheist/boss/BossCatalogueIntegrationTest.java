@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(8);
+        assertThat(bosses).hasSize(9);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -202,6 +202,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 18);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_WARDEN"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Singularity's stages are all-ELITE classics — and it can be beaten")
+    void singularityUsesEliteClassics() throws Exception {
+        String email = "boss_singularity@example.com";
+        String token = signInNewPlayer("boss_singularity", email);
+
+        JsonNode singularity = findBoss(getData(token, "/api/v1/player/bosses"), "THE_SINGULARITY");
+        assertThat(singularity).isNotNull();
+        assertThat(singularity.path("requiredLevel").asInt()).isEqualTo(30);
+        assertThat(singularity.path("stages")).hasSize(3);
+        assertThat(singularity.path("stages").get(0).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(singularity.path("stages").get(1).path("puzzleType").asText()).isEqualTo("CIPHER");
+        assertThat(singularity.path("stages").get(2).path("puzzleType").asText()).isEqualTo("LOGIC");
+
+        levelUpTo(email, 30);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_SINGULARITY"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
