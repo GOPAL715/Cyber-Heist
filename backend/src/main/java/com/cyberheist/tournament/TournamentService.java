@@ -66,6 +66,9 @@ public class TournamentService {
     /** A year of seasons is more history than a profile strip needs to carry. */
     private static final int HISTORY_LIMIT = 52;
 
+    /** Minimum points for a dominant season win to count as MVP (three wins). */
+    private static final long MVP_MIN_POINTS = 9;
+
     private final JdbcTemplate jdbc;
     private final BusinessCalendar calendar;
     private final TournamentSettlementRepository settlements;
@@ -370,6 +373,32 @@ public class TournamentService {
             }
         }
         return prizeRankByUser;
+    }
+
+    /**
+     * Whether this player has ever won a settled season dominantly enough
+     * to be its MVP (Phase 36): rank 1 with at least {@value #MVP_MIN_POINTS}
+     * points and at least double the runner-up's points. The floor stops a
+     * single-meeting season from minting one; the doubled runner-up stops
+     * a photo-finish from counting as dominance. Derived from the settled
+     * award rows plus the same standings the season board shows.
+     */
+    @Transactional(readOnly = true)
+    public boolean hasMvpSeason(UUID userId) {
+        for (TournamentPrizeAward award : awards.findByUserIdOrderBySeasonStartDesc(userId)) {
+            if (award.getPrizeRank() != 1) {
+                continue;
+            }
+            List<RawStanding> ranked = computeStandings(award.getSeasonStart());
+            if (ranked.size() >= 2 && ranked.get(0).userId().equals(userId)) {
+                long top = ranked.get(0).points();
+                long runnerUp = ranked.get(1).points();
+                if (top >= MVP_MIN_POINTS && runnerUp > 0 && top >= 2 * runnerUp) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private TournamentSeasonResponse build(LocalDate seasonStart, UUID callerId) {

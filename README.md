@@ -36,7 +36,8 @@ A cyberpunk-themed browser game.
 - **Phase 32** — prestige capstone achievements.
 - **Phase 33** — season-over-season rival history.
 - **Phase 34** — prestige ultra-capstone achievements.
-- **Phase 35 (current)** — MEMORY puzzle family, The Mnemonist boss.
+- **Phase 35** — MEMORY puzzle family, The Mnemonist boss.
+- **Phase 36 (current)** — Season MVP titles for dominant tournament wins.
 
 Implemented gameplay loop:
 
@@ -1095,7 +1096,11 @@ no broker is involved, so the socket layer is single-instance today (see
 rate, current streak and the five most recent meetings, derived live
 from decided duels in either direction — shown on a friend's profile
 panel, and equally valid against matchmaking rivals; Phase 33 splits it
-by tournament season week (newest first) on the same panel. Phase 26 adds a
+by tournament season week (newest first) on the same panel. Phase 36
+adds the **Season MVP** title for a champion whose settled season points
+at least double the runner-up's (with a 9-point floor) — derived from the
+award rows and the same standings, worn like every other title.
+Phase 26 adds a
 one-click **Rematch** there: it re-challenges the same opponent on the
 last meeting's terms (CIPHER/EASY if the pair never met) through the
 ordinary duel-creation endpoint, so friendship and open-duel checks
