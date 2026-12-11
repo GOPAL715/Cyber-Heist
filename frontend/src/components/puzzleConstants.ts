@@ -20,6 +20,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   BINARY: 'Binary',
   COORDS: 'Coordinates',
   GRID: 'Grid',
+  ROMAN: 'Roman',
 }
 
 /**

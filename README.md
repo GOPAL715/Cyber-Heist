@@ -44,7 +44,8 @@ A cyberpunk-themed browser game.
 - **Phase 40** — COORDS puzzle family, The Navigator boss.
 - **Phase 41** — Perfect Prestige Week capstone achievement.
 - **Phase 42** — GRID puzzle family, The Labyrinth boss.
-- **Phase 43 (current)** — Perfect Prestige Month capstone achievement.
+- **Phase 43** — Perfect Prestige Month capstone achievement.
+- **Phase 44 (current)** — ROMAN puzzle family, The Caesar boss.
 
 Implemented gameplay loop:
 
@@ -177,6 +178,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `BINARY` | `puzzle/provider/BinaryPuzzleProvider.java` | Decimal ↔ fixed-width binary conversion (HARD runs binary→decimal) | 120–210 s |
 | `COORDS` | `puzzle/provider/CoordsPuzzleProvider.java` | Constant-vector point chain on a grid; choose the next point | 120–210 s |
 | `GRID` | `puzzle/provider/GridPuzzleProvider.java` | Shortest S→T route length through an obstacle maze (BFS) | 120–210 s |
+| `ROMAN` | `puzzle/provider/RomanPuzzleProvider.java` | Decimal ↔ Roman numeral conversion (HARD runs Roman→decimal) | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -582,7 +584,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: thirteen bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: fourteen bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -608,6 +610,7 @@ nothing hard-coded per boss.
 | `THE_OVERFLOW` | 12 | 40 | 3 | 700 | 420 |
 | `THE_NAVIGATOR` | 24 | 45 | 3 | 900 | 550 |
 | `THE_LABYRINTH` | 26 | 45 | 3 | 950 | 600 |
+| `THE_CAESAR` | 28 | 45 | 3 | 1000 | 650 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
