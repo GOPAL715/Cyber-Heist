@@ -249,4 +249,30 @@ describe('DailyPage', () => {
 
     expect(await screen.findByText('+45 coins')).toBeInTheDocument()
   })
+
+  it('badges prestige objectives with their tier and scaled figures', async () => {
+    signIn()
+    const prestigeOverview: DailyOverview = {
+      ...overview,
+      challenges: [
+        {
+          ...overview.challenges[0],
+          prestigeLevel: 2,
+          progress: 3,
+          requirement: 8,
+          percentComplete: 38,
+          reward: { experience: 100, coins: 75 },
+        },
+      ],
+    }
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: tokens.user }))
+      .mockResolvedValueOnce(jsonResponse({ success: true, data: prestigeOverview }))
+
+    renderWithProviders(<DailyPage />)
+
+    expect(await screen.findByText('PRESTIGE 2')).toBeInTheDocument()
+    expect(screen.getAllByText('3 / 8').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText('+100 XP')).toBeInTheDocument()
+  })
 })

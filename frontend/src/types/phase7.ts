@@ -37,6 +37,8 @@ export interface DailyChallenge {
   completed: boolean;
   completedAt: string | null;
   reward: Reward;
+  /** Prestige tier of this objective row (Phase 37); 0/absent = normal set. */
+  prestigeLevel?: number;
 }
 
 /** What the daily page returns: date, the three objectives, and the streak. */

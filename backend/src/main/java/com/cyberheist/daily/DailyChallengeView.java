@@ -11,6 +11,9 @@ import com.cyberheist.reward.Reward;
  * these; it does not compute them.
  *
  * @param percentComplete 0-100 for the progress bar
+ * @param prestigeLevel prestige tier of this objective (Phase 37); 0 = normal set.
+ *                      Requirement and reward shown are this tier's effective
+ *                      figures: base × (tier + 1) and base × (2 + tier) / 2.
  */
 public record DailyChallengeView(
         String code,
@@ -22,16 +25,22 @@ public record DailyChallengeView(
         int percentComplete,
         boolean completed,
         java.time.Instant completedAt,
-        Reward reward
+        Reward reward,
+        int prestigeLevel
 ) {
 
     public static DailyChallengeView of(DailyChallenge challenge, DailyChallengeProgress row,
                                         long measured) {
-        int requirement = challenge.getRequirementValue();
+        int tier = row == null ? 0 : row.getPrestigeLevel();
+        int requirement = challenge.getRequirementValue() * (tier + 1);
         int progress = row == null
                 ? clamp(measured, requirement)
                 : Math.max(row.reportedProgress(challenge), clamp(measured, requirement));
         boolean completed = row != null && row.isCompleted();
+        Reward base = challenge.reward();
+        Reward effectiveReward = new Reward(
+                base.experience() * (2 + tier) / 2,
+                base.coins() * (2 + tier) / 2);
 
         return new DailyChallengeView(
                 challenge.getCode(),
@@ -43,7 +52,8 @@ public record DailyChallengeView(
                 completed ? 100 : percent(progress, requirement),
                 completed,
                 row == null ? null : row.getCompletedAt(),
-                challenge.reward());
+                effectiveReward,
+                tier);
     }
 
     private static int percent(int progress, int requirement) {

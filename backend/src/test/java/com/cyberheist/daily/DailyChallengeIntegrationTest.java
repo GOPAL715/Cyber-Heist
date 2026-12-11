@@ -96,27 +96,101 @@ class DailyChallengeIntegrationTest extends IntegrationTestSupport {
         }
 
         JsonNode first = postEvaluate(token);
+        // Tier 0 completes; completing it opens prestige tier 1 (Phase 37),
+        // whose rows now stand alongside at double the requirement.
+        int tier1Rows = 0;
         for (JsonNode challenge : first.path("challenges")) {
-            assertThat(challenge.path("completed").asBoolean()).isTrue();
-            assertThat(challenge.path("percentComplete").asInt()).isEqualTo(100);
+            if (challenge.path("prestigeLevel").asInt() == 0) {
+                assertThat(challenge.path("completed").asBoolean()).isTrue();
+                assertThat(challenge.path("percentComplete").asInt()).isEqualTo(100);
+            } else {
+                tier1Rows++;
+            }
         }
+        assertThat(tier1Rows).isEqualTo(todays.size());
 
         PlayerProfile settled = profileOf(email);
         long coins = settled.getCoins();
         long xp = settled.getExperience();
 
-        // The second evaluation re-reads the same totals, finds everything already
+        // The second evaluation re-reads the same totals, finds tier 0 already
         // complete, and pays nothing.
         JsonNode second = postEvaluate(token);
         for (JsonNode challenge : second.path("challenges")) {
-            assertThat(challenge.path("completed").asBoolean()).isTrue();
+            if (challenge.path("prestigeLevel").asInt() == 0) {
+                assertThat(challenge.path("completed").asBoolean()).isTrue();
+            }
         }
         assertThat(profileOf(email).getCoins()).isEqualTo(coins);
         assertThat(profileOf(email).getExperience()).isEqualTo(xp);
 
-        // One progress row per objective, and a lifetime count that matches.
-        assertThat(dailyChallengeProgressRepository.findByUserId(userId)).hasSize(todays.size());
-        assertThat(dailyChallenges.lifetimeCompletions(userId)).isEqualTo(todays.size());
+        // One tier-0 progress row per objective, all complete; lifetime
+        // completions count those (plus any prestige rows the shared
+        // metric totals already satisfied).
+        var rows = dailyChallengeProgressRepository.findByUserId(userId);
+        assertThat(rows.stream().filter(row -> row.getPrestigeLevel() == 0)).hasSize(todays.size());
+        assertThat(rows.stream().filter(row -> row.getPrestigeLevel() == 0 && row.isCompleted()))
+                .hasSize(todays.size());
+        assertThat(dailyChallenges.lifetimeCompletions(userId)).isGreaterThanOrEqualTo(todays.size());
+    }
+
+    @Test
+    @DisplayName("prestige tiers cascade on today's totals with scaled requirements and rewards")
+    void prestigeTiersCascade() throws Exception {
+        String email = "daily_prestige@example.com";
+        String token = signInNewPlayer("daily_prestige", email);
+        UUID userId = userIdOf(email);
+
+        var todays = dailyChallenges.todayFor(userId);
+        assertThat(todays).isNotEmpty();
+
+        // Credit every metric the drawn set uses far beyond even tier 3's
+        // quadrupled bar, through the same entry point real events use.
+        todays.stream().map(DailyChallengeView::requirementType).distinct()
+                .forEach(metric -> dailyChallenges.recordEvent(userId, metric, 1_000_000L));
+
+        JsonNode evaluated = postEvaluate(token);
+        JsonNode challenges = evaluated.path("challenges");
+
+        // Four tiers (0..3) x today's set, every row complete.
+        assertThat(challenges).hasSize(todays.size() * 4);
+        for (int tier = 0; tier <= 3; tier++) {
+            int atTier = 0;
+            for (JsonNode challenge : challenges) {
+                if (challenge.path("prestigeLevel").asInt() == tier) {
+                    atTier++;
+                    assertThat(challenge.path("completed").asBoolean())
+                            .as("tier %d %s", tier, challenge.path("code").asText())
+                            .isTrue();
+                }
+            }
+            assertThat(atTier).isEqualTo(todays.size());
+        }
+
+        // Tier 3 figures scale off the tier-0 base for the same objective:
+        // requirement x4, reward x2.5.
+        DailyChallengeView base = todays.get(0);
+        JsonNode tier3 = null;
+        for (JsonNode challenge : challenges) {
+            if (challenge.path("prestigeLevel").asInt() == 3
+                    && base.code().equals(challenge.path("code").asText())) {
+                tier3 = challenge;
+            }
+        }
+        assertThat(tier3).isNotNull();
+        assertThat(tier3.path("requirement").asInt()).isEqualTo(base.requirement() * 4);
+        assertThat(tier3.path("reward").path("experience").asLong())
+                .isEqualTo(base.reward().experience() * 5 / 2);
+        assertThat(tier3.path("reward").path("coins").asLong())
+                .isEqualTo(base.reward().coins() * 5 / 2);
+
+        // A second evaluation pays nothing across any tier.
+        PlayerProfile settled = profileOf(email);
+        long coins = settled.getCoins();
+        long xp = settled.getExperience();
+        postEvaluate(token);
+        assertThat(profileOf(email).getCoins()).isEqualTo(coins);
+        assertThat(profileOf(email).getExperience()).isEqualTo(xp);
     }
 
     @Test

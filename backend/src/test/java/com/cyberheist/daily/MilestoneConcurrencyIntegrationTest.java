@@ -118,10 +118,14 @@ class MilestoneConcurrencyIntegrationTest extends IntegrationTestSupport {
         assertThat(statuses).doesNotContain(500);
         assertThat(statuses).contains(200);
 
-        // One progress row per objective, each completed once.
+        // One tier-0 progress row per objective, each completed once.
+        // (Completing tier 0 also opens prestige tier 1 rows, Phase 37 -
+        // exactly one row per objective per tier, never a duplicate.)
         List<DailyChallengeProgress> rows = dailyChallengeProgressRepository.findByUserId(userId);
-        assertThat(rows).hasSize(todays.size());
-        assertThat(rows).allSatisfy(row -> assertThat(row.isCompleted()).isTrue());
+        assertThat(rows.stream().filter(row -> row.getPrestigeLevel() == 0))
+                .hasSize(todays.size());
+        assertThat(rows.stream().filter(row -> row.getPrestigeLevel() == 0))
+                .allSatisfy(row -> assertThat(row.isCompleted()).isTrue());
 
         PlayerProfile after = profileOf(email);
         assertThat(after.getCoins() - before.getCoins())

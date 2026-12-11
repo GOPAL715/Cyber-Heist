@@ -267,8 +267,13 @@ public abstract class IntegrationTestSupport {
             }
             com.cyberheist.daily.DailyChallenge challenge = dailyChallengeRepository
                     .findById(row.getDailyChallengeId()).orElseThrow();
+            // Prestige rows (Phase 37) paid the scaled base: (2 + tier) / 2 x.
+            com.cyberheist.reward.Reward base = challenge.reward();
+            int tier = row.getPrestigeLevel();
+            com.cyberheist.reward.Reward scaled = new com.cyberheist.reward.Reward(
+                    base.experience() * (2 + tier) / 2, base.coins() * (2 + tier) / 2);
             com.cyberheist.reward.Reward reward =
-                    milestoneRewardService.preview(userId, challenge.reward());
+                    milestoneRewardService.preview(userId, scaled);
             experience += reward.experience();
             coins += reward.coins();
         }
