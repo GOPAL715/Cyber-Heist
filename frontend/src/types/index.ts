@@ -121,6 +121,7 @@ export type PuzzleType =
   | 'MEMORY'
   | 'BINARY'
   | 'COORDS'
+  | 'GRID'
 
 /**
  * A mission as the server presents it, already decorated with the caller's
