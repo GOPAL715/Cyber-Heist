@@ -41,7 +41,8 @@ A cyberpunk-themed browser game.
 - **Phase 37** — prestige-scaled daily challenges.
 - **Phase 38** — BINARY puzzle family, The Overflow boss.
 - **Phase 39** — Perfect Prestige Day capstone achievement.
-- **Phase 40 (current)** — COORDS puzzle family, The Navigator boss.
+- **Phase 40** — COORDS puzzle family, The Navigator boss.
+- **Phase 41 (current)** — Perfect Prestige Week capstone achievement.
 
 Implemented gameplay loop:
 
@@ -640,6 +641,9 @@ bosses, distinct), granting *Grand Tourer* and *Prestige Conqueror*.
 Phase 39 caps the daily ladder (Phase 37) the same way:
 *Perfect Prestige Day* — every objective completed at tier 3 in a
 single business day, counted per date — granting *Perfect Day*.
+Phase 41 extends it to a week: *Perfect Prestige Week* — a full
+tier-3 sweep on seven different business days — granting
+*Perfect Week*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

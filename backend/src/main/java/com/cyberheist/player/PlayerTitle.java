@@ -39,7 +39,8 @@ public enum PlayerTitle {
     MEMORY_SOLVED("Memory Palace", "Solve 10 memory puzzles."),
     BINARY_SOLVED("Bitwise", "Solve 10 binary puzzles."),
     PERFECT_PRESTIGE_DAY("Perfect Day", "Complete every objective at prestige tier 3 in a single day."),
-    COORDS_SOLVED("Pathfinder", "Solve 10 coordinate puzzles.");
+    COORDS_SOLVED("Pathfinder", "Solve 10 coordinate puzzles."),
+    PERFECT_PRESTIGE_WEEK("Perfect Week", "Complete every objective at prestige tier 3 on seven different days.");
 
     private final String displayName;
     private final String description;
