@@ -21,7 +21,7 @@ class MissionListingIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data").isArray())
-                .andExpect(jsonPath("$.data.length()").value(31));
+                .andExpect(jsonPath("$.data.length()").value(32));
     }
 
     @Test
@@ -175,7 +175,7 @@ class MissionListingIntegrationTest extends IntegrationTestSupport {
                     .andReturn().getResponse().getContentAsString();
 
             assertThat(body).doesNotContain("RECON_PERIMETER");
-            assertThat((long) objectMapper.readTree(body).path("data").size()).isEqualTo(30L);
+            assertThat((long) objectMapper.readTree(body).path("data").size()).isEqualTo(31L);
         } finally {
             mission.activate();
             missionRepository.saveAndFlush(mission);

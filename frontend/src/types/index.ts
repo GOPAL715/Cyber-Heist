@@ -124,6 +124,7 @@ export type PuzzleType =
   | 'GRID'
   | 'ROMAN'
   | 'CLOCK'
+  | 'EQUATION'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

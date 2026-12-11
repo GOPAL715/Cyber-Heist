@@ -62,5 +62,7 @@ public enum AchievementRequirement {
     /** Distinct perfect prestige days (Phase 45): the same count as PERFECT_PRESTIGE_DAYS, threshold 365. */
     PERFECT_PRESTIGE_YEARS,
     /** Clock puzzles solved on missions (Phase 46). */
-    CLOCK_SOLVED
+    CLOCK_SOLVED,
+    /** Equation puzzles solved on missions (Phase 47). */
+    EQUATION_SOLVED
 }

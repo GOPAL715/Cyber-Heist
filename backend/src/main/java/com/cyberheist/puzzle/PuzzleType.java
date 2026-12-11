@@ -24,7 +24,8 @@ public enum PuzzleType {
     COORDS,
     GRID,
     ROMAN,
-    CLOCK;
+    CLOCK,
+    EQUATION;
 
     /**
      * Short label used in player-facing messages.
@@ -47,6 +48,7 @@ public enum PuzzleType {
             case GRID -> "Grid";
             case ROMAN -> "Roman";
             case CLOCK -> "Clock";
+            case EQUATION -> "Equation";
         };
     }
 }

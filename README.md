@@ -47,7 +47,8 @@ A cyberpunk-themed browser game.
 - **Phase 43** — Perfect Prestige Month capstone achievement.
 - **Phase 44** — ROMAN puzzle family, The Caesar boss.
 - **Phase 45** — Perfect Prestige Year capstone achievement.
-- **Phase 46 (current)** — CLOCK puzzle family, The Chronometer boss.
+- **Phase 46** — CLOCK puzzle family, The Chronometer boss.
+- **Phase 47 (current)** — EQUATION puzzle family, The Alchemist boss.
 
 Implemented gameplay loop:
 
@@ -182,6 +183,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `GRID` | `puzzle/provider/GridPuzzleProvider.java` | Shortest S→T route length through an obstacle maze (BFS) | 120–210 s |
 | `ROMAN` | `puzzle/provider/RomanPuzzleProvider.java` | Decimal ↔ Roman numeral conversion (HARD runs Roman→decimal) | 120–210 s |
 | `CLOCK` | `puzzle/provider/ClockPuzzleProvider.java` | 24-hour clock arithmetic: add/subtract durations, elapsed time (ELITE crosses midnight) | 120–210 s |
+| `EQUATION` | `puzzle/provider/EquationPuzzleProvider.java` | Solve ax+b=c (HARD/ELITE: x on both sides); positive-integer solution | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -587,7 +589,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: fifteen bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: sixteen bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -615,6 +617,7 @@ nothing hard-coded per boss.
 | `THE_LABYRINTH` | 26 | 45 | 3 | 950 | 600 |
 | `THE_CAESAR` | 28 | 45 | 3 | 1000 | 650 |
 | `THE_CHRONOMETER` | 29 | 45 | 3 | 1050 | 700 |
+| `THE_ALCHEMIST` | 27 | 45 | 3 | 1100 | 700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
