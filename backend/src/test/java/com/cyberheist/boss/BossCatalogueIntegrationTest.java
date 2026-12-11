@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(9);
+        assertThat(bosses).hasSize(10);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -202,6 +202,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 18);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_WARDEN"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Mnemonist's stages run memory, anagram, memory — and it can be beaten")
+    void mnemonistUsesMemoryFamily() throws Exception {
+        String email = "boss_mnemonist@example.com";
+        String token = signInNewPlayer("boss_mnemonist", email);
+
+        JsonNode mnemonist = findBoss(getData(token, "/api/v1/player/bosses"), "THE_MNEMONIST");
+        assertThat(mnemonist).isNotNull();
+        assertThat(mnemonist.path("requiredLevel").asInt()).isEqualTo(14);
+        assertThat(mnemonist.path("stages")).hasSize(3);
+        assertThat(mnemonist.path("stages").get(0).path("puzzleType").asText()).isEqualTo("MEMORY");
+        assertThat(mnemonist.path("stages").get(1).path("puzzleType").asText()).isEqualTo("ANAGRAM");
+        assertThat(mnemonist.path("stages").get(2).path("puzzleType").asText()).isEqualTo("MEMORY");
+
+        levelUpTo(email, 14);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_MNEMONIST"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

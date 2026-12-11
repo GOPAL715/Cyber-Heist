@@ -42,5 +42,7 @@ public enum AchievementRequirement {
     /** Missions completed at prestige tier 3 (Phase 34 ultra-capstone). */
     PRESTIGE3_MISSIONS_COMPLETED,
     /** Distinct bosses defeated at prestige tier 3 (Phase 34 ultra-capstone). */
-    PRESTIGE3_BOSSES_DEFEATED
+    PRESTIGE3_BOSSES_DEFEATED,
+    /** Memory puzzles solved on missions (Phase 35). */
+    MEMORY_SOLVED
 }

@@ -34,7 +34,8 @@ public enum PlayerTitle {
     PRESTIGE_MASTER("Prestige Master", "Complete a mission at prestige tier 3."),
     TRIPLE_PRESTIGE("Triple Crown", "Defeat a boss at prestige tier 3."),
     GRAND_TOUR("Grand Tourer", "Complete every mission at prestige tier 3."),
-    PRESTIGE_CONQUEROR("Prestige Conqueror", "Defeat all nine bosses at prestige tier 3.");
+    PRESTIGE_CONQUEROR("Prestige Conqueror", "Defeat all nine bosses at prestige tier 3."),
+    MEMORY_SOLVED("Memory Palace", "Solve 10 memory puzzles.");
 
     private final String displayName;
     private final String description;

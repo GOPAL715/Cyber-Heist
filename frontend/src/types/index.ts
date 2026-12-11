@@ -118,6 +118,7 @@ export type PuzzleType =
   | 'TIMED'
   | 'ANAGRAM'
   | 'ARITHMETIC'
+  | 'MEMORY'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

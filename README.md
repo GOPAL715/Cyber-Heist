@@ -35,7 +35,8 @@ A cyberpunk-themed browser game.
 - **Phase 31** — prestige tiers for mission reruns.
 - **Phase 32** — prestige capstone achievements.
 - **Phase 33** — season-over-season rival history.
-- **Phase 34 (current)** — prestige ultra-capstone achievements.
+- **Phase 34** — prestige ultra-capstone achievements.
+- **Phase 35 (current)** — MEMORY puzzle family, The Mnemonist boss.
 
 Implemented gameplay loop:
 
@@ -164,6 +165,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `TIMED` | `puzzle/provider/TimedPuzzleProvider.java` | Recall a displayed code before it is hidden | 45–12 s |
 | `ANAGRAM` | `puzzle/provider/AnagramPuzzleProvider.java` | Unscramble a banked word (length by difficulty) | 120–210 s |
 | `ARITHMETIC` | `puzzle/provider/ArithmeticPuzzleProvider.java` | Equation with one hidden value (two-step at HARD+) | 90–180 s |
+| `MEMORY` | `puzzle/provider/MemoryPuzzleProvider.java` | Memorise a symbol sequence (4–9 tokens by difficulty), pick its exact repeat from one-token mutations | 90–180 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -569,7 +571,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: nine bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: ten bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -591,6 +593,7 @@ nothing hard-coded per boss.
 | `THE_SPHINX` | 22 | 45 | 3 | 1050 | 650 |
 | `THE_WARDEN` | 18 | 45 | 3 | 1000 | 625 |
 | `THE_SINGULARITY` | 30 | 50 | 3 | 1500 | 900 |
+| `THE_MNEMONIST` | 14 | 40 | 3 | 750 | 450 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
