@@ -32,5 +32,7 @@ public enum AchievementRequirement {
     DAILY_CHALLENGES_COMPLETED,
     LOGIN_STREAK,
     CONSUMABLES_USED,
-    DUELS_WON
+    DUELS_WON,
+    /** Distinct bosses ever defeated (Phase 30): repeats on one boss count once. */
+    DISTINCT_BOSSES_DEFEATED
 }

@@ -30,7 +30,8 @@ A cyberpunk-themed browser game.
 - **Phase 26** — one-click duel rematches from the profile panel.
 - **Phase 27** — The Singularity capstone boss and final missions.
 - **Phase 28** — prestige boss rematches.
-- **Phase 29 (current)** — prestige tiers (NG+1 to NG+3).
+- **Phase 29** — prestige tiers (NG+1 to NG+3).
+- **Phase 30 (current)** — capstone achievement for defeating all nine bosses.
 
 Implemented gameplay loop:
 
@@ -603,6 +604,10 @@ in the encounter header, and in history. Phase 29 tiers the ladder:
 prestige tiers 1–3 (each unlocked by a victory at the previous tier)
 bump difficulties that many tiers and pay (2+tier)/2 × base — ×1.5, ×2,
 ×2.5 — with the board offering the highest unlocked tier per boss.
+Phase 30 caps the ladder with the **Complete the Ladder** achievement
+(and its *Ladder Lord* title): a new `DISTINCT_BOSSES_DEFEATED`
+requirement counts distinct boss ids beaten, so farming one boss nine
+times cannot fake it — all nine bosses must fall.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
