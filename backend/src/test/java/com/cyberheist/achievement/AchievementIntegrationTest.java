@@ -187,6 +187,53 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
         assertThat(ladderOwned).isTrue();
     }
 
+    @Test
+    @DisplayName("prestige capstones unlock at tier 3 for missions and bosses, with their titles")
+    void prestigeCapstones() throws Exception {
+        String email = "ach_prestige_cap@example.com";
+        String token = signInNewPlayer("ach_prestige_cap", email);
+        UUID userId = userIdOf(email);
+
+        // Mission at tier 2: halfway up the ladder, still locked.
+        com.cyberheist.mission.MissionProgress progress = new com.cyberheist.mission.MissionProgress(
+                UUID.randomUUID(), userId, missionId("RECON_PERIMETER"));
+        progress.start(Instant.now());
+        progress.complete(Instant.now());
+        progress.recordPrestigeCompletion(2);
+        progressRepository.saveAndFlush(progress);
+
+        JsonNode before = getData(token, CATALOGUE);
+        assertThat(find(before, "PRESTIGE_MASTER").path("unlocked").asBoolean()).isFalse();
+        assertThat(find(before, "PRESTIGE_MASTER").path("progress").asLong()).isEqualTo(2);
+        assertThat(find(before, "TRIPLE_PRESTIGE").path("progress").asLong()).isZero();
+
+        // Tier 3 on both ladders unlocks both capstones and their titles.
+        progress.recordPrestigeCompletion(3);
+        progressRepository.saveAndFlush(progress);
+        seedVictoryAtTier(userId, bossId("THE_FIREWALL"), 3);
+
+        JsonNode after = getData(token, CATALOGUE);
+        assertThat(find(after, "PRESTIGE_MASTER").path("unlocked").asBoolean()).isTrue();
+        assertThat(find(after, "TRIPLE_PRESTIGE").path("unlocked").asBoolean()).isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        java.util.Map<String, JsonNode> titlesByCode = new java.util.HashMap<>();
+        for (JsonNode title : flair.path("titles")) {
+            titlesByCode.put(title.path("code").asText(), title);
+        }
+        assertThat(titlesByCode.get("PRESTIGE_MASTER").path("owned").asBoolean()).isTrue();
+        assertThat(titlesByCode.get("PRESTIGE_MASTER").path("name").asText()).isEqualTo("Prestige Master");
+        assertThat(titlesByCode.get("TRIPLE_PRESTIGE").path("owned").asBoolean()).isTrue();
+        assertThat(titlesByCode.get("TRIPLE_PRESTIGE").path("name").asText()).isEqualTo("Triple Crown");
+    }
+
+    private void seedVictoryAtTier(UUID userId, UUID bossId, int prestigeLevel) {
+        BossEncounter encounter = new BossEncounter(
+                UUID.randomUUID(), userId, bossId, 3, Instant.now(), Duration.ofMinutes(60), prestigeLevel);
+        encounter.win(100, 50, Instant.now());
+        bossEncounterRepository.saveAndFlush(encounter);
+    }
+
     private void seedVictory(UUID userId, UUID bossId) {
         BossEncounter encounter = new BossEncounter(
                 UUID.randomUUID(), userId, bossId, 3, Instant.now(), Duration.ofMinutes(60));

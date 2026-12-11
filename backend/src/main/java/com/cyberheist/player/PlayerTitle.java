@@ -30,7 +30,9 @@ public enum PlayerTitle {
     PODIUM_FINISH("Podium Finisher", "Finish in a weekly tournament's top three."),
     CIRCUIT_CHAMPION("Circuit Champion", "Win a weekly tournament season."),
     THREE_TIME_CHAMPION("Three-Time Champion", "Win three weekly tournament seasons."),
-    LADDER_COMPLETE("Ladder Lord", "Defeat all nine bosses.");
+    LADDER_COMPLETE("Ladder Lord", "Defeat all nine bosses."),
+    PRESTIGE_MASTER("Prestige Master", "Complete a mission at prestige tier 3."),
+    TRIPLE_PRESTIGE("Triple Crown", "Defeat a boss at prestige tier 3.");
 
     private final String displayName;
     private final String description;

@@ -48,4 +48,11 @@ public interface MissionProgressRepository extends JpaRepository<MissionProgress
             + "and p.status = 'COMPLETED' and p.completedAt >= :since")
     long countCompletedSince(@Param("userId") UUID userId,
                              @Param("since") java.time.Instant since);
+
+    /**
+     * The highest prestige tier completed on any mission (Phase 32 capstone
+     * derivation). Coalesced to 0 for players with no progress rows at all.
+     */
+    @Query("select coalesce(max(p.prestigeLevel), 0) from MissionProgress p where p.userId = :userId")
+    long findHighestPrestigeMissionTier(@Param("userId") UUID userId);
 }

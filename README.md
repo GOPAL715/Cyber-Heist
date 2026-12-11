@@ -32,7 +32,8 @@ A cyberpunk-themed browser game.
 - **Phase 28** — prestige boss rematches.
 - **Phase 29** — prestige tiers (NG+1 to NG+3).
 - **Phase 30** — capstone achievement for defeating all nine bosses.
-- **Phase 31 (current)** — prestige tiers for mission reruns.
+- **Phase 31** — prestige tiers for mission reruns.
+- **Phase 32 (current)** — prestige capstone achievements.
 
 Implemented gameplay loop:
 
@@ -614,7 +615,11 @@ objective.
 Phase 30 caps the ladder with the **Complete the Ladder** achievement
 (and its *Ladder Lord* title): a new `DISTINCT_BOSSES_DEFEATED`
 requirement counts distinct boss ids beaten, so farming one boss nine
-times cannot fake it — all nine bosses must fall.
+times cannot fake it — all nine bosses must fall. Phase 32 caps both
+prestige ladders the same derived way: *Prestige Master* (any mission
+completed at tier 3) and *Triple Prestige* (any boss defeated at
+tier 3), each measured by the highest tier recorded for that player
+and each granting its title — *Prestige Master* and *Triple Crown*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

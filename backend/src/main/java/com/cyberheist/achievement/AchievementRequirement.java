@@ -34,5 +34,9 @@ public enum AchievementRequirement {
     CONSUMABLES_USED,
     DUELS_WON,
     /** Distinct bosses ever defeated (Phase 30): repeats on one boss count once. */
-    DISTINCT_BOSSES_DEFEATED
+    DISTINCT_BOSSES_DEFEATED,
+    /** Highest prestige tier completed on any mission (Phase 32). */
+    HIGHEST_PRESTIGE_MISSION_TIER,
+    /** Highest prestige tier at which any boss was defeated (Phase 32). */
+    HIGHEST_PRESTIGE_BOSS_TIER
 }

@@ -137,6 +137,14 @@ public class PlayerStatsService {
             builder.measure(AchievementRequirement.DISTINCT_BOSSES_DEFEATED,
                     encounters.countDistinctBossesDefeated(userId));
         }
+        if (needed.contains(AchievementRequirement.HIGHEST_PRESTIGE_MISSION_TIER)) {
+            builder.measure(AchievementRequirement.HIGHEST_PRESTIGE_MISSION_TIER,
+                    missions.findHighestPrestigeMissionTier(userId));
+        }
+        if (needed.contains(AchievementRequirement.HIGHEST_PRESTIGE_BOSS_TIER)) {
+            builder.measure(AchievementRequirement.HIGHEST_PRESTIGE_BOSS_TIER,
+                    encounters.findHighestPrestigeBossTier(userId));
+        }
         if (needed.contains(AchievementRequirement.DAILY_CHALLENGES_COMPLETED)) {
             builder.measure(AchievementRequirement.DAILY_CHALLENGES_COMPLETED,
                     dailyProgress.countByUserIdAndCompletedTrue(userId));
