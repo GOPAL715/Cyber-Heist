@@ -44,7 +44,8 @@ public enum PlayerTitle {
     GRID_SOLVED("Trailblazer", "Solve 10 grid puzzles."),
     PERFECT_PRESTIGE_MONTH("Perfect Month", "Complete every objective at prestige tier 3 on thirty different days."),
     ROMAN_SOLVED("Senator", "Solve 10 roman numeral puzzles."),
-    PERFECT_PRESTIGE_YEAR("Perfect Year", "Complete every objective at prestige tier 3 on 365 different days.");
+    PERFECT_PRESTIGE_YEAR("Perfect Year", "Complete every objective at prestige tier 3 on 365 different days."),
+    CLOCK_SOLVED("Timekeeper", "Solve 10 clock puzzles.");
 
     private final String displayName;
     private final String description;

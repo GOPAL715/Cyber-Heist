@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(14);
+        assertThat(bosses).hasSize(15);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -307,6 +307,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 28);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_CAESAR"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Chronometer's stages run clock, logic, clock — and it can be beaten")
+    void chronometerUsesClockFamily() throws Exception {
+        String email = "boss_chronometer@example.com";
+        String token = signInNewPlayer("boss_chrono", email);
+
+        JsonNode chronometer = findBoss(getData(token, "/api/v1/player/bosses"), "THE_CHRONOMETER");
+        assertThat(chronometer).isNotNull();
+        assertThat(chronometer.path("requiredLevel").asInt()).isEqualTo(29);
+        assertThat(chronometer.path("stages")).hasSize(3);
+        assertThat(chronometer.path("stages").get(0).path("puzzleType").asText()).isEqualTo("CLOCK");
+        assertThat(chronometer.path("stages").get(1).path("puzzleType").asText()).isEqualTo("LOGIC");
+        assertThat(chronometer.path("stages").get(2).path("puzzleType").asText()).isEqualTo("CLOCK");
+
+        levelUpTo(email, 29);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_CHRONOMETER"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

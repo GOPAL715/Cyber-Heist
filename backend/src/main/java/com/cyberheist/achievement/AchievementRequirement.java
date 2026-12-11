@@ -60,5 +60,7 @@ public enum AchievementRequirement {
     /** Roman numeral puzzles solved on missions (Phase 44). */
     ROMAN_SOLVED,
     /** Distinct perfect prestige days (Phase 45): the same count as PERFECT_PRESTIGE_DAYS, threshold 365. */
-    PERFECT_PRESTIGE_YEARS
+    PERFECT_PRESTIGE_YEARS,
+    /** Clock puzzles solved on missions (Phase 46). */
+    CLOCK_SOLVED
 }
