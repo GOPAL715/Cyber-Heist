@@ -120,6 +120,7 @@ export type PuzzleType =
   | 'ARITHMETIC'
   | 'MEMORY'
   | 'BINARY'
+  | 'COORDS'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

@@ -38,7 +38,8 @@ public enum PlayerTitle {
     PRESTIGE_CONQUEROR("Prestige Conqueror", "Defeat all nine bosses at prestige tier 3."),
     MEMORY_SOLVED("Memory Palace", "Solve 10 memory puzzles."),
     BINARY_SOLVED("Bitwise", "Solve 10 binary puzzles."),
-    PERFECT_PRESTIGE_DAY("Perfect Day", "Complete every objective at prestige tier 3 in a single day.");
+    PERFECT_PRESTIGE_DAY("Perfect Day", "Complete every objective at prestige tier 3 in a single day."),
+    COORDS_SOLVED("Pathfinder", "Solve 10 coordinate puzzles.");
 
     private final String displayName;
     private final String description;

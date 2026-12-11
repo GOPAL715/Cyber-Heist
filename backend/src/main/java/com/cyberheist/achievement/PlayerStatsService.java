@@ -121,6 +121,7 @@ public class PlayerStatsService {
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.TIMED_SOLVED, PuzzleType.TIMED);
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.MEMORY_SOLVED, PuzzleType.MEMORY);
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.BINARY_SOLVED, PuzzleType.BINARY);
+        measurePuzzleFamily(builder, userId, needed, AchievementRequirement.COORDS_SOLVED, PuzzleType.COORDS);
         if (needed.contains(AchievementRequirement.PERFECT_PRESTIGE_DAYS)) {
             // A perfect day = a date whose completed tier-3 objectives cover
             // the whole daily set (challengesPerDay objectives that date).

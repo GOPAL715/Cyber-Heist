@@ -18,6 +18,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   ARITHMETIC: 'Arithmetic',
   MEMORY: 'Memory',
   BINARY: 'Binary',
+  COORDS: 'Coordinates',
 }
 
 /**

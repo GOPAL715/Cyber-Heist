@@ -20,7 +20,8 @@ public enum PuzzleType {
     ANAGRAM,
     ARITHMETIC,
     MEMORY,
-    BINARY;
+    BINARY,
+    COORDS;
 
     /**
      * Short label used in player-facing messages.
@@ -39,6 +40,7 @@ public enum PuzzleType {
             case ARITHMETIC -> "Arithmetic";
             case MEMORY -> "Memory";
             case BINARY -> "Binary";
+            case COORDS -> "Coordinates";
         };
     }
 }

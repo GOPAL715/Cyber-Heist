@@ -48,5 +48,7 @@ public enum AchievementRequirement {
     /** Binary conversion puzzles solved on missions (Phase 38). */
     BINARY_SOLVED,
     /** Days with every objective completed at prestige tier 3 (Phase 39). */
-    PERFECT_PRESTIGE_DAYS
+    PERFECT_PRESTIGE_DAYS,
+    /** Coordinate puzzles solved on missions (Phase 40). */
+    COORDS_SOLVED
 }
