@@ -126,7 +126,8 @@ export function BossEncounterPage() {
           Stage {encounter.currentStage} of {encounter.stageCount}
           {encounter.prestige && (
             <span className="ml-2 font-semibold text-amber-300">
-              Prestige — phases hit harder, victory pays ×1.5
+              Prestige {(encounter.prestigeLevel ?? 1)} — phases hit harder, victory pays ×
+              {(2 + (encounter.prestigeLevel ?? 1)) / 2}
             </span>
           )}
         </p>

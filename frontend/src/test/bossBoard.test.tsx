@@ -194,27 +194,27 @@ describe('BossBoardPage', () => {
     const user = userEvent.setup()
     const fetchSpy = mockFetch([
       jsonResponse({ success: true, data: tokens.user }),
-      jsonResponse({ success: true, data: [boss({ prestigeUnlocked: true })] }),
-      jsonResponse({ success: true, data: [victoryEncounter({ prestige: true })] }),
-      jsonResponse({ success: true, data: activeEncounter({ prestige: true }) }),
+      jsonResponse({ success: true, data: [boss({ prestigeTierUnlocked: 2 })] }),
+      jsonResponse({ success: true, data: [victoryEncounter({ prestige: true, prestigeLevel: 2 })] }),
+      jsonResponse({ success: true, data: activeEncounter({ prestige: true, prestigeLevel: 2 }) }),
     ])
 
     renderWithProviders(<BossBoardPage />)
 
     const card = await screen.findByRole('article', { name: 'The Firewall' })
-    expect(within(card).getByRole('button', { name: /Prestige/ })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: /Prestige ×2/ })).toBeInTheDocument()
 
     // History rows carry the prestige tag too.
-    expect(await screen.findByLabelText('Boss history')).toHaveTextContent('Prestige')
+    expect(await screen.findByLabelText('Boss history')).toHaveTextContent('Prestige 2')
 
-    await user.click(within(card).getByRole('button', { name: /Prestige/ }))
+    await user.click(within(card).getByRole('button', { name: /Prestige ×2/ }))
 
     await waitFor(() =>
       expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/start'))).toBe(true),
     )
     const startCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/start'))
     const [, options] = startCall as [string, RequestInit]
-    expect(JSON.parse(String(options.body))).toEqual({ prestige: true })
+    expect(JSON.parse(String(options.body))).toEqual({ prestigeLevel: 2 })
   })
 
   it('shows the servers refusal when a boss cannot be entered', async () => {

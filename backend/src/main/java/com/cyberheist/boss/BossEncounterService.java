@@ -68,6 +68,9 @@ public class BossEncounterService {
     /** Hard cap on the history endpoint, per the Phase 6 requirement. */
     static final int HISTORY_LIMIT = 20;
 
+    /** Highest prestige tier (Phase 29): payout multiplier (2 + tier) / 2. */
+    static final int MAX_PRESTIGE_TIER = 3;
+
     private final BossRepository bosses;
     private final BossStageRepository stages;
     private final BossEncounterRepository encounters;
@@ -130,21 +133,26 @@ public class BossEncounterService {
      * long encounter the most expensive thing in the game and would reward
      * abandoning a fight early, which is the opposite of the intent.
      */
-    /** Normal start. Prestige starts go through {@link #start(UUID, UUID, boolean)}. */
+    /** Normal start. Prestige starts go through {@link #start(UUID, UUID, int)}. */
     @Transactional
     public EncounterState start(UUID userId, UUID bossId) {
-        return start(userId, bossId, false);
+        return start(userId, bossId, 0);
     }
 
     /**
-     * Starts an encounter, optionally as a prestige rematch (Phase 28):
-     * unlocked by a prior VICTORY over this boss, every stage generated one
-     * difficulty tier up, victory paying 1.5x the catalogue reward. All
+     * Starts an encounter at a prestige tier (Phase 28, tiered Phase 29):
+     * tier N is unlocked by a VICTORY at tier N-1 over this boss, every
+     * stage generated that many difficulty tiers up (capped at ELITE),
+     * victory paying (2 + tier) / 2 times the catalogue reward. All
      * ordinary gates (level, live encounter, cooldown, energy) apply
      * exactly as to a normal start.
      */
     @Transactional
-    public EncounterState start(UUID userId, UUID bossId, boolean prestige) {
+    public EncounterState start(UUID userId, UUID bossId, int prestigeTier) {
+        if (prestigeTier < 0 || prestigeTier > MAX_PRESTIGE_TIER) {
+            throw new BossUnavailableException(
+                    "Prestige tier must be between 1 and " + MAX_PRESTIGE_TIER);
+        }
         Instant now = clock.instant();
 
         // Lock 1: the profile. Serialises concurrent starts for this player, so
@@ -160,7 +168,7 @@ public class BossEncounterService {
         requireLevel(profile, boss);
         requireNoActiveEncounter(userId, now);
         requireOffCooldown(userId, boss, now);
-        requirePrestigeUnlocked(userId, boss, prestige);
+        requirePrestigeUnlocked(userId, boss, prestigeTier);
 
         // The authoritative charge: the catalogue's cost, reduced by whatever
         // energy efficiency the player's gear and skills are worth, floored at 1.
@@ -174,7 +182,7 @@ public class BossEncounterService {
         profile.spendEnergy(cost);
 
         BossEncounter encounter = encounters.save(new BossEncounter(
-                UUID.randomUUID(), userId, boss.getId(), boss.getStageCount(), now, ENCOUNTER_WINDOW, prestige));
+                UUID.randomUUID(), userId, boss.getId(), boss.getStageCount(), now, ENCOUNTER_WINDOW, prestigeTier));
 
         // The first phase's puzzle is part of the same transaction: an encounter
         // that exists without a puzzle would strand the player.
@@ -182,7 +190,8 @@ public class BossEncounterService {
         puzzles.save(firstPuzzle);
 
         log.info("Player {} entered boss {} for {} energy (stage 1 of {}{})",
-                userId, boss.getCode(), cost, boss.getStageCount(), prestige ? ", prestige" : "");
+                userId, boss.getCode(), cost, boss.getStageCount(),
+                prestigeTier > 0 ? ", prestige tier " + prestigeTier : "");
 
         return describe(encounter, boss, firstPuzzle,
                 "You are through the door. It knows you are here.");
@@ -329,11 +338,13 @@ public class BossEncounterService {
      */
     private EncounterState win(BossEncounter encounter, Boss boss, BossStage cleared,
                                PlayerProfile profile, Instant now) {
-        // Prestige victory pays 1.5x the catalogue base (Phase 28), then the
+        // Prestige victory pays (2 + tier) / 2 times the catalogue base
+        // (Phase 28 tier 1 = 1.5x, Phase 29 up to tier 3 = 2.5x), then the
         // ordinary capped bonuses apply on top exactly as for a normal win.
-        Reward base = encounter.isPrestige()
-                ? new Reward(boss.getXpReward() * 3 / 2, boss.getCoinReward() * 3 / 2)
-                : new Reward(boss.getXpReward(), boss.getCoinReward());
+        // Tier 0 folds into the same formula as a plain catalogue payout.
+        int tier = encounter.getPrestigeLevel();
+        Reward base = new Reward(boss.getXpReward() * (2 + tier) / 2,
+                boss.getCoinReward() * (2 + tier) / 2);
         Reward finalReward = RewardService.applyBonuses(base, bonusService.bonusesFor(encounter.getUserId()));
 
         // `profile` is the row the caller already locked and refreshed, so the
@@ -370,7 +381,7 @@ public class BossEncounterService {
                 "BOSS DEFEATED. " + boss.getName() + " is down.");
         return new EncounterState(
                 state.encounterId(), state.bossId(), state.bossCode(), state.bossName(),
-                state.bossDifficulty(), state.prestige(), state.status(), state.currentStage(), state.stageCount(),
+                state.bossDifficulty(), state.prestige(), state.prestigeLevel(), state.status(), state.currentStage(), state.stageCount(),
                 state.bossIntegrity(), state.bossIntegrityPercent(), state.reachedStage(),
                 state.puzzle(), state.stageName(), state.stageDescription(),
                 state.xpAwarded(), state.coinAwarded(), state.startedAt(), state.expiresAt(),
@@ -433,11 +444,11 @@ public class BossEncounterService {
         BossStage stage = stages.findByBossIdAndStageNumber(boss.getId(), stageNumber)
                 .orElseThrow(() -> new BossUnavailableException("This boss has no stage " + stageNumber));
 
-        // Prestige (Phase 28) generates one tier up; the attempt stores the
-        // effective difficulty, which is what submission re-derives the
-        // answer from, so the bump is consistent end to end.
+        // Prestige (Phase 28/29) generates that many tiers up; the attempt
+        // stores the effective difficulty, which is what submission
+        // re-derives the answer from, so the bump is consistent end to end.
         var effectiveDifficulty = encounter.isPrestige()
-                ? bumpedDifficulty(stage.getDifficulty())
+                ? bumpedDifficulty(stage.getDifficulty(), encounter.getPrestigeLevel())
                 : stage.getDifficulty();
         GeneratedPuzzle generated = puzzleService.generate(stage.getPuzzleType(), effectiveDifficulty);
 
@@ -487,23 +498,25 @@ public class BossEncounterService {
         encounter.startCooldown(endedAt.plus(Duration.ofMinutes(boss.cooldownMinutesFor(outcome))));
     }
 
-    /** Prestige (Phase 28) is earned, never stated into existence: a prior VICTORY row decides. */
-    private void requirePrestigeUnlocked(UUID userId, Boss boss, boolean prestige) {
-        if (prestige && !encounters.existsByUserIdAndBossIdAndStatus(
-                userId, boss.getId(), EncounterStatus.VICTORY)) {
+    /**
+     * Prestige tiers are earned, never stated into existence: tier N needs
+     * a VICTORY row at tier N-1 over this boss (tier 0 is the normal win).
+     */
+    private void requirePrestigeUnlocked(UUID userId, Boss boss, int prestigeTier) {
+        if (prestigeTier > 0 && !encounters.existsByUserIdAndBossIdAndStatusAndPrestigeLevel(
+                userId, boss.getId(), EncounterStatus.VICTORY, prestigeTier - 1)) {
             throw new BossUnavailableException(
-                    "Prestige rematch unlocks after defeating this boss first");
+                    "Prestige tier " + prestigeTier + " unlocks after defeating this boss"
+                            + (prestigeTier > 1 ? " at the previous prestige tier" : "") + " first");
         }
     }
 
-    /** One tier up for prestige stages; ELITE is already the ceiling. */
+    /** {@code tiers} tiers up for prestige stages; ELITE is the ceiling. */
     private static com.cyberheist.mission.MissionDifficulty bumpedDifficulty(
-            com.cyberheist.mission.MissionDifficulty difficulty) {
-        return switch (difficulty) {
-            case EASY -> com.cyberheist.mission.MissionDifficulty.MEDIUM;
-            case MEDIUM -> com.cyberheist.mission.MissionDifficulty.HARD;
-            case HARD, ELITE -> com.cyberheist.mission.MissionDifficulty.ELITE;
-        };
+            com.cyberheist.mission.MissionDifficulty difficulty, int tiers) {
+        var values = com.cyberheist.mission.MissionDifficulty.values();
+        int ordinal = Math.min(values.length - 1, difficulty.ordinal() + tiers);
+        return values[ordinal];
     }
 
     private void requireLevel(PlayerProfile profile, Boss boss) {
@@ -571,6 +584,7 @@ public class BossEncounterService {
                 boss.getName(),
                 boss.getDifficulty().name(),
                 encounter.isPrestige(),
+                encounter.getPrestigeLevel(),
                 encounter.getStatus(),
                 encounter.getCurrentStage(),
                 boss.getStageCount(),
@@ -596,7 +610,7 @@ public class BossEncounterService {
                 boss, null, null);
         return new EncounterState(
                 base.encounterId(), base.bossId(), base.bossCode(), base.bossName(),
-                base.bossDifficulty(), base.prestige(), base.status(), base.currentStage(), base.stageCount(),
+                base.bossDifficulty(), base.prestige(), base.prestigeLevel(), base.status(), base.currentStage(), base.stageCount(),
                 base.bossIntegrity(), base.bossIntegrityPercent(), base.reachedStage(),
                 null, null, null,
                 base.xpAwarded(), base.coinAwarded(), base.startedAt(), base.expiresAt(),

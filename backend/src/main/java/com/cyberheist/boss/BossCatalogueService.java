@@ -151,7 +151,7 @@ public class BossCatalogueService {
                 item.canStart(),
                 item.blockedReason(),
                 item.cooldownUntil(),
-                item.prestigeUnlocked(),
+                item.prestigeTierUnlocked(),
                 item.stages(),
                 defeats);
     }
@@ -194,8 +194,7 @@ public class BossCatalogueService {
             availability = BossAvailability.AVAILABLE;
         }
 
-        boolean prestigeUnlocked = encounters.existsByUserIdAndBossIdAndStatus(
-                userId, boss.getId(), EncounterStatus.VICTORY);
+        int prestigeTierUnlocked = prestigeTierUnlocked(userId, boss.getId());
 
         return new BossListItem(
                 boss.getId(),
@@ -213,8 +212,22 @@ public class BossCatalogueService {
                 reason,
                 cooldownUntil,
                 activeId,
-                prestigeUnlocked,
+                prestigeTierUnlocked,
                 bossStages.stream().map(BossListItem.StageView::of).toList());
+    }
+
+    /**
+     * Highest prestige tier this player may start against a boss (Phase 29):
+     * tier N needs a VICTORY at tier N-1, walked from the normal victory up
+     * to the cap of 3. Short-circuits at the first missing rung.
+     */
+    private int prestigeTierUnlocked(UUID userId, UUID bossId) {
+        int unlocked = 0;
+        while (unlocked < 3 && encounters.existsByUserIdAndBossIdAndStatusAndPrestigeLevel(
+                userId, bossId, EncounterStatus.VICTORY, unlocked)) {
+            unlocked++;
+        }
+        return unlocked;
     }
 
     private int currentLevel(UUID userId) {

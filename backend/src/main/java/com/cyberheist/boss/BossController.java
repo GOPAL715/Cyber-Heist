@@ -74,13 +74,14 @@ public class BossController {
         return ApiResponse.of(catalogueService.detail(currentUser.requireId(), bossId));
     }
 
-    /** Charges the entry cost and opens an encounter (prestige if asked and unlocked). */
+    /** Charges the entry cost and opens an encounter (prestige tier if asked and unlocked). */
     @PostMapping("/bosses/{bossId}/start")
     public ApiResponse<EncounterState> start(@PathVariable UUID bossId,
                                              @RequestBody(required = false) BossStartRequest request) {
-        boolean prestige = request != null && Boolean.TRUE.equals(request.prestige());
+        int prestigeTier = request != null && request.prestigeLevel() != null
+                ? request.prestigeLevel() : 0;
         return ApiResponse.of(
-                encounterService.start(currentUser.requireId(), bossId, prestige),
+                encounterService.start(currentUser.requireId(), bossId, prestigeTier),
                 "Encounter started");
     }
 

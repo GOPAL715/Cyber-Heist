@@ -13,8 +13,10 @@ import java.util.UUID;
  * @param canStart      the server's verdict, used directly for the button
  * @param blockedReason player-safe explanation when it cannot be started
  * @param activeEncounterId the live encounter, when there is one
- * @param prestigeUnlocked  the caller has beaten this boss, so a prestige
- *                          rematch (Phase 28) may be offered alongside
+ * @param prestigeTierUnlocked highest prestige tier (0..3, Phase 29) the
+ *                          caller may start against this boss: tier N needs
+ *                          a VICTORY at tier N-1, so 0 means not yet a
+ *                          normal victory, 3 is the ladder top
  */
 public record BossListItem(
         UUID id,
@@ -32,7 +34,7 @@ public record BossListItem(
         String blockedReason,
         java.time.Instant cooldownUntil,
         UUID activeEncounterId,
-        boolean prestigeUnlocked,
+        int prestigeTierUnlocked,
         List<StageView> stages
 ) {
 
