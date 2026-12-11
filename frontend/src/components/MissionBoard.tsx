@@ -67,13 +67,15 @@ export function MissionBoard({ onPlayerUpdated }: { onPlayerUpdated: () => void 
     void loadMissions()
   }, [isInitialising, loadMissions])
 
-  async function startMission(missionId: string) {
+  async function startMission(missionId: string, prestigeLevel = 0) {
     setBusyMissionId(missionId)
     setError(null)
     try {
       // One call does the charging and the generating, so the player can never
       // be charged without receiving a challenge.
-      const start = await authorizedRequest((token) => missionService.start(token, missionId))
+      const start = await authorizedRequest((token) =>
+        missionService.start(token, missionId, prestigeLevel),
+      )
       setActive(start)
       // Energy was spent, so the header must be refreshed too.
       onPlayerUpdated()
@@ -88,6 +90,12 @@ export function MissionBoard({ onPlayerUpdated }: { onPlayerUpdated: () => void 
 
   const handleStart = useCallback(
     (mission: Mission) => startMission(mission.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [authorizedRequest],
+  )
+
+  const handlePrestige = useCallback(
+    (mission: Mission) => startMission(mission.id, mission.prestigeTierUnlocked ?? 1),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [authorizedRequest],
   )
@@ -149,6 +157,12 @@ export function MissionBoard({ onPlayerUpdated }: { onPlayerUpdated: () => void 
       <section className="space-y-4" aria-label="Mission board">
         <h3 className="text-xs uppercase tracking-[0.3em] text-slate-500">Mission board</h3>
         {error && <Alert>{error}</Alert>}
+        {(active.prestigeLevel ?? 0) > 0 && (
+          <p className="text-sm font-semibold text-amber">
+            Prestige {active.prestigeLevel} — harder puzzle, ×
+            {(2 + (active.prestigeLevel ?? 0)) / 2} rewards
+          </p>
+        )}
         <PuzzlePanel
           puzzle={active.puzzle}
           missionTitle={active.title}
@@ -187,6 +201,7 @@ export function MissionBoard({ onPlayerUpdated }: { onPlayerUpdated: () => void 
               mission={mission}
               isBusy={busyMissionId === mission.id}
               onStart={handleStart}
+              onPrestige={handlePrestige}
             />
           ))}
         </div>

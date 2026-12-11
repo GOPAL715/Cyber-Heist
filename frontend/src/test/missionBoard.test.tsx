@@ -116,6 +116,30 @@ describe('MissionBoard', () => {
     expect(screen.queryByRole('button', { name: /start mission/i })).not.toBeInTheDocument()
   })
 
+  it('offers a prestige rerun on a completed mission and states only the tier', async () => {
+    const user = userEvent.setup()
+    signIn()
+    const fetchSpy = mockInitial([
+      { ...completedMission, prestigeLevel: 1, prestigeTierUnlocked: 2 },
+    ]).mockResolvedValueOnce(
+      startResponse({ ...completedMission, prestigeLevel: 2 }, sequencePuzzle({ difficulty: 'HARD' })),
+    )
+
+    renderBoard()
+
+    const card = await screen.findByRole('article', { name: 'Scan the Perimeter' })
+    expect(card).toHaveTextContent('Prestige 1 cleared')
+    await user.click(within(card).getByRole('button', { name: /Prestige ×2/ }))
+
+    // The prestige badge rides on the run the server issued.
+    expect(await screen.findByText(/Prestige 2 — harder puzzle/)).toBeInTheDocument()
+
+    const startCall = fetchSpy.mock.calls.find(([url]) => String(url).includes('/start'))
+    expect(startCall).toBeDefined()
+    const [, options] = startCall as [string, RequestInit]
+    expect(JSON.parse(String(options.body))).toEqual({ prestigeLevel: 2 })
+  })
+
   it('offers a fresh puzzle for an in-progress mission, and says it costs energy', async () => {
     signIn()
     mockInitial([inProgressMission])

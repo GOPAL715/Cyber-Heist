@@ -142,6 +142,13 @@ export interface Mission {
   blockedReason: string | null
   /** Which puzzle family this mission serves, so the board can label it. */
   puzzleType: PuzzleType
+  /**
+   * Highest prestige tier completed (Phase 31). On a start response this is
+   * the tier of the run just started instead.
+   */
+  prestigeLevel?: number
+  /** Highest prestige tier startable now (completed missions only). */
+  prestigeTierUnlocked?: number
 }
 
 /**

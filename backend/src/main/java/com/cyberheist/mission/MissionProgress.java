@@ -45,6 +45,14 @@ public class MissionProgress extends AuditableEntity {
     @Column(name = "attempt_count", nullable = false)
     private int attemptCount;
 
+    /**
+     * Highest prestige tier completed on this mission (Phase 31): 0 after
+     * the normal completion, which is exactly what unlocks prestige tier 1.
+     * Only ever raised by a solved prestige attempt, server-side.
+     */
+    @Column(name = "prestige_level", nullable = false)
+    private int prestigeLevel = 0;
+
     protected MissionProgress() {
         // for JPA
     }
@@ -64,7 +72,26 @@ public class MissionProgress extends AuditableEntity {
         this.attemptCount++;
     }
 
-    /** Marks the mission as completed. Only ever called once per progress row. */
+    /**
+     * Records a prestige-tier completion (Phase 31). The highest tier is
+     * monotone: solving at tier 2 after tier 1 keeps 2, and re-solving
+     * tier 1 never lowers it.
+     */
+    public void recordPrestigeCompletion(int tier) {
+        if (tier > prestigeLevel) {
+            this.prestigeLevel = tier;
+        }
+    }
+
+    public int getPrestigeLevel() {
+        return prestigeLevel;
+    }
+
+    /**
+     * Marks the mission as completed. Called on the first completion and
+     * again when a prestige rerun is solved (Phase 31), restamping
+     * {@code completedAt} each time.
+     */
     public void complete(Instant now) {
         this.status = MissionStatus.COMPLETED;
         if (this.startedAt == null) {

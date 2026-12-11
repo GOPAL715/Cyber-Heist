@@ -4,6 +4,7 @@ import com.cyberheist.common.ApiResponse;
 import com.cyberheist.mission.dto.MissionCompletionResponse;
 import com.cyberheist.mission.dto.MissionProgressResponse;
 import com.cyberheist.mission.dto.MissionResponse;
+import com.cyberheist.mission.dto.MissionStartRequest;
 import com.cyberheist.mission.dto.MissionStartResponse;
 import com.cyberheist.mission.dto.PuzzleSubmissionRequest;
 import com.cyberheist.mission.dto.PuzzleSubmissionResponse;
@@ -29,10 +30,12 @@ import java.util.UUID;
  * user id. All of these require a valid access token: the security
  * configuration denies everything not explicitly public.
  *
- * <p>Start takes no request body and now also returns a puzzle. Complete takes
- * no body and can no longer pay anything on its own; {@code /puzzle/submit} is
- * the only route to rewards, and the only body it accepts anywhere in the
- * application is {@code {puzzleId, answer}}.
+ * <p>Start's body is optional and carries exactly one choice
+ * ({@link MissionStartRequest}: the prestige tier, Phase 31); it also
+ * returns a puzzle. Complete takes no body and can no longer pay anything
+ * on its own; {@code /puzzle/submit} is the only route to rewards, and the
+ * only body it accepts anywhere in the application is
+ * {@code {puzzleId, answer}}.
  */
 @RestController
 @RequestMapping("/api/v1/player/missions")
@@ -81,9 +84,12 @@ public class MissionController {
      * The puzzle carries no answer.
      */
     @PostMapping("/{missionId}/start")
-    public ApiResponse<MissionStartResponse> startMission(@PathVariable UUID missionId) {
+    public ApiResponse<MissionStartResponse> startMission(@PathVariable UUID missionId,
+                                                          @RequestBody(required = false) MissionStartRequest request) {
         UUID userId = currentUser.requireId();
-        return ApiResponse.of(missionService.startMission(userId, missionId), "Mission started");
+        int prestigeTier = request != null && request.prestigeLevel() != null
+                ? request.prestigeLevel() : 0;
+        return ApiResponse.of(missionService.startMission(userId, missionId, prestigeTier), "Mission started");
     }
 
     /**

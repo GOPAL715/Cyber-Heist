@@ -3,6 +3,7 @@ package com.cyberheist.mission.dto;
 import com.cyberheist.mission.Mission;
 import com.cyberheist.mission.MissionCategory;
 import com.cyberheist.mission.MissionDifficulty;
+import com.cyberheist.mission.MissionProgress;
 import com.cyberheist.mission.MissionStatus;
 import com.cyberheist.puzzle.PuzzleType;
 
@@ -18,6 +19,11 @@ import java.util.UUID;
  * @param blockedReason why it cannot be started, {@code null} when it can
  * @param puzzleType   the puzzle family this mission generates, so the board can
  *                     label a mission without a second request
+ * @param prestigeLevel highest prestige tier completed (Phase 31); 0 until a
+ *                     prestige rerun is solved
+ * @param prestigeTierUnlocked highest prestige tier startable now: tier N
+ *                     needs completion at tier N-1, so a completed mission
+ *                     reads {@code min(3, prestigeLevel + 1)}, else 0
  */
 public record MissionResponse(
         UUID id,
@@ -36,10 +42,17 @@ public record MissionResponse(
         boolean locked,
         String lockReason,
         boolean startable,
-        String blockedReason
+        String blockedReason,
+        int prestigeLevel,
+        int prestigeTierUnlocked
 ) {
-    /** Builds the response from a mission and the caller's current state. */
-    public static MissionResponse of(Mission mission, int playerLevel, MissionStatus status) {
+    /** Builds the response from a mission and the caller's progress (null = never started). */
+    public static MissionResponse of(Mission mission, int playerLevel, MissionProgress progress) {
+        MissionStatus status = progress == null ? MissionStatus.NOT_STARTED : progress.getStatus();
+        int prestigeLevel = progress == null ? 0 : progress.getPrestigeLevel();
+        int prestigeTierUnlocked = status.isCompleted()
+                ? Math.min(3, prestigeLevel + 1)
+                : 0;
         boolean locked = !mission.isUnlockedFor(playerLevel);
         boolean completed = status.isCompleted();
 
@@ -75,7 +88,9 @@ public record MissionResponse(
                 locked,
                 lockReason,
                 startable,
-                blockedReason
+                blockedReason,
+                prestigeLevel,
+                prestigeTierUnlocked
         );
     }
 }

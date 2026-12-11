@@ -485,11 +485,16 @@ export const missionService = {
     return request<Mission>(`/api/v1/player/missions/${missionId}`, { token })
   },
 
-  /** Starts a mission, spends its energy and returns the generated puzzle. */
-  start(token: string, missionId: string): Promise<MissionStart> {
+  /**
+   * Starts a mission, spends its energy and returns the generated puzzle.
+   * A prestige start (tier > 0) states only that tier; the server proves
+   * the unlock from its own progress rows.
+   */
+  start(token: string, missionId: string, prestigeLevel = 0): Promise<MissionStart> {
     return request<MissionStart>(`/api/v1/player/missions/${missionId}/start`, {
       method: 'POST',
       token,
+      body: prestigeLevel > 0 ? { prestigeLevel } : undefined,
     })
   },
 

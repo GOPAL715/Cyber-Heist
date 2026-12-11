@@ -102,6 +102,14 @@ public class PuzzleAttempt extends AuditableEntity {
     @Column(name = "attempt_number", nullable = false)
     private int attemptNumber;
 
+    /**
+     * Prestige tier this attempt was generated at (Phase 31, mission attempts
+     * only; boss prestige lives on the encounter). 0 for everything else.
+     * Submission reads the payout multiplier from here, never the request.
+     */
+    @Column(name = "prestige_level", nullable = false)
+    private int prestigeLevel = 0;
+
     protected PuzzleAttempt() {
         // for JPA
     }
@@ -117,7 +125,23 @@ public class PuzzleAttempt extends AuditableEntity {
                          Instant expiresAt,
                          int attemptNumber) {
         this(id, userId, missionId, null, null, puzzleId, puzzleType, difficulty, seed,
-                startedAt, expiresAt, attemptNumber);
+                startedAt, expiresAt, attemptNumber, 0);
+    }
+
+    /** A mission attempt generated at a prestige tier (Phase 31). */
+    public PuzzleAttempt(UUID id,
+                         UUID userId,
+                         UUID missionId,
+                         UUID puzzleId,
+                         PuzzleType puzzleType,
+                         MissionDifficulty difficulty,
+                         long seed,
+                         Instant startedAt,
+                         Instant expiresAt,
+                         int attemptNumber,
+                         int prestigeLevel) {
+        this(id, userId, missionId, null, null, puzzleId, puzzleType, difficulty, seed,
+                startedAt, expiresAt, attemptNumber, prestigeLevel);
     }
 
     /** A puzzle generated for one phase of a boss encounter. */
@@ -132,7 +156,7 @@ public class PuzzleAttempt extends AuditableEntity {
                                              Instant expiresAt,
                                              int stageNumber) {
         return new PuzzleAttempt(id, userId, null, bossEncounterId, null, puzzleId, puzzleType,
-                difficulty, seed, startedAt, expiresAt, stageNumber);
+                difficulty, seed, startedAt, expiresAt, stageNumber, 0);
     }
 
     /** A puzzle generated for one side of an async duel. */
@@ -146,7 +170,7 @@ public class PuzzleAttempt extends AuditableEntity {
                                         Instant startedAt,
                                         Instant expiresAt) {
         return new PuzzleAttempt(id, userId, null, null, duelId, puzzleId, puzzleType,
-                difficulty, seed, startedAt, expiresAt, 1);
+                difficulty, seed, startedAt, expiresAt, 1, 0);
     }
 
     private PuzzleAttempt(UUID id,
@@ -160,7 +184,8 @@ public class PuzzleAttempt extends AuditableEntity {
                           long seed,
                           Instant startedAt,
                           Instant expiresAt,
-                          int attemptNumber) {
+                          int attemptNumber,
+                          int prestigeLevel) {
         long owners = (missionId != null ? 1 : 0) + (bossEncounterId != null ? 1 : 0) + (duelId != null ? 1 : 0);
         if (owners != 1) {
             // Mirrors the table's CHECK constraint, so a programming mistake
@@ -181,6 +206,7 @@ public class PuzzleAttempt extends AuditableEntity {
         this.startedAt = startedAt;
         this.expiresAt = expiresAt;
         this.attemptNumber = attemptNumber;
+        this.prestigeLevel = prestigeLevel;
     }
 
     /** True when this puzzle belongs to a boss stage rather than a mission. */
@@ -280,5 +306,10 @@ public class PuzzleAttempt extends AuditableEntity {
 
     public int getAttemptNumber() {
         return attemptNumber;
+    }
+
+    /** Prestige tier this attempt was generated at (Phase 31; 0 = normal). */
+    public int getPrestigeLevel() {
+        return prestigeLevel;
     }
 }

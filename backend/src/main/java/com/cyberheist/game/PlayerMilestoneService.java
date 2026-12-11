@@ -104,6 +104,28 @@ public class PlayerMilestoneService {
     }
 
     /**
+     * A prestige mission rerun was solved (Phase 31).
+     *
+     * <p>Counts as one solved puzzle and carries the actual (scaled)
+     * payout into today's XP/coin totals, then evaluates as usual - but
+     * deliberately does <strong>not</strong> record a mission completion:
+     * the mission was already completed once for the daily counter, and
+     * letting reruns farm the completion objective on a single mission
+     * would make it a treadmill rather than a goal. The puzzle was
+     * genuinely solved, so the puzzle count stands.
+     *
+     * @param earnedXp    the final XP the prestige run paid, after bonuses
+     * @param earnedCoins the final coins the prestige run paid
+     */
+    public List<MilestoneUnlock> missionPrestigeSolved(UUID userId, PlayerProfile profile,
+                                                       long earnedXp, long earnedCoins) {
+        countPuzzleSolved(userId);
+        dailyChallenges.recordEvent(userId, DailyMetric.XP_EARNED, earnedXp);
+        dailyChallenges.recordEvent(userId, DailyMetric.COINS_EARNED, earnedCoins);
+        return evaluateAll(userId, profile, "prestige mission solved");
+    }
+
+    /**
      * A puzzle was solved inside a boss stage.
      *
      * <p>Counts as one puzzle against today's total, and does nothing else.

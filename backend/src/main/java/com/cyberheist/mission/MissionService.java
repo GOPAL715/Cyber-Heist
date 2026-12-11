@@ -72,6 +72,9 @@ public class MissionService {
 
     private static final Logger log = LoggerFactory.getLogger(MissionService.class);
 
+    /** Highest prestige tier for mission reruns (Phase 31), mirroring bosses. */
+    static final int MAX_PRESTIGE_TIER = 3;
+
     private final MissionRepository missionRepository;
     private final MissionProgressRepository progressRepository;
     private final PlayerProfileRepository profileRepository;
@@ -141,7 +144,7 @@ public class MissionService {
                 .map(mission -> MissionResponse.of(
                         mission,
                         profile.getLevel(),
-                        statusOf(progressByMission.get(mission.getId()))))
+                        progressByMission.get(mission.getId())))
                 .toList();
     }
 
@@ -154,7 +157,7 @@ public class MissionService {
         MissionProgress progress = progressRepository.findByUserIdAndMissionId(userId, missionId)
                 .orElse(null);
 
-        return MissionResponse.of(mission, profile.getLevel(), statusOf(progress));
+        return MissionResponse.of(mission, profile.getLevel(), progress);
     }
 
     /** The caller's progress on one mission, or NOT_STARTED when there is none. */
@@ -184,8 +187,26 @@ public class MissionService {
      * @throws InsufficientEnergyException       if the cost cannot be met
      * @throws MissionAlreadyCompletedException if it is already finished
      */
+    /** Normal start. Prestige starts go through {@link #startMission(UUID, UUID, int)}. */
     @Transactional
     public MissionStartResponse startMission(UUID userId, UUID missionId) {
+        return startMission(userId, missionId, 0);
+    }
+
+    /**
+     * Starts a mission at a prestige tier (Phase 31): tier 0 is the normal
+     * first run. Tier N&gt;0 reruns a COMPLETED mission - unlocked by a
+     * completion at tier N-1 recorded on the progress row - at that many
+     * difficulty tiers up, paying (2 + tier) / 2 times the catalogue
+     * reward on a solve. Entry energy is charged again, exactly as a
+     * boss prestige entry is.
+     */
+    @Transactional
+    public MissionStartResponse startMission(UUID userId, UUID missionId, int prestigeTier) {
+        if (prestigeTier < 0 || prestigeTier > MAX_PRESTIGE_TIER) {
+            throw new MissionUnavailableException(
+                    "Prestige tier must be between 1 and " + MAX_PRESTIGE_TIER);
+        }
         Mission mission = requireMission(missionId);
 
         // Lock 1 of 3: the profile, so the balance we test is the balance we
@@ -206,7 +227,17 @@ public class MissionService {
                 .orElseGet(() -> createProgress(userId, missionId));
 
         if (progress.getStatus().isCompleted()) {
-            throw new MissionAlreadyCompletedException("This mission has already been completed");
+            if (prestigeTier == 0) {
+                throw new MissionAlreadyCompletedException("This mission has already been completed");
+            }
+            if (progress.getPrestigeLevel() < prestigeTier - 1) {
+                throw new MissionUnavailableException(
+                        "Prestige tier " + prestigeTier + " unlocks after completing this mission"
+                                + (prestigeTier > 1 ? " at the previous prestige tier" : "") + " first");
+            }
+        } else if (prestigeTier > 0) {
+            throw new MissionUnavailableException(
+                    "Prestige reruns unlock after completing this mission first");
         }
 
         // One read of the player's effective bonuses for the whole start: the
@@ -232,7 +263,7 @@ public class MissionService {
 
         Instant now = clock.instant();
         progress.start(now);
-        PuzzleAttempt puzzle = issuePuzzle(userId, missionId, mission, now, bonuses);
+        PuzzleAttempt puzzle = issuePuzzle(userId, missionId, mission, now, bonuses, prestigeTier);
 
         profileRepository.save(profile);
         progressRepository.save(progress);
@@ -242,10 +273,11 @@ public class MissionService {
                 profile.getEnergy());
 
         return MissionStartResponse.of(
-                MissionResponse.of(mission, profile.getLevel(), progress.getStatus()),
+                MissionResponse.of(mission, profile.getLevel(), progress),
                 puzzleService.viewOf(puzzle),
                 progress.getAttemptCount(),
-                energyService.describe(profile));
+                energyService.describe(profile),
+                prestigeTier);
     }
 
     /**
@@ -397,13 +429,21 @@ public class MissionService {
         // and says so). The single grant below is also what keeps the puzzle
         // bonus "awarded once": there is no second payout to double, and the
         // milestone evaluation that follows still runs exactly once per solve.
+        // Prestige runs (Phase 31) pay (2 + tier) / 2 times the catalogue
+        // base - read from the attempt row the server issued, never the
+        // request - then the ordinary puzzle-solve bonuses apply on top.
+        int prestigeTier = puzzle.getPrestigeLevel();
         Reward reward = RewardService.applyPuzzleSolveBonuses(
-                new Reward(mission.getXpReward(), mission.getCoinReward()),
+                new Reward(mission.getXpReward() * (2 + prestigeTier) / 2,
+                        mission.getCoinReward() * (2 + prestigeTier) / 2),
                 playerBonusService.bonusesFor(userId));
         ProgressionResult progression = rewardService.grant(profile, reward);
 
         puzzle.submit(PuzzleAttemptStatus.SUCCEEDED, now);
         progress.complete(now);
+        if (prestigeTier > 0) {
+            progress.recordPrestigeCompletion(prestigeTier);
+        }
 
         puzzleRepository.save(puzzle);
         progressRepository.save(progress);
@@ -420,7 +460,11 @@ public class MissionService {
         // the completion that caused them. The final post-bonus amounts are passed
         // rather than the mission's catalogue figures, so a bonus-inflated reward is
         // credited into the daily totals as what it was actually worth.
-        milestoneService.missionSolved(userId, profile, reward.experience(), reward.coins());
+        if (prestigeTier > 0) {
+            milestoneService.missionPrestigeSolved(userId, profile, reward.experience(), reward.coins());
+        } else {
+            milestoneService.missionSolved(userId, profile, reward.experience(), reward.coins());
+        }
 
         return PuzzleSubmissionResponse.solved(summary, puzzle.getPuzzleType(),
                 "Security bypassed.",
@@ -516,7 +560,7 @@ public class MissionService {
      * the same instant rather than three near-misses.
      */
     private PuzzleAttempt issuePuzzle(UUID userId, UUID missionId, Mission mission, Instant now,
-                                      Map<ItemEffectType, Integer> bonuses) {
+                                      Map<ItemEffectType, Integer> bonuses, int prestigeTier) {
         List<PuzzleAttempt> history = puzzleRepository
                 .findByUserIdAndMissionIdOrderByAttemptNumberAsc(userId, missionId);
 
@@ -529,7 +573,11 @@ public class MissionService {
             }
         }
 
-        GeneratedPuzzle generated = puzzleService.generate(mission.getPuzzleType(), mission.getDifficulty());
+        // Prestige (Phase 31) generates that many difficulty tiers up; the
+        // attempt stores the effective difficulty and tier, which is what
+        // submission re-derives the answer and payout from.
+        var effectiveDifficulty = bumpedDifficulty(mission.getDifficulty(), prestigeTier);
+        GeneratedPuzzle generated = puzzleService.generate(mission.getPuzzleType(), effectiveDifficulty);
 
         Duration window = EquipmentBonusService.applySpeedBonus(
                 generated.window(),
@@ -541,13 +589,21 @@ public class MissionService {
                 missionId,
                 UUID.randomUUID(),
                 generated.challenge().type(),
-                mission.getDifficulty(),
+                effectiveDifficulty,
                 generated.seed(),
                 now,
                 now.plus(window),
-                history.size() + 1);
+                history.size() + 1,
+                prestigeTier);
 
         return puzzleRepository.save(puzzle);
+    }
+
+    /** {@code tiers} tiers up for prestige runs; ELITE is the ceiling. */
+    private static MissionDifficulty bumpedDifficulty(MissionDifficulty difficulty, int tiers) {
+        var values = MissionDifficulty.values();
+        int ordinal = Math.min(values.length - 1, difficulty.ordinal() + tiers);
+        return values[ordinal];
     }
 
     private Mission requireMission(UUID missionId) {
@@ -581,21 +637,17 @@ public class MissionService {
         return byMission;
     }
 
-    /** A mission with no stored progress is {@code NOT_STARTED}. */
-    private MissionStatus statusOf(MissionProgress progress) {
-        return progress == null ? MissionStatus.NOT_STARTED : progress.getStatus();
-    }
-
     private MissionProgressResponse toProgressResponse(UUID missionId, MissionProgress progress) {
         if (progress == null) {
-            return new MissionProgressResponse(missionId, MissionStatus.NOT_STARTED.name(), 0, null, null);
+            return new MissionProgressResponse(missionId, MissionStatus.NOT_STARTED.name(), 0, null, null, 0);
         }
         return new MissionProgressResponse(
                 missionId,
                 progress.getStatus().name(),
                 progress.getAttemptCount(),
                 progress.getStartedAt(),
-                progress.getCompletedAt());
+                progress.getCompletedAt(),
+                progress.getPrestigeLevel());
     }
 
     private MissionCompletionResponse.PlayerState playerState(PlayerProfile profile) {
