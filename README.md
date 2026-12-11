@@ -24,7 +24,8 @@ A cyberpunk-themed browser game.
 - **Phase 20** — everyone activity feed beyond friends.
 - **Phase 21** — The Sphinx boss and elite generative missions.
 - **Phase 22** — tournament season history on profiles.
-- **Phase 23 (current)** — cursor pagination for the everyone feed.
+- **Phase 23** — cursor pagination for the everyone feed.
+- **Phase 24 (current)** — The Warden boss and classic-family missions.
 
 Implemented gameplay loop:
 
@@ -558,7 +559,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: seven bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: eight bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -578,12 +579,14 @@ nothing hard-coded per boss.
 | `THE_ARCHITECT` | 26 | 50 | 3 | 1100 | 700 |
 | `THE_ORACLE` | 16 | 45 | 3 | 950 | 600 |
 | `THE_SPHINX` | 22 | 45 | 3 | 1050 | 650 |
+| `THE_WARDEN` | 18 | 45 | 3 | 1000 | 625 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
 `CIPHER` phase is the same engine a `CRYPTOGRAPHY` mission uses, at the boss's
 difficulty. `THE_SPHINX` is built entirely from the Phase 15 generative families
-(ARITHMETIC → ANAGRAM → ARITHMETIC), while `THE_ORACLE` mixes those with CIPHER.
+(ARITHMETIC → ANAGRAM → ARITHMETIC), while `THE_ORACLE` mixes those with CIPHER,
+and `THE_WARDEN` runs the classic PATTERN/TIMED families no earlier boss used.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

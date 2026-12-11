@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(7);
+        assertThat(bosses).hasSize(8);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -181,6 +181,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 22);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_SPHINX"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Warden's stages run pattern, timed, pattern — and it can be beaten")
+    void wardenUsesPatternAndTimed() throws Exception {
+        String email = "boss_warden@example.com";
+        String token = signInNewPlayer("boss_warden", email);
+
+        JsonNode warden = findBoss(getData(token, "/api/v1/player/bosses"), "THE_WARDEN");
+        assertThat(warden).isNotNull();
+        assertThat(warden.path("requiredLevel").asInt()).isEqualTo(18);
+        assertThat(warden.path("stages")).hasSize(3);
+        assertThat(warden.path("stages").get(0).path("puzzleType").asText()).isEqualTo("PATTERN");
+        assertThat(warden.path("stages").get(1).path("puzzleType").asText()).isEqualTo("TIMED");
+        assertThat(warden.path("stages").get(2).path("puzzleType").asText()).isEqualTo("PATTERN");
+
+        levelUpTo(email, 18);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_WARDEN"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
