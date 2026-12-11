@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(13);
+        assertThat(bosses).hasSize(14);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -286,6 +286,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 26);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_LABYRINTH"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Caesar's stages run roman, pattern, roman — and it can be beaten")
+    void caesarUsesRomanFamily() throws Exception {
+        String email = "boss_caesar@example.com";
+        String token = signInNewPlayer("boss_caesar", email);
+
+        JsonNode caesar = findBoss(getData(token, "/api/v1/player/bosses"), "THE_CAESAR");
+        assertThat(caesar).isNotNull();
+        assertThat(caesar.path("requiredLevel").asInt()).isEqualTo(28);
+        assertThat(caesar.path("stages")).hasSize(3);
+        assertThat(caesar.path("stages").get(0).path("puzzleType").asText()).isEqualTo("ROMAN");
+        assertThat(caesar.path("stages").get(1).path("puzzleType").asText()).isEqualTo("PATTERN");
+        assertThat(caesar.path("stages").get(2).path("puzzleType").asText()).isEqualTo("ROMAN");
+
+        levelUpTo(email, 28);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_CAESAR"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

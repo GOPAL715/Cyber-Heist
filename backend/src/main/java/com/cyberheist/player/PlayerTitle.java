@@ -42,7 +42,8 @@ public enum PlayerTitle {
     COORDS_SOLVED("Pathfinder", "Solve 10 coordinate puzzles."),
     PERFECT_PRESTIGE_WEEK("Perfect Week", "Complete every objective at prestige tier 3 on seven different days."),
     GRID_SOLVED("Trailblazer", "Solve 10 grid puzzles."),
-    PERFECT_PRESTIGE_MONTH("Perfect Month", "Complete every objective at prestige tier 3 on thirty different days.");
+    PERFECT_PRESTIGE_MONTH("Perfect Month", "Complete every objective at prestige tier 3 on thirty different days."),
+    ROMAN_SOLVED("Senator", "Solve 10 roman numeral puzzles.");
 
     private final String displayName;
     private final String description;
