@@ -73,6 +73,11 @@ public interface BossEncounterRepository extends JpaRepository<BossEncounter, UU
             + "where e.userId = :userId and e.status = 'VICTORY'")
     long findHighestPrestigeBossTier(@Param("userId") UUID userId);
 
+    /** Distinct bosses beaten at prestige tier {@code tier} or higher (Phase 34 ultra-capstone). */
+    @Query("select count(distinct e.bossId) from BossEncounter e "
+            + "where e.userId = :userId and e.status = 'VICTORY' and e.prestigeLevel >= :tier")
+    long countDistinctBossesDefeatedAtOrAboveTier(@Param("userId") UUID userId, @Param("tier") int tier);
+
     /** Has this player beaten this boss at prestige tier {@code prestigeLevel - 1}? (Phase 29 ladder.) */
     boolean existsByUserIdAndBossIdAndStatusAndPrestigeLevel(
             UUID userId, UUID bossId, EncounterStatus status, int prestigeLevel);

@@ -227,6 +227,72 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
         assertThat(titlesByCode.get("TRIPLE_PRESTIGE").path("name").asText()).isEqualTo("Triple Crown");
     }
 
+    @Test
+    @DisplayName("ultra-capstones need the whole catalogue at tier 3: missions counted, bosses distinct")
+    void ultraCapstones() throws Exception {
+        String email = "ach_ultra@example.com";
+        String token = signInNewPlayer("ach_ultra", email);
+        UUID userId = userIdOf(email);
+
+        // 24 of 25 missions at tier 3: locked at 24/25.
+        List<UUID> missionIds = missionRepository.findAll().stream()
+                .sorted(Comparator.comparingInt(com.cyberheist.mission.Mission::getRequiredLevel)
+                        .thenComparing(com.cyberheist.mission.Mission::getCode))
+                .map(com.cyberheist.mission.Mission::getId)
+                .toList();
+        assertThat(missionIds).hasSize(25);
+        for (int i = 0; i < 24; i++) {
+            var progress = new com.cyberheist.mission.MissionProgress(
+                    UUID.randomUUID(), userId, missionIds.get(i));
+            progress.start(Instant.now());
+            progress.complete(Instant.now());
+            progress.recordPrestigeCompletion(3);
+            progressRepository.saveAndFlush(progress);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "GRAND_TOUR");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(24);
+        assertThat(before.path("requirement").asInt()).isEqualTo(25);
+
+        // The 25th mission at tier 3 completes the grand tour.
+        var last = new com.cyberheist.mission.MissionProgress(
+                UUID.randomUUID(), userId, missionIds.get(24));
+        last.start(Instant.now());
+        last.complete(Instant.now());
+        last.recordPrestigeCompletion(3);
+        progressRepository.saveAndFlush(last);
+        assertThat(find(getData(token, CATALOGUE), "GRAND_TOUR").path("unlocked").asBoolean()).isTrue();
+
+        // Bosses: 8 distinct at tier 3 plus a repeat stays locked at 8/9.
+        List<UUID> bossIds = bossRepository.findAll().stream()
+                .sorted(Comparator.comparingInt(com.cyberheist.boss.Boss::getRequiredLevel)
+                        .thenComparing(com.cyberheist.boss.Boss::getCode))
+                .map(com.cyberheist.boss.Boss::getId)
+                .toList();
+        for (int i = 0; i < 8; i++) {
+            seedVictoryAtTier(userId, bossIds.get(i), 3);
+        }
+        seedVictoryAtTier(userId, bossIds.get(0), 3);
+        JsonNode bossBefore = find(getData(token, CATALOGUE), "PRESTIGE_CONQUEROR");
+        assertThat(bossBefore.path("unlocked").asBoolean()).isFalse();
+        assertThat(bossBefore.path("progress").asLong()).isEqualTo(8);
+
+        seedVictoryAtTier(userId, bossIds.get(8), 3);
+        assertThat(find(getData(token, CATALOGUE), "PRESTIGE_CONQUEROR").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        java.util.Map<String, JsonNode> titlesByCode = new java.util.HashMap<>();
+        for (JsonNode title : flair.path("titles")) {
+            titlesByCode.put(title.path("code").asText(), title);
+        }
+        assertThat(titlesByCode.get("GRAND_TOUR").path("owned").asBoolean()).isTrue();
+        assertThat(titlesByCode.get("GRAND_TOUR").path("name").asText()).isEqualTo("Grand Tourer");
+        assertThat(titlesByCode.get("PRESTIGE_CONQUEROR").path("owned").asBoolean()).isTrue();
+        assertThat(titlesByCode.get("PRESTIGE_CONQUEROR").path("name").asText())
+                .isEqualTo("Prestige Conqueror");
+    }
+
     private void seedVictoryAtTier(UUID userId, UUID bossId, int prestigeLevel) {
         BossEncounter encounter = new BossEncounter(
                 UUID.randomUUID(), userId, bossId, 3, Instant.now(), Duration.ofMinutes(60), prestigeLevel);

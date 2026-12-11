@@ -55,4 +55,7 @@ public interface MissionProgressRepository extends JpaRepository<MissionProgress
      */
     @Query("select coalesce(max(p.prestigeLevel), 0) from MissionProgress p where p.userId = :userId")
     long findHighestPrestigeMissionTier(@Param("userId") UUID userId);
+
+    /** Missions whose highest completed prestige tier reaches {@code tier} (Phase 34 ultra-capstone). */
+    long countByUserIdAndPrestigeLevelGreaterThanEqual(UUID userId, int prestigeLevel);
 }

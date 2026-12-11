@@ -38,5 +38,9 @@ public enum AchievementRequirement {
     /** Highest prestige tier completed on any mission (Phase 32). */
     HIGHEST_PRESTIGE_MISSION_TIER,
     /** Highest prestige tier at which any boss was defeated (Phase 32). */
-    HIGHEST_PRESTIGE_BOSS_TIER
+    HIGHEST_PRESTIGE_BOSS_TIER,
+    /** Missions completed at prestige tier 3 (Phase 34 ultra-capstone). */
+    PRESTIGE3_MISSIONS_COMPLETED,
+    /** Distinct bosses defeated at prestige tier 3 (Phase 34 ultra-capstone). */
+    PRESTIGE3_BOSSES_DEFEATED
 }

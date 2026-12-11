@@ -34,7 +34,8 @@ A cyberpunk-themed browser game.
 - **Phase 30** — capstone achievement for defeating all nine bosses.
 - **Phase 31** — prestige tiers for mission reruns.
 - **Phase 32** — prestige capstone achievements.
-- **Phase 33 (current)** — season-over-season rival history.
+- **Phase 33** — season-over-season rival history.
+- **Phase 34 (current)** — prestige ultra-capstone achievements.
 
 Implemented gameplay loop:
 
@@ -621,6 +622,9 @@ prestige ladders the same derived way: *Prestige Master* (any mission
 completed at tier 3) and *Triple Prestige* (any boss defeated at
 tier 3), each measured by the highest tier recorded for that player
 and each granting its title — *Prestige Master* and *Triple Crown*.
+Phase 34 extends both to the whole catalogue at tier 3:
+*Grand Tour* (all 25 missions) and *Prestige Conqueror* (all nine
+bosses, distinct), granting *Grand Tourer* and *Prestige Conqueror*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
