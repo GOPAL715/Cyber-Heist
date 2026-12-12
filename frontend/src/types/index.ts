@@ -138,6 +138,7 @@ export type PuzzleType =
   | 'AREA'
   | 'VOLUME'
   | 'DURATION'
+  | 'ROUNDING'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

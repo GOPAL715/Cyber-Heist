@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(29);
+        assertThat(bosses).hasSize(30);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -622,6 +622,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 7);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_DEADLINE"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Approximator's stages run rounding, sequence, rounding — and it can be beaten")
+    void approximatorUsesRoundingFamily() throws Exception {
+        String email = "boss_approximator@example.com";
+        String token = signInNewPlayer("boss_approx", email);
+
+        JsonNode approximator = findBoss(getData(token, "/api/v1/player/bosses"), "THE_APPROXIMATOR");
+        assertThat(approximator).isNotNull();
+        assertThat(approximator.path("requiredLevel").asInt()).isEqualTo(20);
+        assertThat(approximator.path("stages")).hasSize(3);
+        assertThat(approximator.path("stages").get(0).path("puzzleType").asText()).isEqualTo("ROUNDING");
+        assertThat(approximator.path("stages").get(1).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(approximator.path("stages").get(2).path("puzzleType").asText()).isEqualTo("ROUNDING");
+
+        levelUpTo(email, 20);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_APPROXIMATOR"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

@@ -61,7 +61,8 @@ A cyberpunk-themed browser game.
 - **Phase 57** — COMBINATORICS puzzle family, The Combinator boss.
 - **Phase 58** — AREA puzzle family, The Square boss.
 - **Phase 59** — VOLUME puzzle family, The Tank boss.
-- **Phase 60 (current)** — DURATION puzzle family, The Deadline boss.
+- **Phase 60** — DURATION puzzle family, The Deadline boss.
+- **Phase 61 (current)** — ROUNDING puzzle family, The Approximator boss.
 
 Implemented gameplay loop:
 
@@ -210,6 +211,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `AREA` | `puzzle/provider/AreaPuzzleProvider.java` | Convert m²/cm²/km²/hectares — squared factors, squared traps | 120–210 s |
 | `VOLUME` | `puzzle/provider/VolumePuzzleProvider.java` | Convert ml/l/m³/gallons at the exact 3.785411784 factor | 120–210 s |
 | `DURATION` | `puzzle/provider/DurationPuzzleProvider.java` | Convert spans between seconds, minutes and hours | 120–210 s |
+| `ROUNDING` | `puzzle/provider/RoundingPuzzleProvider.java` | Round half-up to the nearest 10/100/1,000 or one decimal place | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -615,7 +617,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: twenty-nine bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: thirty bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -657,6 +659,7 @@ nothing hard-coded per boss.
 | `THE_SQUARE` | 9 | 45 | 3 | 1650 | 1050 |
 | `THE_TANK` | 8 | 45 | 3 | 1700 | 1100 |
 | `THE_DEADLINE` | 7 | 45 | 3 | 1750 | 1150 |
+| `THE_APPROXIMATOR` | 20 | 45 | 3 | 1800 | 1200 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a

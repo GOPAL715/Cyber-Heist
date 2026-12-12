@@ -90,5 +90,7 @@ public enum AchievementRequirement {
     /** Volume puzzles solved on missions (Phase 59). */
     VOLUME_SOLVED,
     /** Duration puzzles solved on missions (Phase 60). */
-    DURATION_SOLVED
+    DURATION_SOLVED,
+    /** Rounding puzzles solved on missions (Phase 61). */
+    ROUNDING_SOLVED
 }
