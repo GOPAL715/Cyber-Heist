@@ -49,7 +49,8 @@ public enum PuzzleType {
     ZONE,
     FUNCTIONS,
     DISTANCE,
-    PROBABILITY;
+    PROBABILITY,
+    VIETA;
 
     /**
      * Short label used in player-facing messages.
@@ -97,6 +98,7 @@ public enum PuzzleType {
             case FUNCTIONS -> "Functions";
             case DISTANCE -> "Distance";
             case PROBABILITY -> "Probability";
+            case VIETA -> "Vieta";
         };
     }
 }

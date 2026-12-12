@@ -159,7 +159,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.boss.Boss::getCode))
                 .map(com.cyberheist.boss.Boss::getId)
                 .toList();
-        assertThat(bossIds).hasSize(44);
+        assertThat(bossIds).hasSize(45);
 
         // Eight distinct victories, then two repeats of the first boss:
         // ten victory rows, still eight distinct bosses.
@@ -244,7 +244,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.mission.Mission::getCode))
                 .map(com.cyberheist.mission.Mission::getId)
                 .toList();
-        assertThat(missionIds).hasSize(60);
+        assertThat(missionIds).hasSize(61);
         for (int i = 0; i < 24; i++) {
             var progress = new com.cyberheist.mission.MissionProgress(
                     UUID.randomUUID(), userId, missionIds.get(i));
@@ -1275,6 +1275,36 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
         assertThat(owned).isTrue();
     }
 
+    @Test
+    @DisplayName("vieta solves accumulate to Symmetric at ten, granting its title")
+    void vietaSolvedCapstone() throws Exception {
+        String email = "ach_vieta@example.com";
+        String token = signInNewPlayer("ach_vieta", email);
+        UUID userId = userIdOf(email);
+        UUID missionId = missionId("ROOT_SUM");
+
+        for (int i = 1; i <= 9; i++) {
+            seedSolvedAttempt(userId, missionId, i, PuzzleType.VIETA);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "VIETA_SOLVED");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(9);
+
+        seedSolvedAttempt(userId, missionId, 10, PuzzleType.VIETA);
+        assertThat(find(getData(token, CATALOGUE), "VIETA_SOLVED").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("VIETA_SOLVED".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Symmetric");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
     private void seedSolvedAttempt(UUID userId, UUID missionId, int attemptNumber, PuzzleType type) {
         Instant now = Instant.now();
         PuzzleAttempt attempt = new PuzzleAttempt(
@@ -1305,15 +1335,18 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                 .map(com.cyberheist.boss.Boss::getId)
                 .toList();
 
-        for (int i = 0; i < bossIds.size() - 1; i++) {
+        // The threshold is fixed at issuance (44 at Phase 78); bosses added
+        // since do not raise it, so drive the seeding off the catalogue value.
+        int required = find(getData(token, CATALOGUE), "ALL_BOSSES").path("requirement").asInt();
+        for (int i = 0; i < required - 1; i++) {
             seedVictory(userId, bossIds.get(i));
         }
         JsonNode before = find(getData(token, CATALOGUE), "ALL_BOSSES");
         assertThat(before.path("unlocked").asBoolean()).isFalse();
-        assertThat(before.path("progress").asLong()).isEqualTo(bossIds.size() - 1);
-        assertThat(before.path("requirement").asLong()).isEqualTo(bossIds.size());
+        assertThat(before.path("progress").asLong()).isEqualTo(required - 1);
+        assertThat(before.path("requirement").asLong()).isEqualTo(required);
 
-        seedVictory(userId, bossIds.get(bossIds.size() - 1));
+        seedVictory(userId, bossIds.get(required - 1));
         assertThat(find(getData(token, CATALOGUE), "ALL_BOSSES").path("unlocked").asBoolean())
                 .isTrue();
 

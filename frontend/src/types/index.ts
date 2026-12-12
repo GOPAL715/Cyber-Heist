@@ -149,6 +149,7 @@ export type PuzzleType =
   | 'FUNCTIONS'
   | 'DISTANCE'
   | 'PROBABILITY'
+  | 'VIETA'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

@@ -114,5 +114,7 @@ public enum AchievementRequirement {
     /** Distinct families with a solved mission puzzle (Phase 73). */
     ALL_FAMILIES_SOLVED,
     /** Probability puzzles solved on missions (Phase 76). */
-    PROBABILITY_SOLVED
+    PROBABILITY_SOLVED,
+    /** Vieta puzzles solved on missions (Phase 79). */
+    VIETA_SOLVED
 }

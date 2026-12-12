@@ -72,7 +72,8 @@ public enum PlayerTitle {
     DISTANCE_SOLVED("Measurer", "Solve 10 distance puzzles."),
     ALL_FAMILIES("Completionist", "Solve a puzzle in every family."),
     PROBABILITY_SOLVED("Bookmaker", "Solve 10 probability puzzles."),
-    ALL_BOSSES("Vanquisher", "Defeat every boss.");
+    ALL_BOSSES("Vanquisher", "Defeat every boss."),
+    VIETA_SOLVED("Symmetric", "Solve 10 vieta puzzles.");
 
     private final String displayName;
     private final String description;
