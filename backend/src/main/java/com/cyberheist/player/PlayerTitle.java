@@ -46,7 +46,8 @@ public enum PlayerTitle {
     ROMAN_SOLVED("Senator", "Solve 10 roman numeral puzzles."),
     PERFECT_PRESTIGE_YEAR("Perfect Year", "Complete every objective at prestige tier 3 on 365 different days."),
     CLOCK_SOLVED("Timekeeper", "Solve 10 clock puzzles."),
-    EQUATION_SOLVED("Algebraist", "Solve 10 equation puzzles.");
+    EQUATION_SOLVED("Algebraist", "Solve 10 equation puzzles."),
+    FRACTION_SOLVED("Numerator", "Solve 10 fraction puzzles.");
 
     private final String displayName;
     private final String description;

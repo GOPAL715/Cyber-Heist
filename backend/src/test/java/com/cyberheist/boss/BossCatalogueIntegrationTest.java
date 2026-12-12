@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(16);
+        assertThat(bosses).hasSize(17);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -349,6 +349,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 27);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_ALCHEMIST"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Divider's stages run fraction, arithmetic, fraction — and it can be beaten")
+    void dividerUsesFractionFamily() throws Exception {
+        String email = "boss_divider@example.com";
+        String token = signInNewPlayer("boss_div", email);
+
+        JsonNode divider = findBoss(getData(token, "/api/v1/player/bosses"), "THE_DIVIDER");
+        assertThat(divider).isNotNull();
+        assertThat(divider.path("requiredLevel").asInt()).isEqualTo(25);
+        assertThat(divider.path("stages")).hasSize(3);
+        assertThat(divider.path("stages").get(0).path("puzzleType").asText()).isEqualTo("FRACTION");
+        assertThat(divider.path("stages").get(1).path("puzzleType").asText()).isEqualTo("ARITHMETIC");
+        assertThat(divider.path("stages").get(2).path("puzzleType").asText()).isEqualTo("FRACTION");
+
+        levelUpTo(email, 25);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_DIVIDER"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

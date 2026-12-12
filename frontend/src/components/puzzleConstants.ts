@@ -23,6 +23,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   ROMAN: 'Roman',
   CLOCK: 'Clock',
   EQUATION: 'Equation',
+  FRACTION: 'Fraction',
 }
 
 /**

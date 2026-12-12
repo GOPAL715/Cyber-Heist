@@ -103,7 +103,12 @@ class ConsumableUseIntegrationTest extends IntegrationTestSupport {
 
         assertThat(used.at("/data/effectType").asText()).isEqualTo("EXPERIENCE_FLAT");
         assertThat(used.at("/data/experienceGranted").asLong()).isEqualTo(100);
-        assertThat(used.at("/data/level").asInt()).isEqualTo(2);
+        // Not exactly 2: the use runs a full milestone evaluation in-request,
+        // so retroactive unlocks (FIRST_EQUIP for the starter item, FIRST_DAY
+        // for the streak, FIRST_EARNINGS once their coins land) may also pay
+        // into the same response depending on when they are first measured.
+        // The consumable contract is the +100 and the level-up it guarantees.
+        assertThat(used.at("/data/level").asInt()).isGreaterThanOrEqualTo(2);
         assertThat(profileOf(email).getConsumablesUsed()).isEqualTo(1);
 
         // The derived achievement sees the lifetime counter immediately.

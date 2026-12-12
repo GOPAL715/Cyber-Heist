@@ -64,5 +64,7 @@ public enum AchievementRequirement {
     /** Clock puzzles solved on missions (Phase 46). */
     CLOCK_SOLVED,
     /** Equation puzzles solved on missions (Phase 47). */
-    EQUATION_SOLVED
+    EQUATION_SOLVED,
+    /** Fraction puzzles solved on missions (Phase 48). */
+    FRACTION_SOLVED
 }
