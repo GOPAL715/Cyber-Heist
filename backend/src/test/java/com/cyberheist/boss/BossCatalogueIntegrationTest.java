@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(26);
+        assertThat(bosses).hasSize(27);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -559,6 +559,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 11);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_COMBINATOR"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Square's stages run area, sequence, area — and it can be beaten")
+    void squareUsesAreaFamily() throws Exception {
+        String email = "boss_square@example.com";
+        String token = signInNewPlayer("boss_square", email);
+
+        JsonNode square = findBoss(getData(token, "/api/v1/player/bosses"), "THE_SQUARE");
+        assertThat(square).isNotNull();
+        assertThat(square.path("requiredLevel").asInt()).isEqualTo(9);
+        assertThat(square.path("stages")).hasSize(3);
+        assertThat(square.path("stages").get(0).path("puzzleType").asText()).isEqualTo("AREA");
+        assertThat(square.path("stages").get(1).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(square.path("stages").get(2).path("puzzleType").asText()).isEqualTo("AREA");
+
+        levelUpTo(email, 9);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_SQUARE"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

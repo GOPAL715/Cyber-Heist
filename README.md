@@ -58,7 +58,8 @@ A cyberpunk-themed browser game.
 - **Phase 54** — WEIGHT puzzle family, The Scale boss.
 - **Phase 55** — POWERS puzzle family, The Exponent boss.
 - **Phase 56** — SPEED puzzle family, The Velocity boss.
-- **Phase 57 (current)** — COMBINATORICS puzzle family, The Combinator boss.
+- **Phase 57** — COMBINATORICS puzzle family, The Combinator boss.
+- **Phase 58 (current)** — AREA puzzle family, The Square boss.
 
 Implemented gameplay loop:
 
@@ -204,6 +205,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `POWERS` | `puzzle/provider/PowersPuzzleProvider.java` | Evaluate a power, or invert it: name the exponent | 120–210 s |
 | `SPEED` | `puzzle/provider/SpeedPuzzleProvider.java` | Convert km/h ↔ m/s, and mph ↔ km/h at the exact 1.609344 factor | 120–210 s |
 | `COMBINATORICS` | `puzzle/provider/CombinatoricsPuzzleProvider.java` | Count permutations P(n,r) and combinations C(n,r) | 120–210 s |
+| `AREA` | `puzzle/provider/AreaPuzzleProvider.java` | Convert m²/cm²/km²/hectares — squared factors, squared traps | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -609,7 +611,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: twenty-six bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: twenty-seven bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -648,6 +650,7 @@ nothing hard-coded per boss.
 | `THE_EXPONENT` | 15 | 45 | 3 | 1500 | 950 |
 | `THE_VELOCITY` | 13 | 45 | 3 | 1550 | 980 |
 | `THE_COMBINATOR` | 11 | 45 | 3 | 1600 | 1000 |
+| `THE_SQUARE` | 9 | 45 | 3 | 1650 | 1050 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
