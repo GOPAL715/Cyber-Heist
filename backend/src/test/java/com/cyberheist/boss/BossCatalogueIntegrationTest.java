@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(28);
+        assertThat(bosses).hasSize(29);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -601,6 +601,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 8);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_TANK"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Deadline's stages run duration, timed, duration — and it can be beaten")
+    void deadlineUsesDurationFamily() throws Exception {
+        String email = "boss_deadline@example.com";
+        String token = signInNewPlayer("boss_deadline", email);
+
+        JsonNode deadline = findBoss(getData(token, "/api/v1/player/bosses"), "THE_DEADLINE");
+        assertThat(deadline).isNotNull();
+        assertThat(deadline.path("requiredLevel").asInt()).isEqualTo(7);
+        assertThat(deadline.path("stages")).hasSize(3);
+        assertThat(deadline.path("stages").get(0).path("puzzleType").asText()).isEqualTo("DURATION");
+        assertThat(deadline.path("stages").get(1).path("puzzleType").asText()).isEqualTo("TIMED");
+        assertThat(deadline.path("stages").get(2).path("puzzleType").asText()).isEqualTo("DURATION");
+
+        levelUpTo(email, 7);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_DEADLINE"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

@@ -137,6 +137,7 @@ export type PuzzleType =
   | 'COMBINATORICS'
   | 'AREA'
   | 'VOLUME'
+  | 'DURATION'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

@@ -37,7 +37,8 @@ public enum PuzzleType {
     SPEED,
     COMBINATORICS,
     AREA,
-    VOLUME;
+    VOLUME,
+    DURATION;
 
     /**
      * Short label used in player-facing messages.
@@ -73,6 +74,7 @@ public enum PuzzleType {
             case COMBINATORICS -> "Combinatorics";
             case AREA -> "Area";
             case VOLUME -> "Volume";
+            case DURATION -> "Duration";
         };
     }
 }
