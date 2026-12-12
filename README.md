@@ -77,7 +77,8 @@ A cyberpunk-themed browser game.
 - **Phase 73** — Every Family capstone achievement.
 - **Phase 74** — The Gatekeeper boss, Gate Crash mission.
 - **Phase 75** — Hot-path indexes for milestone evaluation queries.
-- **Phase 76 (current)** — PROBABILITY puzzle family, The Odds boss.
+- **Phase 76** — PROBABILITY puzzle family, The Odds boss.
+- **Phase 77 (current)** — The Relic boss, Archive Dig mission.
 
 Implemented gameplay loop:
 
@@ -642,7 +643,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: forty-three bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: forty-four bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -697,6 +698,7 @@ nothing hard-coded per boss.
 | `THE_SENTINEL` | 24 | 45 | 3 | 2250 | 1650 |
 | `THE_GATEKEEPER` | 27 | 45 | 3 | 2350 | 1750 |
 | `THE_ODDS` | 21 | 45 | 3 | 2400 | 1800 |
+| `THE_RELIC` | 26 | 45 | 3 | 2450 | 1850 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
