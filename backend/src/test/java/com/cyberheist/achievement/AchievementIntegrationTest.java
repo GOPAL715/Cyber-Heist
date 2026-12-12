@@ -1292,6 +1292,42 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
         bossEncounterRepository.saveAndFlush(encounter);
     }
 
+    @Test
+    @DisplayName("victories over every boss unlock Every Boss, granting its title")
+    void allBossesCapstone() throws Exception {
+        String email = "ach_allbosses@example.com";
+        String token = signInNewPlayer("ach_allboss", email);
+        UUID userId = userIdOf(email);
+
+        List<UUID> bossIds = bossRepository.findAll().stream()
+                .sorted(Comparator.comparingInt(com.cyberheist.boss.Boss::getRequiredLevel)
+                        .thenComparing(com.cyberheist.boss.Boss::getCode))
+                .map(com.cyberheist.boss.Boss::getId)
+                .toList();
+
+        for (int i = 0; i < bossIds.size() - 1; i++) {
+            seedVictory(userId, bossIds.get(i));
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "ALL_BOSSES");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(bossIds.size() - 1);
+        assertThat(before.path("requirement").asLong()).isEqualTo(bossIds.size());
+
+        seedVictory(userId, bossIds.get(bossIds.size() - 1));
+        assertThat(find(getData(token, CATALOGUE), "ALL_BOSSES").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("ALL_BOSSES".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Vanquisher");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
     private void seedVictory(UUID userId, UUID bossId) {
         BossEncounter encounter = new BossEncounter(
                 UUID.randomUUID(), userId, bossId, 3, Instant.now(), Duration.ofMinutes(60));

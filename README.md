@@ -78,7 +78,8 @@ A cyberpunk-themed browser game.
 - **Phase 74** — The Gatekeeper boss, Gate Crash mission.
 - **Phase 75** — Hot-path indexes for milestone evaluation queries.
 - **Phase 76** — PROBABILITY puzzle family, The Odds boss.
-- **Phase 77 (current)** — The Relic boss, Archive Dig mission.
+- **Phase 77** — The Relic boss, Archive Dig mission.
+- **Phase 78 (current)** — Every Boss capstone achievement.
 
 Implemented gameplay loop:
 
@@ -745,7 +746,8 @@ granting *Perfect Month*. Phase 45 caps the ladder at a year:
 *Perfect Prestige Year* — 365 different perfect days — granting
 *Perfect Year*. Phase 73 adds the completionist capstone:
 *Every Family* — one solve in each of the 37 families — granting
-*Completionist*.
+*Completionist*. Phase 78 adds the boss-slayer capstone:
+*Every Boss* — 44 distinct victories — granting *Vanquisher*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
