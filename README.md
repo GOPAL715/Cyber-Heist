@@ -76,7 +76,8 @@ A cyberpunk-themed browser game.
 - **Phase 72** — DISTANCE puzzle family, The Gap boss.
 - **Phase 73** — Every Family capstone achievement.
 - **Phase 74** — The Gatekeeper boss, Gate Crash mission.
-- **Phase 75 (current)** — Hot-path indexes for milestone evaluation queries.
+- **Phase 75** — Hot-path indexes for milestone evaluation queries.
+- **Phase 76 (current)** — PROBABILITY puzzle family, The Odds boss.
 
 Implemented gameplay loop:
 
@@ -235,6 +236,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `ZONE` | `puzzle/provider/ZonePuzzleProvider.java` | Convert UTC times between zones, half-hours and two-hop routes | 120–210 s |
 | `FUNCTIONS` | `puzzle/provider/FunctionsPuzzleProvider.java` | Evaluate f(x) (linear/quadratic), compose f(g(x)), invert f | 120–210 s |
 | `DISTANCE` | `puzzle/provider/DistancePuzzleProvider.java` | Axis distance, midpoints, and exact Pythagorean spans | 120–210 s |
+| `PROBABILITY` | `puzzle/provider/ProbabilityPuzzleProvider.java` | Exact fraction odds from a shown bag, with/without replacement | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -640,7 +642,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: forty-two bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: forty-three bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -694,6 +696,7 @@ nothing hard-coded per boss.
 | `THE_FUNCTION` | 19 | 45 | 3 | 2200 | 1600 |
 | `THE_SENTINEL` | 24 | 45 | 3 | 2250 | 1650 |
 | `THE_GATEKEEPER` | 27 | 45 | 3 | 2350 | 1750 |
+| `THE_ODDS` | 21 | 45 | 3 | 2400 | 1800 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by

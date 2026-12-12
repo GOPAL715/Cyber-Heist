@@ -112,5 +112,7 @@ public enum AchievementRequirement {
     /** Distance puzzles solved on missions (Phase 72). */
     DISTANCE_SOLVED,
     /** Distinct families with a solved mission puzzle (Phase 73). */
-    ALL_FAMILIES_SOLVED
+    ALL_FAMILIES_SOLVED,
+    /** Probability puzzles solved on missions (Phase 76). */
+    PROBABILITY_SOLVED
 }
