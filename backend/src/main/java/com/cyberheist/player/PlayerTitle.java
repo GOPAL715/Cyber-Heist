@@ -48,7 +48,8 @@ public enum PlayerTitle {
     CLOCK_SOLVED("Timekeeper", "Solve 10 clock puzzles."),
     EQUATION_SOLVED("Algebraist", "Solve 10 equation puzzles."),
     FRACTION_SOLVED("Numerator", "Solve 10 fraction puzzles."),
-    PRIME_SOLVED("Prime", "Solve 10 prime puzzles.");
+    PRIME_SOLVED("Prime", "Solve 10 prime puzzles."),
+    PERCENTAGE_SOLVED("Discounter", "Solve 10 percentage puzzles.");
 
     private final String displayName;
     private final String description;

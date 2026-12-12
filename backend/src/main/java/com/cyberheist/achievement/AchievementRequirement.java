@@ -68,5 +68,7 @@ public enum AchievementRequirement {
     /** Fraction puzzles solved on missions (Phase 48). */
     FRACTION_SOLVED,
     /** Prime puzzles solved on missions (Phase 49). */
-    PRIME_SOLVED
+    PRIME_SOLVED,
+    /** Percentage puzzles solved on missions (Phase 50). */
+    PERCENTAGE_SOLVED
 }

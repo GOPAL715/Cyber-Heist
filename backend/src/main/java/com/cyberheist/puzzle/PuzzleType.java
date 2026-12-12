@@ -27,7 +27,8 @@ public enum PuzzleType {
     CLOCK,
     EQUATION,
     FRACTION,
-    PRIME;
+    PRIME,
+    PERCENTAGE;
 
     /**
      * Short label used in player-facing messages.
@@ -53,6 +54,7 @@ public enum PuzzleType {
             case EQUATION -> "Equation";
             case FRACTION -> "Fraction";
             case PRIME -> "Prime";
+            case PERCENTAGE -> "Percentage";
         };
     }
 }
