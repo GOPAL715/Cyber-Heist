@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(34);
+        assertThat(bosses).hasSize(35);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -727,6 +727,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 26);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_FACTORIAL"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Revenant's stages are all-ELITE classics, returning harder — and it can be beaten")
+    void revenantUsesClassicElites() throws Exception {
+        String email = "boss_revenant@example.com";
+        String token = signInNewPlayer("boss_revenant", email);
+
+        JsonNode revenant = findBoss(getData(token, "/api/v1/player/bosses"), "THE_REVENANT");
+        assertThat(revenant).isNotNull();
+        assertThat(revenant.path("requiredLevel").asInt()).isEqualTo(29);
+        assertThat(revenant.path("stages")).hasSize(3);
+        assertThat(revenant.path("stages").get(0).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(revenant.path("stages").get(1).path("puzzleType").asText()).isEqualTo("PATTERN");
+        assertThat(revenant.path("stages").get(2).path("puzzleType").asText()).isEqualTo("LOGIC");
+
+        levelUpTo(email, 29);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_REVENANT"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

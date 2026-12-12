@@ -66,7 +66,8 @@ A cyberpunk-themed browser game.
 - **Phase 62** — ROOTS puzzle family, The Radical boss.
 - **Phase 63** — LOGARITHMS puzzle family, The Logarithm boss.
 - **Phase 64** — STATISTICS puzzle family, The Average boss.
-- **Phase 65 (current)** — FACTORIAL puzzle family, The Factorial boss.
+- **Phase 65** — FACTORIAL puzzle family, The Factorial boss.
+- **Phase 66 (current)** — The Revenant boss, Second Wind mission.
 
 Implemented gameplay loop:
 
@@ -625,7 +626,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: thirty-four bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: thirty-five bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -672,6 +673,7 @@ nothing hard-coded per boss.
 | `THE_LOGARITHM` | 18 | 45 | 3 | 1900 | 1300 |
 | `THE_AVERAGE` | 24 | 45 | 3 | 1950 | 1350 |
 | `THE_FACTORIAL` | 26 | 45 | 3 | 2000 | 1400 |
+| `THE_REVENANT` | 29 | 45 | 3 | 2100 | 1500 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a

@@ -44,8 +44,8 @@ class MissionProgressionIntegrationTest extends IntegrationTestSupport {
 
         List<String> played = new ArrayList<>();
 
-        // Generous loop guard: far more than the 15 seeded missions.
-        for (int attempt = 0; attempt < 50; attempt++) {
+        // Generous loop guard: far more than the seeded missions.
+        for (int attempt = 0; attempt < 80; attempt++) {
             List<String> startable = findStartableCodes(token);
             if (startable.isEmpty()) {
                 break;
@@ -63,10 +63,10 @@ class MissionProgressionIntegrationTest extends IntegrationTestSupport {
                 .isEmpty();
         assertThat(completedCodes(token))
                 .as("every seeded mission must be completable")
-                .hasSize(50);
+                .hasSize(51);
         assertThat(played)
                 .as("no mission may be started twice")
-                .hasSize(50)
+                .hasSize(51)
                 .doesNotHaveDuplicates();
     }
 
