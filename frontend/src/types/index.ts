@@ -141,6 +141,7 @@ export type PuzzleType =
   | 'ROUNDING'
   | 'ROOTS'
   | 'LOGARITHMS'
+  | 'STATISTICS'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

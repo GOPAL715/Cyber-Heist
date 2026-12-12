@@ -96,5 +96,7 @@ public enum AchievementRequirement {
     /** Root puzzles solved on missions (Phase 62). */
     ROOTS_SOLVED,
     /** Logarithm puzzles solved on missions (Phase 63). */
-    LOGARITHMS_SOLVED
+    LOGARITHMS_SOLVED,
+    /** Statistics puzzles solved on missions (Phase 64). */
+    STATISTICS_SOLVED
 }
