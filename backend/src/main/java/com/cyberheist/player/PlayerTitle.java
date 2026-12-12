@@ -60,7 +60,8 @@ public enum PlayerTitle {
     AREA_SOLVED("Geometer", "Solve 10 area puzzles."),
     VOLUME_SOLVED("Gauger", "Solve 10 volume puzzles."),
     DURATION_SOLVED("Chronologist", "Solve 10 duration puzzles."),
-    ROUNDING_SOLVED("Estimator", "Solve 10 rounding puzzles.");
+    ROUNDING_SOLVED("Estimator", "Solve 10 rounding puzzles."),
+    ROOTS_SOLVED("Radical", "Solve 10 root puzzles.");
 
     private final String displayName;
     private final String description;

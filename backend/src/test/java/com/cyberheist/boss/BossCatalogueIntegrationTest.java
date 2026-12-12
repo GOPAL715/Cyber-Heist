@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(30);
+        assertThat(bosses).hasSize(31);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -643,6 +643,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 20);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_APPROXIMATOR"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Radical's stages run roots, pattern, roots — and it can be beaten")
+    void radicalUsesRootsFamily() throws Exception {
+        String email = "boss_radical@example.com";
+        String token = signInNewPlayer("boss_radical", email);
+
+        JsonNode radical = findBoss(getData(token, "/api/v1/player/bosses"), "THE_RADICAL");
+        assertThat(radical).isNotNull();
+        assertThat(radical.path("requiredLevel").asInt()).isEqualTo(28);
+        assertThat(radical.path("stages")).hasSize(3);
+        assertThat(radical.path("stages").get(0).path("puzzleType").asText()).isEqualTo("ROOTS");
+        assertThat(radical.path("stages").get(1).path("puzzleType").asText()).isEqualTo("PATTERN");
+        assertThat(radical.path("stages").get(2).path("puzzleType").asText()).isEqualTo("ROOTS");
+
+        levelUpTo(email, 28);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_RADICAL"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

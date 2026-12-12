@@ -92,5 +92,7 @@ public enum AchievementRequirement {
     /** Duration puzzles solved on missions (Phase 60). */
     DURATION_SOLVED,
     /** Rounding puzzles solved on missions (Phase 61). */
-    ROUNDING_SOLVED
+    ROUNDING_SOLVED,
+    /** Root puzzles solved on missions (Phase 62). */
+    ROOTS_SOLVED
 }

@@ -37,6 +37,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   VOLUME: 'Volume',
   DURATION: 'Duration',
   ROUNDING: 'Rounding',
+  ROOTS: 'Roots',
 }
 
 /**

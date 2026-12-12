@@ -57,7 +57,8 @@ class PuzzleProviderContractTest {
                     new com.cyberheist.puzzle.provider.AreaPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.VolumePuzzleProvider(),
                     new com.cyberheist.puzzle.provider.DurationPuzzleProvider(),
-                    new com.cyberheist.puzzle.provider.RoundingPuzzleProvider()));
+                    new com.cyberheist.puzzle.provider.RoundingPuzzleProvider(),
+                    new com.cyberheist.puzzle.provider.RootsPuzzleProvider()));
 
     @Nested
     @DisplayName("registry")

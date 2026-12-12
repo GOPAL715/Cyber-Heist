@@ -39,7 +39,8 @@ public enum PuzzleType {
     AREA,
     VOLUME,
     DURATION,
-    ROUNDING;
+    ROUNDING,
+    ROOTS;
 
     /**
      * Short label used in player-facing messages.
@@ -77,6 +78,7 @@ public enum PuzzleType {
             case VOLUME -> "Volume";
             case DURATION -> "Duration";
             case ROUNDING -> "Rounding";
+            case ROOTS -> "Roots";
         };
     }
 }
