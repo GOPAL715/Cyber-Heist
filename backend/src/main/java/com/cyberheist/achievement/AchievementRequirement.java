@@ -74,5 +74,7 @@ public enum AchievementRequirement {
     /** GCD/LCM puzzles solved on missions (Phase 51). */
     GCDLCM_SOLVED,
     /** Temperature puzzles solved on missions (Phase 52). */
-    TEMPERATURE_SOLVED
+    TEMPERATURE_SOLVED,
+    /** Length puzzles solved on missions (Phase 53). */
+    LENGTH_SOLVED
 }

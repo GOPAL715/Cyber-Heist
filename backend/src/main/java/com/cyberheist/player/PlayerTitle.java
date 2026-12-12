@@ -51,7 +51,8 @@ public enum PlayerTitle {
     PRIME_SOLVED("Prime", "Solve 10 prime puzzles."),
     PERCENTAGE_SOLVED("Discounter", "Solve 10 percentage puzzles."),
     GCDLCM_SOLVED("Common Ground", "Solve 10 gcd/lcm puzzles."),
-    TEMPERATURE_SOLVED("Forecaster", "Solve 10 temperature puzzles.");
+    TEMPERATURE_SOLVED("Forecaster", "Solve 10 temperature puzzles."),
+    LENGTH_SOLVED("Surveyor", "Solve 10 length puzzles.");
 
     private final String displayName;
     private final String description;

@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(21);
+        assertThat(bosses).hasSize(22);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -454,6 +454,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 22);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_THERMOSTAT"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Ruler's stages run length, pattern, length — and it can be beaten")
+    void rulerUsesLengthFamily() throws Exception {
+        String email = "boss_ruler@example.com";
+        String token = signInNewPlayer("boss_ruler", email);
+
+        JsonNode ruler = findBoss(getData(token, "/api/v1/player/bosses"), "THE_RULER");
+        assertThat(ruler).isNotNull();
+        assertThat(ruler.path("requiredLevel").asInt()).isEqualTo(19);
+        assertThat(ruler.path("stages")).hasSize(3);
+        assertThat(ruler.path("stages").get(0).path("puzzleType").asText()).isEqualTo("LENGTH");
+        assertThat(ruler.path("stages").get(1).path("puzzleType").asText()).isEqualTo("PATTERN");
+        assertThat(ruler.path("stages").get(2).path("puzzleType").asText()).isEqualTo("LENGTH");
+
+        levelUpTo(email, 19);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_RULER"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
