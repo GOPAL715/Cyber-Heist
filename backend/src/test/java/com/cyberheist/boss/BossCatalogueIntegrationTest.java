@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(35);
+        assertThat(bosses).hasSize(36);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -748,6 +748,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 29);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_REVENANT"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Protractor's stages run angles, logic, angles — and it can be beaten")
+    void protractorUsesAnglesFamily() throws Exception {
+        String email = "boss_protractor@example.com";
+        String token = signInNewPlayer("boss_prot", email);
+
+        JsonNode protractor = findBoss(getData(token, "/api/v1/player/bosses"), "THE_PROTRACTOR");
+        assertThat(protractor).isNotNull();
+        assertThat(protractor.path("requiredLevel").asInt()).isEqualTo(14);
+        assertThat(protractor.path("stages")).hasSize(3);
+        assertThat(protractor.path("stages").get(0).path("puzzleType").asText()).isEqualTo("ANGLES");
+        assertThat(protractor.path("stages").get(1).path("puzzleType").asText()).isEqualTo("LOGIC");
+        assertThat(protractor.path("stages").get(2).path("puzzleType").asText()).isEqualTo("ANGLES");
+
+        levelUpTo(email, 14);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_PROTRACTOR"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

@@ -100,5 +100,7 @@ public enum AchievementRequirement {
     /** Statistics puzzles solved on missions (Phase 64). */
     STATISTICS_SOLVED,
     /** Factorial puzzles solved on missions (Phase 65). */
-    FACTORIAL_SOLVED
+    FACTORIAL_SOLVED,
+    /** Angle puzzles solved on missions (Phase 67). */
+    ANGLES_SOLVED
 }

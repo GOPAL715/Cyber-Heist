@@ -64,7 +64,8 @@ public enum PlayerTitle {
     ROOTS_SOLVED("Radical", "Solve 10 root puzzles."),
     LOGARITHMS_SOLVED("Decibel", "Solve 10 logarithm puzzles."),
     STATISTICS_SOLVED("Statistician", "Solve 10 statistics puzzles."),
-    FACTORIAL_SOLVED("Factorial", "Solve 10 factorial puzzles.");
+    FACTORIAL_SOLVED("Factorial", "Solve 10 factorial puzzles."),
+    ANGLES_SOLVED("Cartographer", "Solve 10 angle puzzles.");
 
     private final String displayName;
     private final String description;
