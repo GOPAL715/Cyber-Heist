@@ -71,7 +71,8 @@ A cyberpunk-themed browser game.
 - **Phase 67** — ANGLES puzzle family, The Protractor boss.
 - **Phase 68** — A1Z26 puzzle family, The Codebook boss.
 - **Phase 69** — ZONE puzzle family, The Meridian boss.
-- **Phase 70 (current)** — FUNCTIONS puzzle family, The Function boss.
+- **Phase 70** — FUNCTIONS puzzle family, The Function boss.
+- **Phase 71 (current)** — The Sentinel boss, Night Watch mission.
 
 Implemented gameplay loop:
 
@@ -634,7 +635,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: thirty-nine bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: forty bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -686,6 +687,7 @@ nothing hard-coded per boss.
 | `THE_CODEBOOK` | 10 | 45 | 3 | 2100 | 1500 |
 | `THE_MERIDIAN` | 22 | 45 | 3 | 2150 | 1550 |
 | `THE_FUNCTION` | 19 | 45 | 3 | 2200 | 1600 |
+| `THE_SENTINEL` | 24 | 45 | 3 | 2250 | 1650 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a

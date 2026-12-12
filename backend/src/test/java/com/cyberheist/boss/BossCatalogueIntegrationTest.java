@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(39);
+        assertThat(bosses).hasSize(40);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -832,6 +832,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 19);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_FUNCTION"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Sentinel's stages run timed, pattern, cipher at ELITE — and it can be beaten")
+    void sentinelUsesWatchElites() throws Exception {
+        String email = "boss_sentinel@example.com";
+        String token = signInNewPlayer("boss_sentinel", email);
+
+        JsonNode sentinel = findBoss(getData(token, "/api/v1/player/bosses"), "THE_SENTINEL");
+        assertThat(sentinel).isNotNull();
+        assertThat(sentinel.path("requiredLevel").asInt()).isEqualTo(24);
+        assertThat(sentinel.path("stages")).hasSize(3);
+        assertThat(sentinel.path("stages").get(0).path("puzzleType").asText()).isEqualTo("TIMED");
+        assertThat(sentinel.path("stages").get(1).path("puzzleType").asText()).isEqualTo("PATTERN");
+        assertThat(sentinel.path("stages").get(2).path("puzzleType").asText()).isEqualTo("CIPHER");
+
+        levelUpTo(email, 24);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_SENTINEL"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
