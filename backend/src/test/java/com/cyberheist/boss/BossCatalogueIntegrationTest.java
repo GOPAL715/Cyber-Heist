@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(31);
+        assertThat(bosses).hasSize(32);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -664,6 +664,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 28);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_RADICAL"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Logarithm's stages run logarithms, logic, logarithms — and it can be beaten")
+    void logarithmUsesLogarithmsFamily() throws Exception {
+        String email = "boss_logarithm@example.com";
+        String token = signInNewPlayer("boss_log", email);
+
+        JsonNode logarithm = findBoss(getData(token, "/api/v1/player/bosses"), "THE_LOGARITHM");
+        assertThat(logarithm).isNotNull();
+        assertThat(logarithm.path("requiredLevel").asInt()).isEqualTo(18);
+        assertThat(logarithm.path("stages")).hasSize(3);
+        assertThat(logarithm.path("stages").get(0).path("puzzleType").asText()).isEqualTo("LOGARITHMS");
+        assertThat(logarithm.path("stages").get(1).path("puzzleType").asText()).isEqualTo("LOGIC");
+        assertThat(logarithm.path("stages").get(2).path("puzzleType").asText()).isEqualTo("LOGARITHMS");
+
+        levelUpTo(email, 18);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_LOGARITHM"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

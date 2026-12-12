@@ -141,6 +141,7 @@ public class PlayerStatsService {
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.DURATION_SOLVED, PuzzleType.DURATION);
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.ROUNDING_SOLVED, PuzzleType.ROUNDING);
         measurePuzzleFamily(builder, userId, needed, AchievementRequirement.ROOTS_SOLVED, PuzzleType.ROOTS);
+        measurePuzzleFamily(builder, userId, needed, AchievementRequirement.LOGARITHMS_SOLVED, PuzzleType.LOGARITHMS);
         boolean wantsPerfectDays = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_DAYS);
         boolean wantsPerfectWeeks = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_WEEKS);
         boolean wantsPerfectMonths = needed.contains(AchievementRequirement.PERFECT_PRESTIGE_MONTHS);
