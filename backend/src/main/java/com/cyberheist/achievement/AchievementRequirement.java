@@ -80,5 +80,7 @@ public enum AchievementRequirement {
     /** Weight puzzles solved on missions (Phase 54). */
     WEIGHT_SOLVED,
     /** Power puzzles solved on missions (Phase 55). */
-    POWERS_SOLVED
+    POWERS_SOLVED,
+    /** Speed puzzles solved on missions (Phase 56). */
+    SPEED_SOLVED
 }

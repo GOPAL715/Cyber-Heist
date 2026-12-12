@@ -133,6 +133,7 @@ export type PuzzleType =
   | 'LENGTH'
   | 'WEIGHT'
   | 'POWERS'
+  | 'SPEED'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

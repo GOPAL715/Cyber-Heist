@@ -51,7 +51,8 @@ class PuzzleProviderContractTest {
                     new com.cyberheist.puzzle.provider.TemperaturePuzzleProvider(),
                     new com.cyberheist.puzzle.provider.LengthPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.WeightPuzzleProvider(),
-                    new com.cyberheist.puzzle.provider.PowersPuzzleProvider()));
+                    new com.cyberheist.puzzle.provider.PowersPuzzleProvider(),
+                    new com.cyberheist.puzzle.provider.SpeedPuzzleProvider()));
 
     @Nested
     @DisplayName("registry")

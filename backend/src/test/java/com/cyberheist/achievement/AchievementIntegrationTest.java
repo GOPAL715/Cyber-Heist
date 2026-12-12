@@ -159,7 +159,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.boss.Boss::getCode))
                 .map(com.cyberheist.boss.Boss::getId)
                 .toList();
-        assertThat(bossIds).hasSize(24);
+        assertThat(bossIds).hasSize(25);
 
         // Eight distinct victories, then two repeats of the first boss:
         // ten victory rows, still eight distinct bosses.
@@ -244,7 +244,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.mission.Mission::getCode))
                 .map(com.cyberheist.mission.Mission::getId)
                 .toList();
-        assertThat(missionIds).hasSize(40);
+        assertThat(missionIds).hasSize(41);
         for (int i = 0; i < 24; i++) {
             var progress = new com.cyberheist.mission.MissionProgress(
                     UUID.randomUUID(), userId, missionIds.get(i));
@@ -753,6 +753,36 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
             if ("POWERS_SOLVED".equals(title.path("code").asText())) {
                 owned = title.path("owned").asBoolean();
                 assertThat(title.path("name").asText()).isEqualTo("Exponential");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
+    @Test
+    @DisplayName("speed solves accumulate to Velocity at ten, granting its title")
+    void speedSolvedCapstone() throws Exception {
+        String email = "ach_speed@example.com";
+        String token = signInNewPlayer("ach_speed", email);
+        UUID userId = userIdOf(email);
+        UUID missionId = missionId("SPEED_LIMIT");
+
+        for (int i = 1; i <= 9; i++) {
+            seedSolvedAttempt(userId, missionId, i, PuzzleType.SPEED);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "SPEED_SOLVED");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(9);
+
+        seedSolvedAttempt(userId, missionId, 10, PuzzleType.SPEED);
+        assertThat(find(getData(token, CATALOGUE), "SPEED_SOLVED").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("SPEED_SOLVED".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Velocity");
             }
         }
         assertThat(owned).isTrue();
