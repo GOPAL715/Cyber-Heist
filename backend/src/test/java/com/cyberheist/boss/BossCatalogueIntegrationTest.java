@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(19);
+        assertThat(bosses).hasSize(20);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -412,6 +412,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 23);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_BARGAIN"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Factor's stages run gcdlcm, pattern, gcdlcm — and it can be beaten")
+    void factorUsesGcdLcmFamily() throws Exception {
+        String email = "boss_factor@example.com";
+        String token = signInNewPlayer("boss_factor", email);
+
+        JsonNode factor = findBoss(getData(token, "/api/v1/player/bosses"), "THE_FACTOR");
+        assertThat(factor).isNotNull();
+        assertThat(factor.path("requiredLevel").asInt()).isEqualTo(21);
+        assertThat(factor.path("stages")).hasSize(3);
+        assertThat(factor.path("stages").get(0).path("puzzleType").asText()).isEqualTo("GCDLCM");
+        assertThat(factor.path("stages").get(1).path("puzzleType").asText()).isEqualTo("PATTERN");
+        assertThat(factor.path("stages").get(2).path("puzzleType").asText()).isEqualTo("GCDLCM");
+
+        levelUpTo(email, 21);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_FACTOR"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

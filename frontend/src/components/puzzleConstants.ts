@@ -26,6 +26,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   FRACTION: 'Fraction',
   PRIME: 'Prime',
   PERCENTAGE: 'Percentage',
+  GCDLCM: 'GCD/LCM',
 }
 
 /**

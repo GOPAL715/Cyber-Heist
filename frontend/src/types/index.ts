@@ -128,6 +128,7 @@ export type PuzzleType =
   | 'FRACTION'
   | 'PRIME'
   | 'PERCENTAGE'
+  | 'GCDLCM'
 
 /**
  * A mission as the server presents it, already decorated with the caller's
