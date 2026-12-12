@@ -43,6 +43,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   FACTORIAL: 'Factorial',
   ANGLES: 'Angles',
   A1Z26: 'A1Z26',
+  ZONE: 'Time zones',
 }
 
 /**

@@ -145,6 +145,7 @@ export type PuzzleType =
   | 'FACTORIAL'
   | 'ANGLES'
   | 'A1Z26'
+  | 'ZONE'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

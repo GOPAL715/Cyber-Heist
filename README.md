@@ -69,7 +69,8 @@ A cyberpunk-themed browser game.
 - **Phase 65** — FACTORIAL puzzle family, The Factorial boss.
 - **Phase 66** — The Revenant boss, Second Wind mission.
 - **Phase 67** — ANGLES puzzle family, The Protractor boss.
-- **Phase 68 (current)** — A1Z26 puzzle family, The Codebook boss.
+- **Phase 68** — A1Z26 puzzle family, The Codebook boss.
+- **Phase 69 (current)** — ZONE puzzle family, The Meridian boss.
 
 Implemented gameplay loop:
 
@@ -225,6 +226,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `FACTORIAL` | `puzzle/provider/FactorialPuzzleProvider.java` | Factorial arithmetic (n! ±/× tail) and inverse factorials | 120–210 s |
 | `ANGLES` | `puzzle/provider/AnglesPuzzleProvider.java` | Degrees↔radians: simplified pi fractions and two-decimal radians | 120–210 s |
 | `A1Z26` | `puzzle/provider/A1z26PuzzleProvider.java` | Decode letter-position numbers to words; encode words to numbers (HARD) | 120–210 s |
+| `ZONE` | `puzzle/provider/ZonePuzzleProvider.java` | Convert UTC times between zones, half-hours and two-hop routes | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -630,7 +632,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: thirty-seven bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: thirty-eight bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -680,6 +682,7 @@ nothing hard-coded per boss.
 | `THE_REVENANT` | 29 | 45 | 3 | 2100 | 1500 |
 | `THE_PROTRACTOR` | 14 | 45 | 3 | 2050 | 1450 |
 | `THE_CODEBOOK` | 10 | 45 | 3 | 2100 | 1500 |
+| `THE_MERIDIAN` | 22 | 45 | 3 | 2150 | 1550 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
