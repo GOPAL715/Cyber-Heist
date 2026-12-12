@@ -159,7 +159,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.boss.Boss::getCode))
                 .map(com.cyberheist.boss.Boss::getId)
                 .toList();
-        assertThat(bossIds).hasSize(38);
+        assertThat(bossIds).hasSize(39);
 
         // Eight distinct victories, then two repeats of the first boss:
         // ten victory rows, still eight distinct bosses.
@@ -244,7 +244,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.mission.Mission::getCode))
                 .map(com.cyberheist.mission.Mission::getId)
                 .toList();
-        assertThat(missionIds).hasSize(54);
+        assertThat(missionIds).hasSize(55);
         for (int i = 0; i < 24; i++) {
             var progress = new com.cyberheist.mission.MissionProgress(
                     UUID.randomUUID(), userId, missionIds.get(i));
@@ -1143,6 +1143,36 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
             if ("ZONE_SOLVED".equals(title.path("code").asText())) {
                 owned = title.path("owned").asBoolean();
                 assertThat(title.path("name").asText()).isEqualTo("Globetrotter");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
+    @Test
+    @DisplayName("function solves accumulate to Evaluator at ten, granting its title")
+    void functionsSolvedCapstone() throws Exception {
+        String email = "ach_functions@example.com";
+        String token = signInNewPlayer("ach_func", email);
+        UUID userId = userIdOf(email);
+        UUID missionId = missionId("FUNCTION_CALL");
+
+        for (int i = 1; i <= 9; i++) {
+            seedSolvedAttempt(userId, missionId, i, PuzzleType.FUNCTIONS);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "FUNCTIONS_SOLVED");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(9);
+
+        seedSolvedAttempt(userId, missionId, 10, PuzzleType.FUNCTIONS);
+        assertThat(find(getData(token, CATALOGUE), "FUNCTIONS_SOLVED").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("FUNCTIONS_SOLVED".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Evaluator");
             }
         }
         assertThat(owned).isTrue();

@@ -46,7 +46,8 @@ public enum PuzzleType {
     FACTORIAL,
     ANGLES,
     A1Z26,
-    ZONE;
+    ZONE,
+    FUNCTIONS;
 
     /**
      * Short label used in player-facing messages.
@@ -91,6 +92,7 @@ public enum PuzzleType {
             case ANGLES -> "Angles";
             case A1Z26 -> "A1Z26";
             case ZONE -> "Time zones";
+            case FUNCTIONS -> "Functions";
         };
     }
 }

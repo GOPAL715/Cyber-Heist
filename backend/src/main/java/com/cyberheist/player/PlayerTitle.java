@@ -67,7 +67,8 @@ public enum PlayerTitle {
     FACTORIAL_SOLVED("Factorial", "Solve 10 factorial puzzles."),
     ANGLES_SOLVED("Cartographer", "Solve 10 angle puzzles."),
     A1Z26_SOLVED("Decoder", "Solve 10 a1z26 puzzles."),
-    ZONE_SOLVED("Globetrotter", "Solve 10 time-zone puzzles.");
+    ZONE_SOLVED("Globetrotter", "Solve 10 time-zone puzzles."),
+    FUNCTIONS_SOLVED("Evaluator", "Solve 10 function puzzles.");
 
     private final String displayName;
     private final String description;
