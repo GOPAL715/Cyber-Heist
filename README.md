@@ -75,7 +75,8 @@ A cyberpunk-themed browser game.
 - **Phase 71** — The Sentinel boss, Night Watch mission.
 - **Phase 72** — DISTANCE puzzle family, The Gap boss.
 - **Phase 73** — Every Family capstone achievement.
-- **Phase 74 (current)** — The Gatekeeper boss, Gate Crash mission.
+- **Phase 74** — The Gatekeeper boss, Gate Crash mission.
+- **Phase 75 (current)** — Hot-path indexes for milestone evaluation queries.
 
 Implemented gameplay loop:
 
