@@ -74,7 +74,8 @@ public enum PlayerTitle {
     PROBABILITY_SOLVED("Bookmaker", "Solve 10 probability puzzles."),
     ALL_BOSSES("Vanquisher", "Defeat every boss."),
     VIETA_SOLVED("Symmetric", "Solve 10 vieta puzzles."),
-    HEX_SOLVED("Hexadecimal", "Solve 10 hex puzzles.");
+    HEX_SOLVED("Hexadecimal", "Solve 10 hex puzzles."),
+    FIBONACCI_SOLVED("Spiral", "Solve 10 fibonacci puzzles.");
 
     private final String displayName;
     private final String description;

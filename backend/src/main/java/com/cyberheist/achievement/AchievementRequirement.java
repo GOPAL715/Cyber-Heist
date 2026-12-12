@@ -118,5 +118,7 @@ public enum AchievementRequirement {
     /** Vieta puzzles solved on missions (Phase 79). */
     VIETA_SOLVED,
     /** Hex puzzles solved on missions (Phase 80). */
-    HEX_SOLVED
+    HEX_SOLVED,
+    /** Fibonacci puzzles solved on missions (Phase 82). */
+    FIBONACCI_SOLVED
 }

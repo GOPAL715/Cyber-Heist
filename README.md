@@ -82,7 +82,8 @@ A cyberpunk-themed browser game.
 - **Phase 78** — Every Boss capstone achievement.
 - **Phase 79** — VIETA puzzle family, Vieta boss.
 - **Phase 80** — HEX puzzle family, The Hexadecimal boss.
-- **Phase 81 (current)** — The Observer boss, Glass House mission.
+- **Phase 81** — The Observer boss, Glass House mission.
+- **Phase 82 (current)** — FIBONACCI puzzle family, The Golden Ratio boss.
 
 Implemented gameplay loop:
 
@@ -244,6 +245,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `PROBABILITY` | `puzzle/provider/ProbabilityPuzzleProvider.java` | Exact fraction odds from a shown bag, with/without replacement | 120–210 s |
 | `VIETA` | `puzzle/provider/VietaPuzzleProvider.java` | Vieta's formulas: sum/product of roots, the other root | 120–210 s |
 | `HEX` | `puzzle/provider/HexPuzzleProvider.java` | Hex↔decimal conversion and hex addition answered in decimal | 120–210 s |
+| `FIBONACCI` | `puzzle/provider/FibonacciPuzzleProvider.java` | Continue a generalized Fibonacci recurrence (any two seeds) | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -649,7 +651,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: forty-seven bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: forty-eight bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -708,6 +710,7 @@ nothing hard-coded per boss.
 | `THE_VIETA` | 23 | 45 | 3 | 2500 | 1900 |
 | `THE_HEXADECIMAL` | 19 | 45 | 3 | 2550 | 1950 |
 | `THE_OBSERVER` | 20 | 45 | 3 | 2600 | 2000 |
+| `THE_GOLDEN_RATIO` | 27 | 45 | 3 | 2650 | 2050 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by

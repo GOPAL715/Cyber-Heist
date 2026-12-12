@@ -69,7 +69,8 @@ class PuzzleProviderContractTest {
                     new com.cyberheist.puzzle.provider.DistancePuzzleProvider(),
                     new com.cyberheist.puzzle.provider.ProbabilityPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.VietaPuzzleProvider(),
-                    new com.cyberheist.puzzle.provider.HexPuzzleProvider()));
+                    new com.cyberheist.puzzle.provider.HexPuzzleProvider(),
+                    new com.cyberheist.puzzle.provider.FibonacciPuzzleProvider()));
 
     @Nested
     @DisplayName("registry")

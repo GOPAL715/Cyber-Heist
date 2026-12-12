@@ -51,7 +51,8 @@ public enum PuzzleType {
     DISTANCE,
     PROBABILITY,
     VIETA,
-    HEX;
+    HEX,
+    FIBONACCI;
 
     /**
      * Short label used in player-facing messages.
@@ -101,6 +102,7 @@ public enum PuzzleType {
             case PROBABILITY -> "Probability";
             case VIETA -> "Vieta";
             case HEX -> "Hex";
+            case FIBONACCI -> "Fibonacci";
         };
     }
 }

@@ -151,6 +151,7 @@ export type PuzzleType =
   | 'PROBABILITY'
   | 'VIETA'
   | 'HEX'
+  | 'FIBONACCI'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(47);
+        assertThat(bosses).hasSize(48);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1000,6 +1000,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 20);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_OBSERVER"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Golden Ratio's stages run fibonacci, sequence, fibonacci — and it can be beaten")
+    void goldenRatioUsesFibonacciFamily() throws Exception {
+        String email = "boss_golden@example.com";
+        String token = signInNewPlayer("boss_golden", email);
+
+        JsonNode golden = findBoss(getData(token, "/api/v1/player/bosses"), "THE_GOLDEN_RATIO");
+        assertThat(golden).isNotNull();
+        assertThat(golden.path("requiredLevel").asInt()).isEqualTo(27);
+        assertThat(golden.path("stages")).hasSize(3);
+        assertThat(golden.path("stages").get(0).path("puzzleType").asText()).isEqualTo("FIBONACCI");
+        assertThat(golden.path("stages").get(1).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(golden.path("stages").get(2).path("puzzleType").asText()).isEqualTo("FIBONACCI");
+
+        levelUpTo(email, 27);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_GOLDEN_RATIO"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
