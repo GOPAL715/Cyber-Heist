@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(25);
+        assertThat(bosses).hasSize(26);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -538,6 +538,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 13);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_VELOCITY"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Combinator's stages run combinatorics, logic, combinatorics — and it can be beaten")
+    void combinatorUsesCombinatoricsFamily() throws Exception {
+        String email = "boss_combinator@example.com";
+        String token = signInNewPlayer("boss_comb", email);
+
+        JsonNode combinator = findBoss(getData(token, "/api/v1/player/bosses"), "THE_COMBINATOR");
+        assertThat(combinator).isNotNull();
+        assertThat(combinator.path("requiredLevel").asInt()).isEqualTo(11);
+        assertThat(combinator.path("stages")).hasSize(3);
+        assertThat(combinator.path("stages").get(0).path("puzzleType").asText()).isEqualTo("COMBINATORICS");
+        assertThat(combinator.path("stages").get(1).path("puzzleType").asText()).isEqualTo("LOGIC");
+        assertThat(combinator.path("stages").get(2).path("puzzleType").asText()).isEqualTo("COMBINATORICS");
+
+        levelUpTo(email, 11);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_COMBINATOR"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

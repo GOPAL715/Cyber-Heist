@@ -34,7 +34,8 @@ public enum PuzzleType {
     LENGTH,
     WEIGHT,
     POWERS,
-    SPEED;
+    SPEED,
+    COMBINATORICS;
 
     /**
      * Short label used in player-facing messages.
@@ -67,6 +68,7 @@ public enum PuzzleType {
             case WEIGHT -> "Weight";
             case POWERS -> "Powers";
             case SPEED -> "Speed";
+            case COMBINATORICS -> "Combinatorics";
         };
     }
 }

@@ -55,7 +55,8 @@ public enum PlayerTitle {
     LENGTH_SOLVED("Surveyor", "Solve 10 length puzzles."),
     WEIGHT_SOLVED("Heavyweight", "Solve 10 weight puzzles."),
     POWERS_SOLVED("Exponential", "Solve 10 power puzzles."),
-    SPEED_SOLVED("Velocity", "Solve 10 speed puzzles.");
+    SPEED_SOLVED("Velocity", "Solve 10 speed puzzles."),
+    COMBINATORICS_SOLVED("Combinatorialist", "Solve 10 combinatorics puzzles.");
 
     private final String displayName;
     private final String description;
