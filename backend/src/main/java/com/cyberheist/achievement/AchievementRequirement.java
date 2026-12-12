@@ -86,5 +86,7 @@ public enum AchievementRequirement {
     /** Combinatorics puzzles solved on missions (Phase 57). */
     COMBINATORICS_SOLVED,
     /** Area puzzles solved on missions (Phase 58). */
-    AREA_SOLVED
+    AREA_SOLVED,
+    /** Volume puzzles solved on missions (Phase 59). */
+    VOLUME_SOLVED
 }

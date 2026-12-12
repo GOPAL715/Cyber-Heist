@@ -136,6 +136,7 @@ export type PuzzleType =
   | 'SPEED'
   | 'COMBINATORICS'
   | 'AREA'
+  | 'VOLUME'
 
 /**
  * A mission as the server presents it, already decorated with the caller's
