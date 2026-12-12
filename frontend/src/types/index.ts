@@ -126,6 +126,7 @@ export type PuzzleType =
   | 'CLOCK'
   | 'EQUATION'
   | 'FRACTION'
+  | 'PRIME'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

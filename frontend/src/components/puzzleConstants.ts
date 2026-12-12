@@ -24,6 +24,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   CLOCK: 'Clock',
   EQUATION: 'Equation',
   FRACTION: 'Fraction',
+  PRIME: 'Prime',
 }
 
 /**

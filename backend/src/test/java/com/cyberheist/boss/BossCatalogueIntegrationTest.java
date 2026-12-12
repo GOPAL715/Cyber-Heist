@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(17);
+        assertThat(bosses).hasSize(18);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -370,6 +370,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 25);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_DIVIDER"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Indivisible's stages run prime, sequence, prime — and it can be beaten")
+    void indivisibleUsesPrimeFamily() throws Exception {
+        String email = "boss_indivisible@example.com";
+        String token = signInNewPlayer("boss_indiv", email);
+
+        JsonNode indivisible = findBoss(getData(token, "/api/v1/player/bosses"), "THE_INDIVISIBLE");
+        assertThat(indivisible).isNotNull();
+        assertThat(indivisible.path("requiredLevel").asInt()).isEqualTo(26);
+        assertThat(indivisible.path("stages")).hasSize(3);
+        assertThat(indivisible.path("stages").get(0).path("puzzleType").asText()).isEqualTo("PRIME");
+        assertThat(indivisible.path("stages").get(1).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(indivisible.path("stages").get(2).path("puzzleType").asText()).isEqualTo("PRIME");
+
+        levelUpTo(email, 26);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_INDIVISIBLE"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
