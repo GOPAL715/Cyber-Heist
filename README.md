@@ -74,7 +74,8 @@ A cyberpunk-themed browser game.
 - **Phase 70** — FUNCTIONS puzzle family, The Function boss.
 - **Phase 71** — The Sentinel boss, Night Watch mission.
 - **Phase 72** — DISTANCE puzzle family, The Gap boss.
-- **Phase 73 (current)** — Every Family capstone achievement.
+- **Phase 73** — Every Family capstone achievement.
+- **Phase 74 (current)** — The Gatekeeper boss, Gate Crash mission.
 
 Implemented gameplay loop:
 
@@ -638,7 +639,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: forty-one bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: forty-two bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -691,6 +692,7 @@ nothing hard-coded per boss.
 | `THE_MERIDIAN` | 22 | 45 | 3 | 2150 | 1550 |
 | `THE_FUNCTION` | 19 | 45 | 3 | 2200 | 1600 |
 | `THE_SENTINEL` | 24 | 45 | 3 | 2250 | 1650 |
+| `THE_GATEKEEPER` | 27 | 45 | 3 | 2350 | 1750 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
