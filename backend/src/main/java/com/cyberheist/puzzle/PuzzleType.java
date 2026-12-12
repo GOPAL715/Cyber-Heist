@@ -31,7 +31,8 @@ public enum PuzzleType {
     PERCENTAGE,
     GCDLCM,
     TEMPERATURE,
-    LENGTH;
+    LENGTH,
+    WEIGHT;
 
     /**
      * Short label used in player-facing messages.
@@ -61,6 +62,7 @@ public enum PuzzleType {
             case GCDLCM -> "GCD/LCM";
             case TEMPERATURE -> "Temperature";
             case LENGTH -> "Length";
+            case WEIGHT -> "Weight";
         };
     }
 }

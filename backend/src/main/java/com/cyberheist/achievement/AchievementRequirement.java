@@ -76,5 +76,7 @@ public enum AchievementRequirement {
     /** Temperature puzzles solved on missions (Phase 52). */
     TEMPERATURE_SOLVED,
     /** Length puzzles solved on missions (Phase 53). */
-    LENGTH_SOLVED
+    LENGTH_SOLVED,
+    /** Weight puzzles solved on missions (Phase 54). */
+    WEIGHT_SOLVED
 }

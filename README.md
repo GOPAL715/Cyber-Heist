@@ -54,7 +54,8 @@ A cyberpunk-themed browser game.
 - **Phase 50** — PERCENTAGE puzzle family, The Bargain boss.
 - **Phase 51** — GCDLCM puzzle family, The Factor boss.
 - **Phase 52** — TEMPERATURE puzzle family, The Thermostat boss.
-- **Phase 53 (current)** — LENGTH puzzle family, The Ruler boss.
+- **Phase 53** — LENGTH puzzle family, The Ruler boss.
+- **Phase 54 (current)** — WEIGHT puzzle family, The Scale boss.
 
 Implemented gameplay loop:
 
@@ -196,6 +197,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `GCDLCM` | `puzzle/provider/GcdLcmPuzzleProvider.java` | Greatest common divisor (pair/triple) or least common multiple | 120–210 s |
 | `TEMPERATURE` | `puzzle/provider/TemperaturePuzzleProvider.java` | Convert between °C, °F and K (ELITE chains °F→K) | 120–210 s |
 | `LENGTH` | `puzzle/provider/LengthPuzzleProvider.java` | Convert m/cm/km, and inches at the exact 2.54 factor (ELITE) | 120–210 s |
+| `WEIGHT` | `puzzle/provider/WeightPuzzleProvider.java` | Convert g/kg, and lb↔kg at the exact 0.45359237 factor | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -601,7 +603,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: twenty-two bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: twenty-three bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -636,6 +638,7 @@ nothing hard-coded per boss.
 | `THE_FACTOR` | 21 | 45 | 3 | 1300 | 800 |
 | `THE_THERMOSTAT` | 22 | 45 | 3 | 1350 | 820 |
 | `THE_RULER` | 19 | 45 | 3 | 1400 | 850 |
+| `THE_SCALE` | 17 | 45 | 3 | 1450 | 900 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a

@@ -131,6 +131,7 @@ export type PuzzleType =
   | 'GCDLCM'
   | 'TEMPERATURE'
   | 'LENGTH'
+  | 'WEIGHT'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

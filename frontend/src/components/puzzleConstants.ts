@@ -29,6 +29,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   GCDLCM: 'GCD/LCM',
   TEMPERATURE: 'Temperature',
   LENGTH: 'Length',
+  WEIGHT: 'Weight',
 }
 
 /**
