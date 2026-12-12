@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(40);
+        assertThat(bosses).hasSize(41);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -853,6 +853,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 24);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_SENTINEL"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Gap's stages run distance, sequence, distance — and it can be beaten")
+    void gapUsesDistanceFamily() throws Exception {
+        String email = "boss_gap@example.com";
+        String token = signInNewPlayer("boss_gap", email);
+
+        JsonNode gap = findBoss(getData(token, "/api/v1/player/bosses"), "THE_GAP");
+        assertThat(gap).isNotNull();
+        assertThat(gap.path("requiredLevel").asInt()).isEqualTo(25);
+        assertThat(gap.path("stages")).hasSize(3);
+        assertThat(gap.path("stages").get(0).path("puzzleType").asText()).isEqualTo("DISTANCE");
+        assertThat(gap.path("stages").get(1).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(gap.path("stages").get(2).path("puzzleType").asText()).isEqualTo("DISTANCE");
+
+        levelUpTo(email, 25);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_GAP"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

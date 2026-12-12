@@ -147,6 +147,7 @@ export type PuzzleType =
   | 'A1Z26'
   | 'ZONE'
   | 'FUNCTIONS'
+  | 'DISTANCE'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

@@ -108,5 +108,7 @@ public enum AchievementRequirement {
     /** Time-zone puzzles solved on missions (Phase 69). */
     ZONE_SOLVED,
     /** Function puzzles solved on missions (Phase 70). */
-    FUNCTIONS_SOLVED
+    FUNCTIONS_SOLVED,
+    /** Distance puzzles solved on missions (Phase 72). */
+    DISTANCE_SOLVED
 }

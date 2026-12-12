@@ -47,7 +47,8 @@ public enum PuzzleType {
     ANGLES,
     A1Z26,
     ZONE,
-    FUNCTIONS;
+    FUNCTIONS,
+    DISTANCE;
 
     /**
      * Short label used in player-facing messages.
@@ -93,6 +94,7 @@ public enum PuzzleType {
             case A1Z26 -> "A1Z26";
             case ZONE -> "Time zones";
             case FUNCTIONS -> "Functions";
+            case DISTANCE -> "Distance";
         };
     }
 }

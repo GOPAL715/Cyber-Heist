@@ -45,6 +45,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   A1Z26: 'A1Z26',
   ZONE: 'Time zones',
   FUNCTIONS: 'Functions',
+  DISTANCE: 'Distance',
 }
 
 /**

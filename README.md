@@ -72,7 +72,8 @@ A cyberpunk-themed browser game.
 - **Phase 68** — A1Z26 puzzle family, The Codebook boss.
 - **Phase 69** — ZONE puzzle family, The Meridian boss.
 - **Phase 70** — FUNCTIONS puzzle family, The Function boss.
-- **Phase 71 (current)** — The Sentinel boss, Night Watch mission.
+- **Phase 71** — The Sentinel boss, Night Watch mission.
+- **Phase 72 (current)** — DISTANCE puzzle family, The Gap boss.
 
 Implemented gameplay loop:
 
@@ -230,6 +231,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `A1Z26` | `puzzle/provider/A1z26PuzzleProvider.java` | Decode letter-position numbers to words; encode words to numbers (HARD) | 120–210 s |
 | `ZONE` | `puzzle/provider/ZonePuzzleProvider.java` | Convert UTC times between zones, half-hours and two-hop routes | 120–210 s |
 | `FUNCTIONS` | `puzzle/provider/FunctionsPuzzleProvider.java` | Evaluate f(x) (linear/quadratic), compose f(g(x)), invert f | 120–210 s |
+| `DISTANCE` | `puzzle/provider/DistancePuzzleProvider.java` | Axis distance, midpoints, and exact Pythagorean spans | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -635,7 +637,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: forty bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: forty-one bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -688,6 +690,7 @@ nothing hard-coded per boss.
 | `THE_MERIDIAN` | 22 | 45 | 3 | 2150 | 1550 |
 | `THE_FUNCTION` | 19 | 45 | 3 | 2200 | 1600 |
 | `THE_SENTINEL` | 24 | 45 | 3 | 2250 | 1650 |
+| `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a
