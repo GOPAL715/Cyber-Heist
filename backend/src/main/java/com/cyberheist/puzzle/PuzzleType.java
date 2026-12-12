@@ -44,7 +44,8 @@ public enum PuzzleType {
     LOGARITHMS,
     STATISTICS,
     FACTORIAL,
-    ANGLES;
+    ANGLES,
+    A1Z26;
 
     /**
      * Short label used in player-facing messages.
@@ -87,6 +88,7 @@ public enum PuzzleType {
             case STATISTICS -> "Statistics";
             case FACTORIAL -> "Factorial";
             case ANGLES -> "Angles";
+            case A1Z26 -> "A1Z26";
         };
     }
 }
