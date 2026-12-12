@@ -159,7 +159,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.boss.Boss::getCode))
                 .map(com.cyberheist.boss.Boss::getId)
                 .toList();
-        assertThat(bossIds).hasSize(23);
+        assertThat(bossIds).hasSize(24);
 
         // Eight distinct victories, then two repeats of the first boss:
         // ten victory rows, still eight distinct bosses.
@@ -244,7 +244,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.mission.Mission::getCode))
                 .map(com.cyberheist.mission.Mission::getId)
                 .toList();
-        assertThat(missionIds).hasSize(39);
+        assertThat(missionIds).hasSize(40);
         for (int i = 0; i < 24; i++) {
             var progress = new com.cyberheist.mission.MissionProgress(
                     UUID.randomUUID(), userId, missionIds.get(i));
@@ -723,6 +723,36 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
             if ("WEIGHT_SOLVED".equals(title.path("code").asText())) {
                 owned = title.path("owned").asBoolean();
                 assertThat(title.path("name").asText()).isEqualTo("Heavyweight");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
+    @Test
+    @DisplayName("power solves accumulate to Exponential at ten, granting its title")
+    void powersSolvedCapstone() throws Exception {
+        String email = "ach_powers@example.com";
+        String token = signInNewPlayer("ach_powers", email);
+        UUID userId = userIdOf(email);
+        UUID missionId = missionId("COMPOUND_INTEREST");
+
+        for (int i = 1; i <= 9; i++) {
+            seedSolvedAttempt(userId, missionId, i, PuzzleType.POWERS);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "POWERS_SOLVED");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(9);
+
+        seedSolvedAttempt(userId, missionId, 10, PuzzleType.POWERS);
+        assertThat(find(getData(token, CATALOGUE), "POWERS_SOLVED").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("POWERS_SOLVED".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Exponential");
             }
         }
         assertThat(owned).isTrue();

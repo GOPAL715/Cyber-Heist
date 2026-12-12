@@ -50,7 +50,8 @@ class PuzzleProviderContractTest {
                     new com.cyberheist.puzzle.provider.GcdLcmPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.TemperaturePuzzleProvider(),
                     new com.cyberheist.puzzle.provider.LengthPuzzleProvider(),
-                    new com.cyberheist.puzzle.provider.WeightPuzzleProvider()));
+                    new com.cyberheist.puzzle.provider.WeightPuzzleProvider(),
+                    new com.cyberheist.puzzle.provider.PowersPuzzleProvider()));
 
     @Nested
     @DisplayName("registry")

@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(23);
+        assertThat(bosses).hasSize(24);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -496,6 +496,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 17);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_SCALE"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Exponent's stages run powers, cipher, powers — and it can be beaten")
+    void exponentUsesPowersFamily() throws Exception {
+        String email = "boss_exponent@example.com";
+        String token = signInNewPlayer("boss_exp", email);
+
+        JsonNode exponent = findBoss(getData(token, "/api/v1/player/bosses"), "THE_EXPONENT");
+        assertThat(exponent).isNotNull();
+        assertThat(exponent.path("requiredLevel").asInt()).isEqualTo(15);
+        assertThat(exponent.path("stages")).hasSize(3);
+        assertThat(exponent.path("stages").get(0).path("puzzleType").asText()).isEqualTo("POWERS");
+        assertThat(exponent.path("stages").get(1).path("puzzleType").asText()).isEqualTo("CIPHER");
+        assertThat(exponent.path("stages").get(2).path("puzzleType").asText()).isEqualTo("POWERS");
+
+        levelUpTo(email, 15);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_EXPONENT"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
