@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(46);
+        assertThat(bosses).hasSize(47);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -979,6 +979,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 19);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_HEXADECIMAL"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Observer's stages run pattern, logic, sequence at ELITE — and it can be beaten")
+    void observerUsesWatchElites() throws Exception {
+        String email = "boss_observer@example.com";
+        String token = signInNewPlayer("boss_observer", email);
+
+        JsonNode observer = findBoss(getData(token, "/api/v1/player/bosses"), "THE_OBSERVER");
+        assertThat(observer).isNotNull();
+        assertThat(observer.path("requiredLevel").asInt()).isEqualTo(20);
+        assertThat(observer.path("stages")).hasSize(3);
+        assertThat(observer.path("stages").get(0).path("puzzleType").asText()).isEqualTo("PATTERN");
+        assertThat(observer.path("stages").get(1).path("puzzleType").asText()).isEqualTo("LOGIC");
+        assertThat(observer.path("stages").get(2).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+
+        levelUpTo(email, 20);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_OBSERVER"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
