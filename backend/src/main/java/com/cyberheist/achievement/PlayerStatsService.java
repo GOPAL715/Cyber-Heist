@@ -111,6 +111,10 @@ public class PlayerStatsService {
             builder.measure(AchievementRequirement.PUZZLES_SOLVED,
                     puzzles.countSolvedMissionPuzzles(userId));
         }
+        if (needed.contains(AchievementRequirement.ALL_FAMILIES_SOLVED)) {
+            builder.measure(AchievementRequirement.ALL_FAMILIES_SOLVED,
+                    puzzles.countDistinctSolvedMissionFamilies(userId));
+        }
 
         // The five puzzle families are one query each, issued only if a milestone
         // asks for that family.

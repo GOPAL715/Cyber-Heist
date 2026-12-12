@@ -103,4 +103,13 @@ public interface PuzzleAttemptRepository extends JpaRepository<PuzzleAttempt, UU
             + "and a.puzzleType = :puzzleType")
     long countSolvedMissionPuzzlesOfType(@Param("userId") UUID userId,
                                          @Param("puzzleType") PuzzleType puzzleType);
+
+    /**
+     * Distinct families with at least one solved mission puzzle (Phase 73).
+     * Same two load-bearing filters as the totals above; the distinct
+     * count is what the Every Family capstone measures.
+     */
+    @Query("select count(distinct a.puzzleType) from PuzzleAttempt a where a.userId = :userId "
+            + "and a.status = 'SUCCEEDED' and a.missionId is not null")
+    long countDistinctSolvedMissionFamilies(@Param("userId") UUID userId);
 }

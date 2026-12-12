@@ -1208,6 +1208,39 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
         assertThat(owned).isTrue();
     }
 
+    @Test
+    @DisplayName("one solve in every family unlocks Every Family, granting its title")
+    void allFamiliesCapstone() throws Exception {
+        String email = "ach_allfamilies@example.com";
+        String token = signInNewPlayer("ach_allfam", email);
+        UUID userId = userIdOf(email);
+        UUID missionId = missionId("CROSSING");
+        PuzzleType[] families = PuzzleType.values();
+
+        int attempt = 1;
+        for (int i = 0; i < families.length - 1; i++) {
+            seedSolvedAttempt(userId, missionId, attempt++, families[i]);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "ALL_FAMILIES");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(families.length - 1);
+        assertThat(before.path("requirement").asLong()).isEqualTo(families.length);
+
+        seedSolvedAttempt(userId, missionId, attempt, families[families.length - 1]);
+        assertThat(find(getData(token, CATALOGUE), "ALL_FAMILIES").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("ALL_FAMILIES".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Completionist");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
     private void seedSolvedAttempt(UUID userId, UUID missionId, int attemptNumber, PuzzleType type) {
         Instant now = Instant.now();
         PuzzleAttempt attempt = new PuzzleAttempt(

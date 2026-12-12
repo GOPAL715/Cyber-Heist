@@ -73,7 +73,8 @@ A cyberpunk-themed browser game.
 - **Phase 69** — ZONE puzzle family, The Meridian boss.
 - **Phase 70** — FUNCTIONS puzzle family, The Function boss.
 - **Phase 71** — The Sentinel boss, Night Watch mission.
-- **Phase 72 (current)** — DISTANCE puzzle family, The Gap boss.
+- **Phase 72** — DISTANCE puzzle family, The Gap boss.
+- **Phase 73 (current)** — Every Family capstone achievement.
 
 Implemented gameplay loop:
 
@@ -734,7 +735,9 @@ tier-3 sweep on seven different business days — granting
 *Perfect Prestige Month* — thirty different perfect days —
 granting *Perfect Month*. Phase 45 caps the ladder at a year:
 *Perfect Prestige Year* — 365 different perfect days — granting
-*Perfect Year*.
+*Perfect Year*. Phase 73 adds the completionist capstone:
+*Every Family* — one solve in each of the 37 families — granting
+*Completionist*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 
