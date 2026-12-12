@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(20);
+        assertThat(bosses).hasSize(21);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -433,6 +433,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 21);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_FACTOR"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Thermostat's stages run temperature, logic, temperature — and it can be beaten")
+    void thermostatUsesTemperatureFamily() throws Exception {
+        String email = "boss_thermostat@example.com";
+        String token = signInNewPlayer("boss_thermo", email);
+
+        JsonNode thermostat = findBoss(getData(token, "/api/v1/player/bosses"), "THE_THERMOSTAT");
+        assertThat(thermostat).isNotNull();
+        assertThat(thermostat.path("requiredLevel").asInt()).isEqualTo(22);
+        assertThat(thermostat.path("stages")).hasSize(3);
+        assertThat(thermostat.path("stages").get(0).path("puzzleType").asText()).isEqualTo("TEMPERATURE");
+        assertThat(thermostat.path("stages").get(1).path("puzzleType").asText()).isEqualTo("LOGIC");
+        assertThat(thermostat.path("stages").get(2).path("puzzleType").asText()).isEqualTo("TEMPERATURE");
+
+        levelUpTo(email, 22);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_THERMOSTAT"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

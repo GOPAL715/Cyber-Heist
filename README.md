@@ -52,7 +52,8 @@ A cyberpunk-themed browser game.
 - **Phase 48** — FRACTION puzzle family, The Divider boss.
 - **Phase 49** — PRIME puzzle family, The Indivisible boss.
 - **Phase 50** — PERCENTAGE puzzle family, The Bargain boss.
-- **Phase 51 (current)** — GCDLCM puzzle family, The Factor boss.
+- **Phase 51** — GCDLCM puzzle family, The Factor boss.
+- **Phase 52 (current)** — TEMPERATURE puzzle family, The Thermostat boss.
 
 Implemented gameplay loop:
 
@@ -192,6 +193,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `PRIME` | `puzzle/provider/PrimePuzzleProvider.java` | Next/previous prime, or spot the one prime among composites | 120–210 s |
 | `PERCENTAGE` | `puzzle/provider/PercentagePuzzleProvider.java` | Percent↔fraction, percent-of, signed percent change, reverse percent | 120–210 s |
 | `GCDLCM` | `puzzle/provider/GcdLcmPuzzleProvider.java` | Greatest common divisor (pair/triple) or least common multiple | 120–210 s |
+| `TEMPERATURE` | `puzzle/provider/TemperaturePuzzleProvider.java` | Convert between °C, °F and K (ELITE chains °F→K) | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -597,7 +599,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: twenty bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: twenty-one bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -630,6 +632,7 @@ nothing hard-coded per boss.
 | `THE_INDIVISIBLE` | 26 | 45 | 3 | 1200 | 750 |
 | `THE_BARGAIN` | 23 | 45 | 3 | 1250 | 780 |
 | `THE_FACTOR` | 21 | 45 | 3 | 1300 | 800 |
+| `THE_THERMOSTAT` | 22 | 45 | 3 | 1350 | 820 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a

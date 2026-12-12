@@ -72,5 +72,7 @@ public enum AchievementRequirement {
     /** Percentage puzzles solved on missions (Phase 50). */
     PERCENTAGE_SOLVED,
     /** GCD/LCM puzzles solved on missions (Phase 51). */
-    GCDLCM_SOLVED
+    GCDLCM_SOLVED,
+    /** Temperature puzzles solved on missions (Phase 52). */
+    TEMPERATURE_SOLVED
 }

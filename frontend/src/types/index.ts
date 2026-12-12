@@ -129,6 +129,7 @@ export type PuzzleType =
   | 'PRIME'
   | 'PERCENTAGE'
   | 'GCDLCM'
+  | 'TEMPERATURE'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

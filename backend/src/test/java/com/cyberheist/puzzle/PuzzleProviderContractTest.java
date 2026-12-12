@@ -47,7 +47,8 @@ class PuzzleProviderContractTest {
                     new com.cyberheist.puzzle.provider.FractionPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.PrimePuzzleProvider(),
                     new com.cyberheist.puzzle.provider.PercentagePuzzleProvider(),
-                    new com.cyberheist.puzzle.provider.GcdLcmPuzzleProvider()));
+                    new com.cyberheist.puzzle.provider.GcdLcmPuzzleProvider(),
+                    new com.cyberheist.puzzle.provider.TemperaturePuzzleProvider()));
 
     @Nested
     @DisplayName("registry")

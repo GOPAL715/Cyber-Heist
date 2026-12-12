@@ -50,7 +50,8 @@ public enum PlayerTitle {
     FRACTION_SOLVED("Numerator", "Solve 10 fraction puzzles."),
     PRIME_SOLVED("Prime", "Solve 10 prime puzzles."),
     PERCENTAGE_SOLVED("Discounter", "Solve 10 percentage puzzles."),
-    GCDLCM_SOLVED("Common Ground", "Solve 10 gcd/lcm puzzles.");
+    GCDLCM_SOLVED("Common Ground", "Solve 10 gcd/lcm puzzles."),
+    TEMPERATURE_SOLVED("Forecaster", "Solve 10 temperature puzzles.");
 
     private final String displayName;
     private final String description;
