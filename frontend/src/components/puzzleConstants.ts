@@ -48,6 +48,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   DISTANCE: 'Distance',
   PROBABILITY: 'Probability',
   VIETA: 'Vieta',
+  HEX: 'Hex',
 }
 
 /**

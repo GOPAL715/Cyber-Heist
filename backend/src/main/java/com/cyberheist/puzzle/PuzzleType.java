@@ -50,7 +50,8 @@ public enum PuzzleType {
     FUNCTIONS,
     DISTANCE,
     PROBABILITY,
-    VIETA;
+    VIETA,
+    HEX;
 
     /**
      * Short label used in player-facing messages.
@@ -99,6 +100,7 @@ public enum PuzzleType {
             case DISTANCE -> "Distance";
             case PROBABILITY -> "Probability";
             case VIETA -> "Vieta";
+            case HEX -> "Hex";
         };
     }
 }

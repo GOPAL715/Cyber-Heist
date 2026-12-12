@@ -116,5 +116,7 @@ public enum AchievementRequirement {
     /** Probability puzzles solved on missions (Phase 76). */
     PROBABILITY_SOLVED,
     /** Vieta puzzles solved on missions (Phase 79). */
-    VIETA_SOLVED
+    VIETA_SOLVED,
+    /** Hex puzzles solved on missions (Phase 80). */
+    HEX_SOLVED
 }

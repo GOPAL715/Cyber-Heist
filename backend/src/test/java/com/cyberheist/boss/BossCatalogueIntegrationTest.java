@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(45);
+        assertThat(bosses).hasSize(46);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -958,6 +958,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 23);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_VIETA"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Hexadecimal's stages run hex, cipher, hex — and it can be beaten")
+    void hexadecimalUsesHexFamily() throws Exception {
+        String email = "boss_hexadecimal@example.com";
+        String token = signInNewPlayer("boss_hex", email);
+
+        JsonNode hexadecimal = findBoss(getData(token, "/api/v1/player/bosses"), "THE_HEXADECIMAL");
+        assertThat(hexadecimal).isNotNull();
+        assertThat(hexadecimal.path("requiredLevel").asInt()).isEqualTo(19);
+        assertThat(hexadecimal.path("stages")).hasSize(3);
+        assertThat(hexadecimal.path("stages").get(0).path("puzzleType").asText()).isEqualTo("HEX");
+        assertThat(hexadecimal.path("stages").get(1).path("puzzleType").asText()).isEqualTo("CIPHER");
+        assertThat(hexadecimal.path("stages").get(2).path("puzzleType").asText()).isEqualTo("HEX");
+
+        levelUpTo(email, 19);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_HEXADECIMAL"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

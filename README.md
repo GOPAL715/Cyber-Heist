@@ -80,7 +80,8 @@ A cyberpunk-themed browser game.
 - **Phase 76** — PROBABILITY puzzle family, The Odds boss.
 - **Phase 77** — The Relic boss, Archive Dig mission.
 - **Phase 78** — Every Boss capstone achievement.
-- **Phase 79 (current)** — VIETA puzzle family, Vieta boss.
+- **Phase 79** — VIETA puzzle family, Vieta boss.
+- **Phase 80 (current)** — HEX puzzle family, The Hexadecimal boss.
 
 Implemented gameplay loop:
 
@@ -241,6 +242,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `DISTANCE` | `puzzle/provider/DistancePuzzleProvider.java` | Axis distance, midpoints, and exact Pythagorean spans | 120–210 s |
 | `PROBABILITY` | `puzzle/provider/ProbabilityPuzzleProvider.java` | Exact fraction odds from a shown bag, with/without replacement | 120–210 s |
 | `VIETA` | `puzzle/provider/VietaPuzzleProvider.java` | Vieta's formulas: sum/product of roots, the other root | 120–210 s |
+| `HEX` | `puzzle/provider/HexPuzzleProvider.java` | Hex↔decimal conversion and hex addition answered in decimal | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -646,7 +648,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: forty-five bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: forty-six bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -703,6 +705,7 @@ nothing hard-coded per boss.
 | `THE_ODDS` | 21 | 45 | 3 | 2400 | 1800 |
 | `THE_RELIC` | 26 | 45 | 3 | 2450 | 1850 |
 | `THE_VIETA` | 23 | 45 | 3 | 2500 | 1900 |
+| `THE_HEXADECIMAL` | 19 | 45 | 3 | 2550 | 1950 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
