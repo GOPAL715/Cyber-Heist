@@ -98,5 +98,7 @@ public enum AchievementRequirement {
     /** Logarithm puzzles solved on missions (Phase 63). */
     LOGARITHMS_SOLVED,
     /** Statistics puzzles solved on missions (Phase 64). */
-    STATISTICS_SOLVED
+    STATISTICS_SOLVED,
+    /** Factorial puzzles solved on missions (Phase 65). */
+    FACTORIAL_SOLVED
 }

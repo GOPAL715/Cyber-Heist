@@ -65,7 +65,8 @@ A cyberpunk-themed browser game.
 - **Phase 61** — ROUNDING puzzle family, The Approximator boss.
 - **Phase 62** — ROOTS puzzle family, The Radical boss.
 - **Phase 63** — LOGARITHMS puzzle family, The Logarithm boss.
-- **Phase 64 (current)** — STATISTICS puzzle family, The Average boss.
+- **Phase 64** — STATISTICS puzzle family, The Average boss.
+- **Phase 65 (current)** — FACTORIAL puzzle family, The Factorial boss.
 
 Implemented gameplay loop:
 
@@ -218,6 +219,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `ROOTS` | `puzzle/provider/RootsPuzzleProvider.java` | Square roots of perfect squares, cube roots of perfect cubes | 120–210 s |
 | `LOGARITHMS` | `puzzle/provider/LogarithmPuzzleProvider.java` | Name the exponent: log_b(v) for perfect powers v = b^e | 120–210 s |
 | `STATISTICS` | `puzzle/provider/StatisticsPuzzleProvider.java` | Mean, median, mode or range of the shown numbers | 120–210 s |
+| `FACTORIAL` | `puzzle/provider/FactorialPuzzleProvider.java` | Factorial arithmetic (n! ±/× tail) and inverse factorials | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -623,7 +625,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: thirty-three bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: thirty-four bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -669,6 +671,7 @@ nothing hard-coded per boss.
 | `THE_RADICAL` | 28 | 45 | 3 | 1850 | 1250 |
 | `THE_LOGARITHM` | 18 | 45 | 3 | 1900 | 1300 |
 | `THE_AVERAGE` | 24 | 45 | 3 | 1950 | 1350 |
+| `THE_FACTORIAL` | 26 | 45 | 3 | 2000 | 1400 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
 `puzzle_type` and `difficulty`. **No boss has a puzzle provider of its own** — a

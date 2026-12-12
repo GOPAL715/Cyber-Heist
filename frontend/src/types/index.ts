@@ -142,6 +142,7 @@ export type PuzzleType =
   | 'ROOTS'
   | 'LOGARITHMS'
   | 'STATISTICS'
+  | 'FACTORIAL'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

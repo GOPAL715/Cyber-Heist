@@ -40,6 +40,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   ROOTS: 'Roots',
   LOGARITHMS: 'Logarithms',
   STATISTICS: 'Statistics',
+  FACTORIAL: 'Factorial',
 }
 
 /**

@@ -42,7 +42,8 @@ public enum PuzzleType {
     ROUNDING,
     ROOTS,
     LOGARITHMS,
-    STATISTICS;
+    STATISTICS,
+    FACTORIAL;
 
     /**
      * Short label used in player-facing messages.
@@ -83,6 +84,7 @@ public enum PuzzleType {
             case ROOTS -> "Roots";
             case LOGARITHMS -> "Logarithms";
             case STATISTICS -> "Statistics";
+            case FACTORIAL -> "Factorial";
         };
     }
 }
