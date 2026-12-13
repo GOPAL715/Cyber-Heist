@@ -118,7 +118,8 @@ A cyberpunk-themed browser game.
 - **Phase 114** — INTEREST puzzle family (simple interest and its ledger inverses), The Ledger boss.
 - **Phase 115** — The Banker boss, Vault Loan mission.
 - **Phase 116** — INTEREST joins the Playwright rendering journey (client-side solver + board case).
-- **Phase 117 (current)** — GRAPH puzzle family (read a shown graph), The Graph boss.
+- **Phase 117** — GRAPH puzzle family (read a shown graph), The Graph boss.
+- **Phase 118 (current)** — The Node boss, Mesh Router mission.
 
 Implemented gameplay loop:
 
@@ -695,7 +696,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: sixty-six bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: sixty-seven bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -773,6 +774,7 @@ nothing hard-coded per boss.
 | `THE_LEDGER` | 24 | 45 | 3 | 2625 | 2025 |
 | `THE_BANKER` | 27 | 45 | 3 | 2850 | 2250 |
 | `THE_GRAPH` | 25 | 45 | 3 | 2700 | 2100 |
+| `THE_NODE` | 29 | 45 | 3 | 2880 | 2280 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
