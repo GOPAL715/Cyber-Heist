@@ -104,7 +104,8 @@ A cyberpunk-themed browser game.
 - **Phase 100** — The Herald boss, First Light mission.
 - **Phase 101** — COMPLEX joins the Playwright rendering journey (client-side solver + board case), completing browser coverage for every specialised rendering.
 - **Phase 102** — VECTORS puzzle family (addition, dot products, magnitudes), The Vector boss.
-- **Phase 103 (current)** — The Tensor boss, Field Lines mission.
+- **Phase 103** — The Tensor boss, Field Lines mission.
+- **Phase 104 (current)** — VECTORS joins the Playwright rendering journey (client-side solver + board case).
 
 Implemented gameplay loop:
 

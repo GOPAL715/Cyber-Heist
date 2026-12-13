@@ -22,6 +22,7 @@ export interface PuzzleLike {
     | 'DISTANCE'
     | 'MATRIX'
     | 'COMPLEX'
+    | 'VECTORS'
   title: string
   question: string
   sequence: string[]
@@ -52,6 +53,8 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveMatrix(puzzle)
     case 'COMPLEX':
       return solveComplex(puzzle)
+    case 'VECTORS':
+      return solveVectors(puzzle)
     default:
       return null
   }
@@ -67,6 +70,24 @@ function solveMatrix(puzzle: PuzzleLike): string | null {
   if (rows.some((row) => row === null)) return null
   const [[a, b], [c, d]] = rows as Array<[number, number]>
   return optionWithValue(puzzle.options, a * d - b * c, 1)
+}
+
+/** Add, dot product or magnitude of the difference, by the named title. */
+function solveVectors(puzzle: PuzzleLike): string | null {
+  const points = pointsOf(puzzle)
+  if (!points) return null
+  const [a, b] = points
+  let answer: string
+  if (puzzle.title === 'Add vectors') {
+    answer = `(${a.x + b.x}, ${a.y + b.y})`
+  } else if (puzzle.title === 'Dot product') {
+    answer = String(a.x * b.x + a.y * b.y)
+  } else {
+    const dx = a.x - b.x
+    const dy = a.y - b.y
+    answer = String(Math.round(Math.sqrt(dx * dx + dy * dy)))
+  }
+  return puzzle.options.includes(answer) ? answer : null
 }
 
 /** Parses one canonical complex dressing back to [real, imaginary]. */
