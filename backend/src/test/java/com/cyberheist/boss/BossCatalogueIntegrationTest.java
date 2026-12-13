@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(60);
+        assertThat(bosses).hasSize(61);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1273,6 +1273,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 22);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_CREW"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Foreman's stages run work, logic, work at ELITE — and it can be beaten")
+    void foremanUsesWorkLogicWork() throws Exception {
+        String email = "boss_foreman@example.com";
+        String token = signInNewPlayer("boss_foreman", email);
+
+        JsonNode foreman = findBoss(getData(token, "/api/v1/player/bosses"), "THE_FOREMAN");
+        assertThat(foreman).isNotNull();
+        assertThat(foreman.path("requiredLevel").asInt()).isEqualTo(26);
+        assertThat(foreman.path("stages")).hasSize(3);
+        assertThat(foreman.path("stages").get(0).path("puzzleType").asText()).isEqualTo("WORK");
+        assertThat(foreman.path("stages").get(1).path("puzzleType").asText()).isEqualTo("LOGIC");
+        assertThat(foreman.path("stages").get(2).path("puzzleType").asText()).isEqualTo("WORK");
+
+        levelUpTo(email, 26);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_FOREMAN"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

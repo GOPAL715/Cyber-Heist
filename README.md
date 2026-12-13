@@ -109,7 +109,8 @@ A cyberpunk-themed browser game.
 - **Phase 105** — SETS puzzle family (set operations), The Union boss.
 - **Phase 106** — The Venn boss, Overlap Zone mission.
 - **Phase 107** — SETS joins the Playwright rendering journey (client-side solver + board case).
-- **Phase 108 (current)** — WORK puzzle family (combined rates), The Crew boss.
+- **Phase 108** — WORK puzzle family (combined rates), The Crew boss.
+- **Phase 109 (current)** — The Foreman boss, Shift Crew mission.
 
 Implemented gameplay loop:
 
@@ -683,7 +684,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: sixty bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: sixty-one bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -755,6 +756,7 @@ nothing hard-coded per boss.
 | `THE_UNION` | 24 | 45 | 3 | 2600 | 2000 |
 | `THE_VENN` | 27 | 45 | 3 | 2825 | 2225 |
 | `THE_CREW` | 22 | 45 | 3 | 2500 | 1900 |
+| `THE_FOREMAN` | 26 | 45 | 3 | 2780 | 2180 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
