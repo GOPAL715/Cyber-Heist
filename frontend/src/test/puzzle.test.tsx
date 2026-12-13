@@ -214,6 +214,48 @@ describe('PuzzlePanel', () => {
     expect(screen.queryByText('S..#')).not.toBeInTheDocument()
   })
 
+  it('sets fractions stacked in tokens and options, submitting the plain value', async () => {
+    const user = userEvent.setup()
+    const onSubmit = renderPanel(
+      sequencePuzzle({
+        type: 'FRACTION',
+        title: 'Simplify',
+        question: 'Give the fraction in lowest terms.',
+        sequence: ['9/12', '?'],
+        options: ['3/4', '2/3', '4/3', '9/4'],
+      }),
+    )
+
+    // Stacked, not slash form: the denominator reads as its own text.
+    expect(screen.getByText('12')).toBeInTheDocument()
+    expect(screen.queryByText('9/12')).not.toBeInTheDocument()
+    expect(screen.queryByText('3/4')).not.toBeInTheDocument()
+
+    // The radio still carries the plain "3/4" value the server judges.
+    const radios = screen.getAllByRole('radio')
+    expect(radios[0]).toHaveAttribute('value', '3/4')
+    await user.click(radios[0])
+    await user.click(screen.getByRole('button', { name: /^submit$/i }))
+    expect(onSubmit).toHaveBeenCalledWith('3/4')
+  })
+
+  it('stacks both parts of a composite fraction token and negative slopes', () => {
+    renderPanel(
+      sequencePuzzle({
+        type: 'SLOPE',
+        title: 'Slope',
+        question: 'What is the slope?',
+        sequence: ['3/10 + 1/4', '?'],
+        options: ['-6/5', '6/5', '0', '5/6'],
+      }),
+    )
+
+    expect(screen.getByText('10')).toBeInTheDocument()
+    expect(screen.queryByText('3/10 + 1/4')).not.toBeInTheDocument()
+    expect(screen.getByText('-6')).toBeInTheDocument()
+    expect(screen.queryByText('-6/5')).not.toBeInTheDocument()
+  })
+
   it('falls back to plain tokens when a GRID puzzle is not shaped like a grid', () => {
     renderPanel(sequencePuzzle({ type: 'GRID', sequence: ['alpha', 'beta'] }))
 

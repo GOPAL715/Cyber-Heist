@@ -92,7 +92,8 @@ A cyberpunk-themed browser game.
 - **Phase 88** — The Intruder boss, Back Corridor mission.
 - **Phase 89** — Every Mission capstone achievement.
 - **Phase 90** — Deterministic puzzle windows: attempt instants truncated to millisecond wire precision at construction, eliminating the one-millisecond deadline-representation flake.
-- **Phase 91 (current)** — GRID puzzles render as a proper maze board (walls, neon start, magenta target) across mission, duel and boss screens, with a plain-token fallback for non-grid shapes.
+- **Phase 91** — GRID puzzles render as a proper maze board (walls, neon start, magenta target) across mission, duel and boss screens, with a plain-token fallback for non-grid shapes.
+- **Phase 92 (current)** — Fractions render in stacked numerator-over-bar typography in puzzle tokens and options (including composite sums and negative slopes); submitted values remain the plain `n/d` strings.
 
 Implemented gameplay loop:
 

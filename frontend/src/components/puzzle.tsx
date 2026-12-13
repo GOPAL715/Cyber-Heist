@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Alert, Button, TextField } from '@/components/ui'
 import { CODE_REVEAL_MILLISECONDS, describeInterval, formatCountdown } from '@/components/puzzleConstants'
 import type { PuzzleChallenge } from '@/types'
@@ -117,7 +117,7 @@ export function PuzzlePanel({
               key={`${puzzle.puzzleId}-${index}`}
               className="rounded-lg border border-slate-700/70 bg-night/60 px-4 py-3 text-center font-mono text-xl tracking-[0.3em] text-slate-100"
             >
-              {token}
+              {renderToken(token)}
             </li>
           ))}
         </ul>
@@ -156,7 +156,7 @@ export function PuzzlePanel({
                   onChange={() => setAnswer(option)}
                   className="accent-neon"
                 />
-                {option}
+                {renderToken(option)}
               </label>
             ))}
           </fieldset>
@@ -173,6 +173,46 @@ export function PuzzlePanel({
       </form>
     </section>
   )
+}
+
+const FRACTION_PATTERN = /^(-?\d+)\/(\d+)$/
+
+/**
+ * A fraction set as stacked numerator over denominator with a rule
+ * between (Phase 92), instead of the slash form the server emits.
+ * Presentation only: the submitted value stays the plain "n/d" string,
+ * so judging is exactly as before.
+ */
+function FractionView({ numerator, denominator }: { numerator: string; denominator: string }) {
+  return (
+    <span className="mx-1 inline-flex flex-col items-center align-middle leading-tight">
+      <span className="px-1">{numerator}</span>
+      <span className="my-0.5 w-full border-t-2 border-current" aria-hidden="true" />
+      <span className="px-1">{denominator}</span>
+    </span>
+  )
+}
+
+/**
+ * Renders one display token, setting any fraction it contains in stacked
+ * form. A whole-token fraction stacks; a composite such as the FRACTION
+ * family's "3/10 + 1/4" stacks each part around its operator; anything
+ * else - including slope point pairs like "(-16, -1)" - is plain text.
+ */
+function renderToken(token: string) {
+  const single = FRACTION_PATTERN.exec(token)
+  if (single) {
+    return <FractionView numerator={single[1]} denominator={single[2]} />
+  }
+  if (token.includes(' + ')) {
+    return token.split(' + ').map((part, index) => (
+      <Fragment key={index}>
+        {index > 0 && ' + '}
+        {renderToken(part)}
+      </Fragment>
+    ))
+  }
+  return token
 }
 
 /**
