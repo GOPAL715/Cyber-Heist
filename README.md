@@ -86,7 +86,8 @@ A cyberpunk-themed browser game.
 - **Phase 82** — FIBONACCI puzzle family, The Golden Ratio boss.
 - **Phase 83** — The Curator boss, Vault Tour mission.
 - **Phase 84** — Marathon capstone achievement.
-- **Phase 85 (current)** — Frontend patch sweep: in-range dependency updates (ESLint 10.17, Playwright 1.66, jsdom 31.2, `@testing-library/user-event` 14.6.15, `@types/node` 24.19.5); Spring Boot 4.2.1 not yet released (due 2026-12-17), TypeScript 7 / `@types/node` 26 majors deliberately deferred.
+- **Phase 85** — Frontend patch sweep: in-range dependency updates (ESLint 10.17, Playwright 1.66, jsdom 31.2, `@testing-library/user-event` 14.6.15, `@types/node` 24.19.5); Spring Boot 4.2.1 not yet released (due 2026-12-17), TypeScript 7 / `@types/node` 26 majors deliberately deferred.
+- **Phase 86 (current)** — Second hot-path index sweep (V77): composite indexes for boss-encounter victory/prestige measures, cooldown and history lookups, mission-progress completion/prestige counts, player-achievement unlock recency, and the duels-won measure.
 
 Implemented gameplay loop:
 
