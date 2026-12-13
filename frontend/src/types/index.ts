@@ -154,6 +154,7 @@ export type PuzzleType =
   | 'FIBONACCI'
   | 'SLOPE'
   | 'MATRIX'
+  | 'COMPLEX'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

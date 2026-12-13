@@ -79,7 +79,8 @@ public enum PlayerTitle {
     MARATHON("Marathoner", "Solve 1,000 puzzles."),
     SLOPE_SOLVED("Gradient", "Solve 10 slope puzzles."),
     EVERY_MISSION("Finisher", "Complete every mission."),
-    MATRIX_SOLVED("Invertible", "Solve 10 matrix puzzles.");
+    MATRIX_SOLVED("Invertible", "Solve 10 matrix puzzles."),
+    COMPLEX_SOLVED("Imaginary", "Solve 10 complex puzzles.");
 
     private final String displayName;
     private final String description;

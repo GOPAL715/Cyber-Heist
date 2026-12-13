@@ -52,6 +52,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   FIBONACCI: 'Fibonacci',
   SLOPE: 'Slope',
   MATRIX: 'Matrix',
+  COMPLEX: 'Complex numbers',
 }
 
 /**

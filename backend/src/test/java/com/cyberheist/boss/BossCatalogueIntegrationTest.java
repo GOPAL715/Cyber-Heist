@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(53);
+        assertThat(bosses).hasSize(54);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1126,6 +1126,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 29);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_VIGIL"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Imaginary's stages run complex, coords, complex — and it can be beaten")
+    void imaginaryUsesComplexCoordsComplex() throws Exception {
+        String email = "boss_imaginary@example.com";
+        String token = signInNewPlayer("boss_imaginary", email);
+
+        JsonNode imaginary = findBoss(getData(token, "/api/v1/player/bosses"), "THE_IMAGINARY");
+        assertThat(imaginary).isNotNull();
+        assertThat(imaginary.path("requiredLevel").asInt()).isEqualTo(25);
+        assertThat(imaginary.path("stages")).hasSize(3);
+        assertThat(imaginary.path("stages").get(0).path("puzzleType").asText()).isEqualTo("COMPLEX");
+        assertThat(imaginary.path("stages").get(1).path("puzzleType").asText()).isEqualTo("COORDS");
+        assertThat(imaginary.path("stages").get(2).path("puzzleType").asText()).isEqualTo("COMPLEX");
+
+        levelUpTo(email, 25);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_IMAGINARY"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
