@@ -253,6 +253,33 @@ describe('DashboardPage', () => {
     expect(screen.getByText('-10')).toBeInTheDocument()
   })
 
+  it('keys daily challenges by code and prestige tier, so seeded tiers do not collide', async () => {
+    signIn()
+    const base = dailyOverview.challenges[0]
+    mockDashboardRequests({
+      daily: {
+        ...dailyOverview,
+        challenges: [
+          { ...base, prestigeLevel: 0, progress: 0 },
+          { ...base, prestigeLevel: 1, progress: 1 },
+        ],
+      },
+    })
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    renderWithProviders(<DashboardPage />)
+
+    // Both tier rows render distinctly...
+    expect(await screen.findByText('0 / 2')).toBeInTheDocument()
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+    expect(screen.getAllByText('Complete 2 missions')).toHaveLength(2)
+    // ...and React never warns about duplicate keys (Phase 98).
+    const keyWarnings = consoleSpy.mock.calls.filter((call) =>
+      String(call[0] ?? '').includes('same key'),
+    )
+    expect(keyWarnings).toEqual([])
+  })
+
   it('warns when the player is out of energy', async () => {
     signIn()
     mockDashboardRequests({

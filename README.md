@@ -98,7 +98,8 @@ A cyberpunk-themed browser game.
 - **Phase 94** — Playwright browser coverage for the specialised renderings: a new rendering journey drives GRID, FRACTION, SLOPE, COORDS and DISTANCE missions through the real UI, asserts each board, and solves through the rendered options (new client-side solvers in the e2e support module).
 - **Phase 95** — MATRIX puzzle family (2x2 determinants), The Determinant boss.
 - **Phase 96** — The Vigil boss, Dusk Rounds mission.
-- **Phase 97 (current)** — MATRIX puzzles render as a bracketed 2x2 matrix, with the e2e solver and rendering-journey case to match.
+- **Phase 97** — MATRIX puzzles render as a bracketed 2x2 matrix, with the e2e solver and rendering-journey case to match.
+- **Phase 98 (current)** — Dashboard daily challenges keyed by code + prestige tier (as DailyPage already did), eliminating the duplicate-key warnings the journey run surfaced.
 
 Implemented gameplay loop:
 

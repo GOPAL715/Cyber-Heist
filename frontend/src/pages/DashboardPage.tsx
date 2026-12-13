@@ -204,7 +204,7 @@ export function DashboardPage() {
         {daily && (
           <div className='space-y-2'>
             {daily.challenges.map((challenge) => (
-              <div key={challenge.code} className='flex items-center justify-between gap-3'>
+              <div key={`${challenge.code}-${challenge.prestigeLevel ?? 0}`} className='flex items-center justify-between gap-3'>
                 <span className={'text-sm ' + (challenge.completed ? 'text-emerald-400' : 'text-slate-300')}>
                   {challenge.completed ? '\u2713 ' : ''}
                   {challenge.title}
