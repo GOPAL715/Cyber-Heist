@@ -78,7 +78,8 @@ public enum PlayerTitle {
     FIBONACCI_SOLVED("Spiral", "Solve 10 fibonacci puzzles."),
     MARATHON("Marathoner", "Solve 1,000 puzzles."),
     SLOPE_SOLVED("Gradient", "Solve 10 slope puzzles."),
-    EVERY_MISSION("Finisher", "Complete every mission.");
+    EVERY_MISSION("Finisher", "Complete every mission."),
+    MATRIX_SOLVED("Invertible", "Solve 10 matrix puzzles.");
 
     private final String displayName;
     private final String description;

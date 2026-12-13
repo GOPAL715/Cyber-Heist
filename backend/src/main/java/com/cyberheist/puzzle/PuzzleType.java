@@ -53,7 +53,8 @@ public enum PuzzleType {
     VIETA,
     HEX,
     FIBONACCI,
-    SLOPE;
+    SLOPE,
+    MATRIX;
 
     /**
      * Short label used in player-facing messages.
@@ -105,6 +106,7 @@ public enum PuzzleType {
             case HEX -> "Hex";
             case FIBONACCI -> "Fibonacci";
             case SLOPE -> "Slope";
+            case MATRIX -> "Matrix";
         };
     }
 }

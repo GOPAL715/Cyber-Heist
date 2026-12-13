@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(51);
+        assertThat(bosses).hasSize(52);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1084,6 +1084,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 28);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_INTRUDER"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Determinant's stages run matrix, sequence, matrix — and it can be beaten")
+    void determinantUsesMatrixSequenceMatrix() throws Exception {
+        String email = "boss_determinant@example.com";
+        String token = signInNewPlayer("boss_determinant", email);
+
+        JsonNode determinant = findBoss(getData(token, "/api/v1/player/bosses"), "THE_DETERMINANT");
+        assertThat(determinant).isNotNull();
+        assertThat(determinant.path("requiredLevel").asInt()).isEqualTo(27);
+        assertThat(determinant.path("stages")).hasSize(3);
+        assertThat(determinant.path("stages").get(0).path("puzzleType").asText()).isEqualTo("MATRIX");
+        assertThat(determinant.path("stages").get(1).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(determinant.path("stages").get(2).path("puzzleType").asText()).isEqualTo("MATRIX");
+
+        levelUpTo(email, 27);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_DETERMINANT"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
