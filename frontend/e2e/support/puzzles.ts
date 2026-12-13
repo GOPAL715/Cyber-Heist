@@ -9,7 +9,18 @@
  * to derive. Journeys therefore steer clear of CIPHER missions.
  */
 export interface PuzzleLike {
-  type: 'CIPHER' | 'SEQUENCE' | 'PATTERN' | 'LOGIC' | 'TIMED'
+  type:
+    | 'CIPHER'
+    | 'SEQUENCE'
+    | 'PATTERN'
+    | 'LOGIC'
+    | 'TIMED'
+    | 'GRID'
+    | 'FRACTION'
+    | 'SLOPE'
+    | 'COORDS'
+    | 'DISTANCE'
+  title: string
   question: string
   sequence: string[]
   options: string[]
@@ -25,9 +36,166 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveLogic(puzzle)
     case 'TIMED':
       return puzzle.sequence[0] ?? null
+    case 'GRID':
+      return solveGrid(puzzle)
+    case 'FRACTION':
+      return solveFraction(puzzle)
+    case 'SLOPE':
+      return solveSlope(puzzle)
+    case 'COORDS':
+      return solveCoords(puzzle)
+    case 'DISTANCE':
+      return solveDistance(puzzle)
     default:
       return null
   }
+}
+
+/** Shortest route from S to T over the maze rows, breadth-first. */
+function solveGrid(puzzle: PuzzleLike): string | null {
+  const rows = puzzle.sequence
+  let start: [number, number] | null = null
+  let target: [number, number] | null = null
+  for (let r = 0; r < rows.length; r++) {
+    for (let c = 0; c < rows[r].length; c++) {
+      if (rows[r][c] === 'S') start = [r, c]
+      if (rows[r][c] === 'T') target = [r, c]
+    }
+  }
+  if (!start || !target) return null
+
+  const seen = new Set<string>([`${start[0]},${start[1]}`])
+  const queue: Array<{ r: number; c: number; d: number }> = [{ r: start[0], c: start[1], d: 0 }]
+  while (queue.length > 0) {
+    const { r, c, d } = queue.shift() as { r: number; c: number; d: number }
+    if (r === target[0] && c === target[1]) return String(d)
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nr = r + dr
+      const nc = c + dc
+      const key = `${nr},${nc}`
+      if (nr < 0 || nr >= rows.length || nc < 0 || nc >= rows[0].length) continue
+      if (rows[nr][nc] === '#' || seen.has(key)) continue
+      seen.add(key)
+      queue.push({ r: nr, c: nc, d: d + 1 })
+    }
+  }
+  return null
+}
+
+/** Parses "a/b" or a plain integer into [numerator, denominator]. */
+function parseValue(raw: string): [number, number] | null {
+  const slash = raw.indexOf('/')
+  if (slash >= 0) {
+    const n = Number(raw.slice(0, slash))
+    const d = Number(raw.slice(slash + 1))
+    return Number.isInteger(n) && Number.isInteger(d) && d !== 0 ? [n, d] : null
+  }
+  const n = Number(raw)
+  return Number.isInteger(n) ? [n, 1] : null
+}
+
+/** The option whose value equals n/d, however it is dressed (e.g. "1/1" vs "1"). */
+function optionWithValue(options: string[], n: number, d: number): string | null {
+  return (
+    options.find((option) => {
+      const parsed = parseValue(option)
+      return parsed !== null && parsed[0] * d === n * parsed[1]
+    }) ?? null
+  )
+}
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a)
+  let y = Math.abs(b)
+  while (y !== 0) {
+    const t = x % y
+    x = y
+    y = t
+  }
+  return x
+}
+
+/** Simplify, compare or add, told apart by the named question - as a player tells them. */
+function solveFraction(puzzle: PuzzleLike): string | null {
+  const tokens = puzzle.sequence.filter((token) => token !== '?')
+  if (puzzle.question.includes('greater')) {
+    const left = parseValue(tokens[0])
+    const right = parseValue(tokens[1])
+    if (!left || !right) return null
+    const cross = left[0] * right[1] - right[0] * left[1]
+    const symbol = cross === 0 ? '=' : cross > 0 ? '>' : '<'
+    return puzzle.options.includes(symbol) ? symbol : null
+  }
+  if (puzzle.question.includes('Add the fractions')) {
+    const parts = tokens[0].split(' + ').map(parseValue)
+    if (parts.length !== 2 || parts.some((p) => p === null)) return null
+    const [a, b] = parts as Array<[number, number]>
+    const n = a[0] * b[1] + b[0] * a[1]
+    const d = a[1] * b[1]
+    return optionWithValue(puzzle.options, n, d)
+  }
+  const only = parseValue(tokens[0])
+  if (!only) return null
+  return optionWithValue(puzzle.options, only[0], only[1])
+}
+
+const POINT_PATTERN = /^\((-?\d+), (-?\d+)\)$/
+
+function pointsOf(puzzle: PuzzleLike): Array<{ x: number; y: number }> | null {
+  const points: Array<{ x: number; y: number }> = []
+  for (const token of puzzle.sequence) {
+    if (token === '?') continue
+    const match = POINT_PATTERN.exec(token)
+    if (!match) return null
+    points.push({ x: Number(match[1]), y: Number(match[2]) })
+  }
+  return points.length >= 2 ? points : null
+}
+
+/** Rise over run between the two shown points, matched to the answering option. */
+function solveSlope(puzzle: PuzzleLike): string | null {
+  const points = pointsOf(puzzle)
+  if (!points) return null
+  const dx = points[1].x - points[0].x
+  const dy = points[1].y - points[0].y
+  if (dx === 0) return null
+  const divisor = gcd(dy, dx) || 1
+  let n = dy / divisor
+  let d = dx / divisor
+  if (d < 0) {
+    n = -n
+    d = -d
+  }
+  return optionWithValue(puzzle.options, n, d)
+}
+
+/** The chain's next point: last shown plus the step between the first two. */
+function solveCoords(puzzle: PuzzleLike): string | null {
+  const points = pointsOf(puzzle)
+  if (!points) return null
+  const stepX = points[1].x - points[0].x
+  const stepY = points[1].y - points[0].y
+  const last = points[points.length - 1]
+  const answer = `(${last.x + stepX}, ${last.y + stepY})`
+  return puzzle.options.includes(answer) ? answer : null
+}
+
+/** Distance (always a whole number by construction) or midpoint, by the named question. */
+function solveDistance(puzzle: PuzzleLike): string | null {
+  const points = pointsOf(puzzle)
+  if (!points) return null
+  if (puzzle.question.includes('midpoint')) {
+    const formatHalf = (doubled: number) =>
+      doubled % 2 === 0
+        ? String(doubled / 2)
+        : `${doubled < 0 ? '-' : ''}${Math.floor(Math.abs(doubled) / 2)}.5`
+    const answer = `(${formatHalf(points[0].x + points[1].x)}, ${formatHalf(points[0].y + points[1].y)})`
+    return puzzle.options.includes(answer) ? answer : null
+  }
+  const dx = points[1].x - points[0].x
+  const dy = points[1].y - points[0].y
+  const distance = Math.round(Math.sqrt(dx * dx + dy * dy))
+  return puzzle.options.includes(String(distance)) ? String(distance) : null
 }
 
 /** Reads the rule out of the question and extends the series by it. */
