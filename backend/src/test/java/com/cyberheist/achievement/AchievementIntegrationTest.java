@@ -159,7 +159,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.boss.Boss::getCode))
                 .map(com.cyberheist.boss.Boss::getId)
                 .toList();
-        assertThat(bossIds).hasSize(48);
+        assertThat(bossIds).hasSize(49);
 
         // Eight distinct victories, then two repeats of the first boss:
         // ten victory rows, still eight distinct bosses.
@@ -244,7 +244,7 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
                         .thenComparing(com.cyberheist.mission.Mission::getCode))
                 .map(com.cyberheist.mission.Mission::getId)
                 .toList();
-        assertThat(missionIds).hasSize(64);
+        assertThat(missionIds).hasSize(65);
         for (int i = 0; i < 24; i++) {
             var progress = new com.cyberheist.mission.MissionProgress(
                     UUID.randomUUID(), userId, missionIds.get(i));

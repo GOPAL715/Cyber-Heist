@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(48);
+        assertThat(bosses).hasSize(49);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1021,6 +1021,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 27);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_GOLDEN_RATIO"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Curator's stages run cipher, memory, sequence at ELITE — and it can be beaten")
+    void curatorUsesArchiveElites() throws Exception {
+        String email = "boss_curator@example.com";
+        String token = signInNewPlayer("boss_curator", email);
+
+        JsonNode curator = findBoss(getData(token, "/api/v1/player/bosses"), "THE_CURATOR");
+        assertThat(curator).isNotNull();
+        assertThat(curator.path("requiredLevel").asInt()).isEqualTo(25);
+        assertThat(curator.path("stages")).hasSize(3);
+        assertThat(curator.path("stages").get(0).path("puzzleType").asText()).isEqualTo("CIPHER");
+        assertThat(curator.path("stages").get(1).path("puzzleType").asText()).isEqualTo("MEMORY");
+        assertThat(curator.path("stages").get(2).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+
+        levelUpTo(email, 25);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_CURATOR"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
