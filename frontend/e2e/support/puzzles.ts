@@ -21,6 +21,7 @@ export interface PuzzleLike {
     | 'COORDS'
     | 'DISTANCE'
     | 'MATRIX'
+    | 'COMPLEX'
   title: string
   question: string
   sequence: string[]
@@ -49,6 +50,8 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveDistance(puzzle)
     case 'MATRIX':
       return solveMatrix(puzzle)
+    case 'COMPLEX':
+      return solveComplex(puzzle)
     default:
       return null
   }
@@ -64,6 +67,44 @@ function solveMatrix(puzzle: PuzzleLike): string | null {
   if (rows.some((row) => row === null)) return null
   const [[a, b], [c, d]] = rows as Array<[number, number]>
   return optionWithValue(puzzle.options, a * d - b * c, 1)
+}
+
+/** Parses one canonical complex dressing back to [real, imaginary]. */
+function parseComplex(token: string): [number, number] | null {
+  const inner = token.startsWith('(') && token.endsWith(')') ? token.slice(1, -1) : token
+  let match = /^(-?\d+)$/.exec(inner)
+  if (match) return [Number(match[1]), 0]
+  match = /^(-?\d+)i$/.exec(inner)
+  if (match) return [0, Number(match[1])]
+  match = /^(-?\d+) \+ (\d+)i$/.exec(inner)
+  if (match) return [Number(match[1]), Number(match[2])]
+  match = /^(-?\d+) - (\d+)i$/.exec(inner)
+  if (match) return [Number(match[1]), -Number(match[2])]
+  return null
+}
+
+/** Add, subtract or multiply by the named title, matched to its option by value. */
+function solveComplex(puzzle: PuzzleLike): string | null {
+  const left = parseComplex(puzzle.sequence[0])
+  const right = parseComplex(puzzle.sequence[1])
+  if (!left || !right) return null
+  let expected: [number, number]
+  if (puzzle.title.startsWith('Add')) {
+    expected = [left[0] + right[0], left[1] + right[1]]
+  } else if (puzzle.title.startsWith('Subtract')) {
+    expected = [left[0] - right[0], left[1] - right[1]]
+  } else {
+    expected = [
+      left[0] * right[0] - left[1] * right[1],
+      left[0] * right[1] + left[1] * right[0],
+    ]
+  }
+  return (
+    puzzle.options.find((option) => {
+      const parsed = parseComplex(option)
+      return parsed !== null && parsed[0] === expected[0] && parsed[1] === expected[1]
+    }) ?? null
+  )
 }
 
 /** Shortest route from S to T over the maze rows, breadth-first. */

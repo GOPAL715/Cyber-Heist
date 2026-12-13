@@ -101,7 +101,8 @@ A cyberpunk-themed browser game.
 - **Phase 97** — MATRIX puzzles render as a bracketed 2x2 matrix, with the e2e solver and rendering-journey case to match.
 - **Phase 98** — Dashboard daily challenges keyed by code + prestige tier (as DailyPage already did), eliminating the duplicate-key warnings the journey run surfaced.
 - **Phase 99** — COMPLEX puzzle family (complex-number arithmetic), The Imaginary boss.
-- **Phase 100 (current)** — The Herald boss, First Light mission.
+- **Phase 100** — The Herald boss, First Light mission.
+- **Phase 101 (current)** — COMPLEX joins the Playwright rendering journey (client-side solver + board case), completing browser coverage for every specialised rendering.
 
 Implemented gameplay loop:
 
