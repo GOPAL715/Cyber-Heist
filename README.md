@@ -88,7 +88,8 @@ A cyberpunk-themed browser game.
 - **Phase 84** — Marathon capstone achievement.
 - **Phase 85** — Frontend patch sweep: in-range dependency updates (ESLint 10.17, Playwright 1.66, jsdom 31.2, `@testing-library/user-event` 14.6.15, `@types/node` 24.19.5); Spring Boot 4.2.1 not yet released (due 2026-12-17), TypeScript 7 / `@types/node` 26 majors deliberately deferred.
 - **Phase 86** — Second hot-path index sweep (V77): composite indexes for boss-encounter victory/prestige measures, cooldown and history lookups, mission-progress completion/prestige counts, player-achievement unlock recency, and the duels-won measure.
-- **Phase 87 (current)** — SLOPE puzzle family, The Gradient boss.
+- **Phase 87** — SLOPE puzzle family, The Gradient boss.
+- **Phase 88 (current)** — The Intruder boss, Back Corridor mission.
 
 Implemented gameplay loop:
 
@@ -657,7 +658,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: fifty bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: fifty-one bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -719,6 +720,7 @@ nothing hard-coded per boss.
 | `THE_GOLDEN_RATIO` | 27 | 45 | 3 | 2650 | 2050 |
 | `THE_CURATOR` | 25 | 45 | 3 | 2700 | 2100 |
 | `THE_GRADIENT` | 26 | 45 | 3 | 2750 | 2150 |
+| `THE_INTRUDER` | 28 | 50 | 3 | 2850 | 2250 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by

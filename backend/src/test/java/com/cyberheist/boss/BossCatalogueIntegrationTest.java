@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(50);
+        assertThat(bosses).hasSize(51);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1063,6 +1063,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 26);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_GRADIENT"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Intruder's stages run grid, memory, logic at ELITE — and it can be beaten")
+    void intruderUsesDarkElites() throws Exception {
+        String email = "boss_intruder@example.com";
+        String token = signInNewPlayer("boss_intruder", email);
+
+        JsonNode intruder = findBoss(getData(token, "/api/v1/player/bosses"), "THE_INTRUDER");
+        assertThat(intruder).isNotNull();
+        assertThat(intruder.path("requiredLevel").asInt()).isEqualTo(28);
+        assertThat(intruder.path("stages")).hasSize(3);
+        assertThat(intruder.path("stages").get(0).path("puzzleType").asText()).isEqualTo("GRID");
+        assertThat(intruder.path("stages").get(1).path("puzzleType").asText()).isEqualTo("MEMORY");
+        assertThat(intruder.path("stages").get(2).path("puzzleType").asText()).isEqualTo("LOGIC");
+
+        levelUpTo(email, 28);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_INTRUDER"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
