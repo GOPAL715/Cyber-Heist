@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(56);
+        assertThat(bosses).hasSize(57);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1189,6 +1189,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 23);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_VECTOR"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Tensor's stages run vectors, grid, vectors at ELITE — and it can be beaten")
+    void tensorUsesVectorsGridVectors() throws Exception {
+        String email = "boss_tensor@example.com";
+        String token = signInNewPlayer("boss_tensor", email);
+
+        JsonNode tensor = findBoss(getData(token, "/api/v1/player/bosses"), "THE_TENSOR");
+        assertThat(tensor).isNotNull();
+        assertThat(tensor.path("requiredLevel").asInt()).isEqualTo(28);
+        assertThat(tensor.path("stages")).hasSize(3);
+        assertThat(tensor.path("stages").get(0).path("puzzleType").asText()).isEqualTo("VECTORS");
+        assertThat(tensor.path("stages").get(1).path("puzzleType").asText()).isEqualTo("GRID");
+        assertThat(tensor.path("stages").get(2).path("puzzleType").asText()).isEqualTo("VECTORS");
+
+        levelUpTo(email, 28);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_TENSOR"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

@@ -103,7 +103,8 @@ A cyberpunk-themed browser game.
 - **Phase 99** — COMPLEX puzzle family (complex-number arithmetic), The Imaginary boss.
 - **Phase 100** — The Herald boss, First Light mission.
 - **Phase 101** — COMPLEX joins the Playwright rendering journey (client-side solver + board case), completing browser coverage for every specialised rendering.
-- **Phase 102 (current)** — VECTORS puzzle family (addition, dot products, magnitudes), The Vector boss.
+- **Phase 102** — VECTORS puzzle family (addition, dot products, magnitudes), The Vector boss.
+- **Phase 103 (current)** — The Tensor boss, Field Lines mission.
 
 Implemented gameplay loop:
 
@@ -675,7 +676,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: fifty-six bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: fifty-seven bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -743,6 +744,7 @@ nothing hard-coded per boss.
 | `THE_IMAGINARY` | 25 | 45 | 3 | 2700 | 2150 |
 | `THE_HERALD` | 30 | 45 | 3 | 2950 | 2350 |
 | `THE_VECTOR` | 23 | 45 | 3 | 2550 | 1950 |
+| `THE_TENSOR` | 28 | 45 | 3 | 2875 | 2275 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
