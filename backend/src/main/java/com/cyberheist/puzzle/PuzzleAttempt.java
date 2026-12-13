@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /**
@@ -203,8 +204,17 @@ public class PuzzleAttempt extends AuditableEntity {
         this.difficulty = difficulty;
         this.seed = seed;
         this.status = PuzzleAttemptStatus.ACTIVE;
-        this.startedAt = startedAt;
-        this.expiresAt = expiresAt;
+        // Truncated to the wire's millisecond precision (Phase 90): the JSON
+        // form of an instant carries no finer digits than the millisecond, so
+        // storing sub-millisecond nanos let the database row, the start
+        // response and the polled active-puzzle view disagree by a millisecond
+        // whenever a generated instant landed near a boundary - the flake in
+        // MissionEffectsIntegrationTest's deadline guard. Aligning at
+        // construction makes the three representations identical by design;
+        // every issued window is a whole number of seconds, so the duration
+        // itself is untouched.
+        this.startedAt = startedAt.truncatedTo(ChronoUnit.MILLIS);
+        this.expiresAt = expiresAt.truncatedTo(ChronoUnit.MILLIS);
         this.attemptNumber = attemptNumber;
         this.prestigeLevel = prestigeLevel;
     }

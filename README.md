@@ -90,7 +90,8 @@ A cyberpunk-themed browser game.
 - **Phase 86** — Second hot-path index sweep (V77): composite indexes for boss-encounter victory/prestige measures, cooldown and history lookups, mission-progress completion/prestige counts, player-achievement unlock recency, and the duels-won measure.
 - **Phase 87** — SLOPE puzzle family, The Gradient boss.
 - **Phase 88** — The Intruder boss, Back Corridor mission.
-- **Phase 89 (current)** — Every Mission capstone achievement.
+- **Phase 89** — Every Mission capstone achievement.
+- **Phase 90 (current)** — Deterministic puzzle windows: attempt instants truncated to millisecond wire precision at construction, eliminating the one-millisecond deadline-representation flake.
 
 Implemented gameplay loop:
 
