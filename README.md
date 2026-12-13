@@ -117,7 +117,8 @@ A cyberpunk-themed browser game.
 - **Phase 113** — RATIOS joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 114** — INTEREST puzzle family (simple interest and its ledger inverses), The Ledger boss.
 - **Phase 115** — The Banker boss, Vault Loan mission.
-- **Phase 116 (current)** — INTEREST joins the Playwright rendering journey (client-side solver + board case).
+- **Phase 116** — INTEREST joins the Playwright rendering journey (client-side solver + board case).
+- **Phase 117 (current)** — GRAPH puzzle family (read a shown graph), The Graph boss.
 
 Implemented gameplay loop:
 
@@ -288,6 +289,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `WORK` | `puzzle/provider/WorkPuzzleProvider.java` | Combined work rates (two and three workers) | 120–210 s |
 | `RATIOS` | `puzzle/provider/RatioPuzzleProvider.java` | Scale a coprime ratio and find the missing term | 120–210 s |
 | `INTEREST` | `puzzle/provider/InterestPuzzleProvider.java` | Simple interest, totals, and recovering rate/principal | 120–210 s |
+| `GRAPH` | `puzzle/provider/GraphPuzzleProvider.java` | Read a shown graph: edges, degrees, triangles, components | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -693,7 +695,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: sixty-five bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: sixty-six bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -770,6 +772,7 @@ nothing hard-coded per boss.
 | `THE_RATIO` | 29 | 45 | 3 | 2925 | 2325 |
 | `THE_LEDGER` | 24 | 45 | 3 | 2625 | 2025 |
 | `THE_BANKER` | 27 | 45 | 3 | 2850 | 2250 |
+| `THE_GRAPH` | 25 | 45 | 3 | 2700 | 2100 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by

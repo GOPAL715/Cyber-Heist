@@ -136,5 +136,7 @@ public enum AchievementRequirement {
     /** Ratio puzzles solved on missions (Phase 111). */
     RATIOS_SOLVED,
     /** Interest puzzles solved on missions (Phase 114). */
-    INTEREST_SOLVED
+    INTEREST_SOLVED,
+    /** Graph puzzles solved on missions (Phase 117). */
+    GRAPH_SOLVED
 }

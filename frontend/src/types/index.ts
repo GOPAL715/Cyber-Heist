@@ -160,6 +160,7 @@ export type PuzzleType =
   | 'WORK'
   | 'RATIOS'
   | 'INTEREST'
+  | 'GRAPH'
 
 /**
  * A mission as the server presents it, already decorated with the caller's
