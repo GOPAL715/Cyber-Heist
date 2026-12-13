@@ -108,7 +108,8 @@ A cyberpunk-themed browser game.
 - **Phase 104** — VECTORS joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 105** — SETS puzzle family (set operations), The Union boss.
 - **Phase 106** — The Venn boss, Overlap Zone mission.
-- **Phase 107 (current)** — SETS joins the Playwright rendering journey (client-side solver + board case).
+- **Phase 107** — SETS joins the Playwright rendering journey (client-side solver + board case).
+- **Phase 108 (current)** — WORK puzzle family (combined rates), The Crew boss.
 
 Implemented gameplay loop:
 
@@ -276,6 +277,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `COMPLEX` | `puzzle/provider/ComplexPuzzleProvider.java` | Add, subtract and multiply complex numbers | 120–210 s |
 | `VECTORS` | `puzzle/provider/VectorPuzzleProvider.java` | Vector addition, dot products and magnitudes | 120–210 s |
 | `SETS` | `puzzle/provider/SetPuzzleProvider.java` | Union, intersection, difference and symmetric difference of sets | 120–210 s |
+| `WORK` | `puzzle/provider/WorkPuzzleProvider.java` | Combined work rates (two and three workers) | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -681,7 +683,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: fifty-nine bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: sixty bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -752,6 +754,7 @@ nothing hard-coded per boss.
 | `THE_TENSOR` | 28 | 45 | 3 | 2875 | 2275 |
 | `THE_UNION` | 24 | 45 | 3 | 2600 | 2000 |
 | `THE_VENN` | 27 | 45 | 3 | 2825 | 2225 |
+| `THE_CREW` | 22 | 45 | 3 | 2500 | 1900 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by

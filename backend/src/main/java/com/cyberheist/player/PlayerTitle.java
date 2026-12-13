@@ -82,7 +82,8 @@ public enum PlayerTitle {
     MATRIX_SOLVED("Invertible", "Solve 10 matrix puzzles."),
     COMPLEX_SOLVED("Imaginary", "Solve 10 complex puzzles."),
     VECTORS_SOLVED("Resultant", "Solve 10 vector puzzles."),
-    SETS_SOLVED("Intersection", "Solve 10 sets puzzles.");
+    SETS_SOLVED("Intersection", "Solve 10 sets puzzles."),
+    WORK_SOLVED("Workhorse", "Solve 10 work puzzles.");
 
     private final String displayName;
     private final String description;

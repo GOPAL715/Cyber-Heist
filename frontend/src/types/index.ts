@@ -157,6 +157,7 @@ export type PuzzleType =
   | 'COMPLEX'
   | 'VECTORS'
   | 'SETS'
+  | 'WORK'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

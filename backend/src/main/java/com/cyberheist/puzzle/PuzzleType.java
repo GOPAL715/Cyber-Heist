@@ -57,7 +57,8 @@ public enum PuzzleType {
     MATRIX,
     COMPLEX,
     VECTORS,
-    SETS;
+    SETS,
+    WORK;
 
     /**
      * Short label used in player-facing messages.
@@ -113,6 +114,7 @@ public enum PuzzleType {
             case COMPLEX -> "Complex numbers";
             case VECTORS -> "Vectors";
             case SETS -> "Sets";
+            case WORK -> "Work";
         };
     }
 }

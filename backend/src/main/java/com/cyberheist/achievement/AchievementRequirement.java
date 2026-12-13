@@ -130,5 +130,7 @@ public enum AchievementRequirement {
     /** Vector puzzles solved on missions (Phase 102). */
     VECTORS_SOLVED,
     /** Set puzzles solved on missions (Phase 105). */
-    SETS_SOLVED
+    SETS_SOLVED,
+    /** Work-rate puzzles solved on missions (Phase 108). */
+    WORK_SOLVED
 }
