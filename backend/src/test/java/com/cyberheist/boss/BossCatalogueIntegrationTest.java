@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(62);
+        assertThat(bosses).hasSize(63);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1315,6 +1315,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 26);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_PROPORTION"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Ratio's stages run ratios, sequence, ratios at ELITE — and it can be beaten")
+    void ratioUsesRatiosSequenceRatios() throws Exception {
+        String email = "boss_ratio@example.com";
+        String token = signInNewPlayer("boss_ratio", email);
+
+        JsonNode ratio = findBoss(getData(token, "/api/v1/player/bosses"), "THE_RATIO");
+        assertThat(ratio).isNotNull();
+        assertThat(ratio.path("requiredLevel").asInt()).isEqualTo(29);
+        assertThat(ratio.path("stages")).hasSize(3);
+        assertThat(ratio.path("stages").get(0).path("puzzleType").asText()).isEqualTo("RATIOS");
+        assertThat(ratio.path("stages").get(1).path("puzzleType").asText()).isEqualTo("SEQUENCE");
+        assertThat(ratio.path("stages").get(2).path("puzzleType").asText()).isEqualTo("RATIOS");
+
+        levelUpTo(email, 29);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_RATIO"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

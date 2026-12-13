@@ -112,7 +112,8 @@ A cyberpunk-themed browser game.
 - **Phase 108** — WORK puzzle family (combined rates), The Crew boss.
 - **Phase 109** — The Foreman boss, Shift Crew mission.
 - **Phase 110** — WORK joins the Playwright rendering journey (client-side solver + board case).
-- **Phase 111 (current)** — RATIOS puzzle family (ratio scaling), The Proportion boss.
+- **Phase 111** — RATIOS puzzle family (ratio scaling), The Proportion boss.
+- **Phase 112 (current)** — The Ratio boss, Ratio Gate mission.
 
 Implemented gameplay loop:
 
@@ -687,7 +688,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: sixty-two bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: sixty-three bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -761,6 +762,7 @@ nothing hard-coded per boss.
 | `THE_CREW` | 22 | 45 | 3 | 2500 | 1900 |
 | `THE_FOREMAN` | 26 | 45 | 3 | 2780 | 2180 |
 | `THE_PROPORTION` | 26 | 45 | 3 | 2750 | 2125 |
+| `THE_RATIO` | 29 | 45 | 3 | 2925 | 2325 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
