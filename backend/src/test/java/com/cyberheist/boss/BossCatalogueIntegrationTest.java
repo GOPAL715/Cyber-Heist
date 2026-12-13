@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(58);
+        assertThat(bosses).hasSize(59);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1231,6 +1231,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 24);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_UNION"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Venn's stages run sets, memory, sets at ELITE — and it can be beaten")
+    void vennUsesSetsMemorySets() throws Exception {
+        String email = "boss_venn@example.com";
+        String token = signInNewPlayer("boss_venn", email);
+
+        JsonNode venn = findBoss(getData(token, "/api/v1/player/bosses"), "THE_VENN");
+        assertThat(venn).isNotNull();
+        assertThat(venn.path("requiredLevel").asInt()).isEqualTo(27);
+        assertThat(venn.path("stages")).hasSize(3);
+        assertThat(venn.path("stages").get(0).path("puzzleType").asText()).isEqualTo("SETS");
+        assertThat(venn.path("stages").get(1).path("puzzleType").asText()).isEqualTo("MEMORY");
+        assertThat(venn.path("stages").get(2).path("puzzleType").asText()).isEqualTo("SETS");
+
+        levelUpTo(email, 27);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_VENN"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

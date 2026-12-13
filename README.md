@@ -106,7 +106,8 @@ A cyberpunk-themed browser game.
 - **Phase 102** — VECTORS puzzle family (addition, dot products, magnitudes), The Vector boss.
 - **Phase 103** — The Tensor boss, Field Lines mission.
 - **Phase 104** — VECTORS joins the Playwright rendering journey (client-side solver + board case).
-- **Phase 105 (current)** — SETS puzzle family (set operations), The Union boss.
+- **Phase 105** — SETS puzzle family (set operations), The Union boss.
+- **Phase 106 (current)** — The Venn boss, Overlap Zone mission.
 
 Implemented gameplay loop:
 
@@ -679,7 +680,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: fifty-eight bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: fifty-nine bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -749,6 +750,7 @@ nothing hard-coded per boss.
 | `THE_VECTOR` | 23 | 45 | 3 | 2550 | 1950 |
 | `THE_TENSOR` | 28 | 45 | 3 | 2875 | 2275 |
 | `THE_UNION` | 24 | 45 | 3 | 2600 | 2000 |
+| `THE_VENN` | 27 | 45 | 3 | 2825 | 2225 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
