@@ -116,7 +116,8 @@ A cyberpunk-themed browser game.
 - **Phase 112** — The Ratio boss, Ratio Gate mission.
 - **Phase 113** — RATIOS joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 114** — INTEREST puzzle family (simple interest and its ledger inverses), The Ledger boss.
-- **Phase 115 (current)** — The Banker boss, Vault Loan mission.
+- **Phase 115** — The Banker boss, Vault Loan mission.
+- **Phase 116 (current)** — INTEREST joins the Playwright rendering journey (client-side solver + board case).
 
 Implemented gameplay loop:
 

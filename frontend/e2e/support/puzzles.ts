@@ -26,6 +26,7 @@ export interface PuzzleLike {
     | 'SETS'
     | 'WORK'
     | 'RATIOS'
+    | 'INTEREST'
   title: string
   question: string
   sequence: string[]
@@ -64,6 +65,8 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveWork(puzzle)
     case 'RATIOS':
       return solveRatios(puzzle)
+    case 'INTEREST':
+      return solveInterest(puzzle)
     default:
       return null
   }
@@ -79,6 +82,35 @@ function solveMatrix(puzzle: PuzzleLike): string | null {
   if (rows.some((row) => row === null)) return null
   const [[a, b], [c, d]] = rows as Array<[number, number]>
   return optionWithValue(puzzle.options, a * d - b * c, 1)
+}
+
+/** Ledger figure by the titled question (interest, total, rate, or principal). */
+function solveInterest(puzzle: PuzzleLike): string | null {
+  const figures = new Map<string, number>()
+  for (const token of puzzle.sequence) {
+    if (token === '?') continue
+    const colon = token.indexOf(': ')
+    if (colon < 0) return null
+    figures.set(token.slice(0, colon), Number(token.slice(colon + 2).replace('$', '').replace('%', '')))
+  }
+  const p = figures.get('Principal')
+  const interest = figures.get('Interest')
+  const rate = figures.get('Rate')
+  const years = figures.get('Years')
+  if (years === undefined) return null
+  let answer: string
+  if (puzzle.title === 'Simple interest' && p !== undefined && rate !== undefined) {
+    answer = '$' + (p * rate * years) / 100
+  } else if (puzzle.title === 'Total amount' && p !== undefined && rate !== undefined) {
+    answer = '$' + (p + (p * rate * years) / 100)
+  } else if (puzzle.title === 'Find the rate' && p !== undefined && interest !== undefined) {
+    answer = (interest * 100) / (p * years) + '%'
+  } else if (puzzle.title === 'Find the principal' && interest !== undefined && rate !== undefined) {
+    answer = '$' + (interest * 100) / (rate * years)
+  } else {
+    return null
+  }
+  return puzzle.options.includes(answer) ? answer : null
 }
 
 /** Missing ratio term: scale the base ratio by the known term's factor. */
