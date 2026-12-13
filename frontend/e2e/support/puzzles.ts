@@ -24,6 +24,7 @@ export interface PuzzleLike {
     | 'COMPLEX'
     | 'VECTORS'
     | 'SETS'
+    | 'WORK'
   title: string
   question: string
   sequence: string[]
@@ -58,6 +59,8 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveVectors(puzzle)
     case 'SETS':
       return solveSets(puzzle)
+    case 'WORK':
+      return solveWork(puzzle)
     default:
       return null
   }
@@ -73,6 +76,35 @@ function solveMatrix(puzzle: PuzzleLike): string | null {
   if (rows.some((row) => row === null)) return null
   const [[a, b], [c, d]] = rows as Array<[number, number]>
   return optionWithValue(puzzle.options, a * d - b * c, 1)
+}
+
+/** Combined finishing time: reciprocal of the summed rates, matched by value. */
+function solveWork(puzzle: PuzzleLike): string | null {
+  const hours: number[] = []
+  for (const token of puzzle.sequence) {
+    if (token === '?') continue
+    const match = /: (\d+) hours?$/.exec(token)
+    if (!match) return null
+    hours.push(Number(match[1]))
+  }
+  if (hours.length === 0) return null
+  let n = 0
+  let d = 1
+  for (const h of hours) {
+    n = n * h + d
+    d *= h
+    const divisor = gcd(n, d)
+    n /= divisor
+    d /= divisor
+  }
+  const timeN = d
+  const timeD = n
+  return (
+    puzzle.options.find((option) => {
+      const parsed = parseValue(option)
+      return parsed !== null && parsed[0] * timeD === timeN * parsed[1]
+    }) ?? null
+  )
 }
 
 /** Set operation by the named title, matched to its option as a set. */

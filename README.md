@@ -110,7 +110,8 @@ A cyberpunk-themed browser game.
 - **Phase 106** — The Venn boss, Overlap Zone mission.
 - **Phase 107** — SETS joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 108** — WORK puzzle family (combined rates), The Crew boss.
-- **Phase 109 (current)** — The Foreman boss, Shift Crew mission.
+- **Phase 109** — The Foreman boss, Shift Crew mission.
+- **Phase 110 (current)** — WORK joins the Playwright rendering journey (client-side solver + board case).
 
 Implemented gameplay loop:
 
