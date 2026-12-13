@@ -115,7 +115,8 @@ A cyberpunk-themed browser game.
 - **Phase 111** — RATIOS puzzle family (ratio scaling), The Proportion boss.
 - **Phase 112** — The Ratio boss, Ratio Gate mission.
 - **Phase 113** — RATIOS joins the Playwright rendering journey (client-side solver + board case).
-- **Phase 114 (current)** — INTEREST puzzle family (simple interest and its ledger inverses), The Ledger boss.
+- **Phase 114** — INTEREST puzzle family (simple interest and its ledger inverses), The Ledger boss.
+- **Phase 115 (current)** — The Banker boss, Vault Loan mission.
 
 Implemented gameplay loop:
 
@@ -691,7 +692,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: sixty-four bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: sixty-five bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -767,6 +768,7 @@ nothing hard-coded per boss.
 | `THE_PROPORTION` | 26 | 45 | 3 | 2750 | 2125 |
 | `THE_RATIO` | 29 | 45 | 3 | 2925 | 2325 |
 | `THE_LEDGER` | 24 | 45 | 3 | 2625 | 2025 |
+| `THE_BANKER` | 27 | 45 | 3 | 2850 | 2250 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by

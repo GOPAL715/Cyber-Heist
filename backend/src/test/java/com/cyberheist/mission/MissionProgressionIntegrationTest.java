@@ -44,8 +44,11 @@ class MissionProgressionIntegrationTest extends IntegrationTestSupport {
 
         List<String> played = new ArrayList<>();
 
-        // Generous loop guard: far more than the seeded missions.
-        for (int attempt = 0; attempt < 80; attempt++) {
+        // Generous loop guard: the seeded catalogue plus slack, so adding a
+        // mission can never silently truncate the walk again (the fixed 80
+        // guard expired when the catalogue reached 81 missions, Phase 115).
+        int attemptLimit = (int) missionRepository.count() + 20;
+        for (int attempt = 0; attempt < attemptLimit; attempt++) {
             List<String> startable = findStartableCodes(token);
             if (startable.isEmpty()) {
                 break;
@@ -63,10 +66,10 @@ class MissionProgressionIntegrationTest extends IntegrationTestSupport {
                 .isEmpty();
         assertThat(completedCodes(token))
                 .as("every seeded mission must be completable")
-                .hasSize(80);
+                .hasSize(81);
         assertThat(played)
                 .as("no mission may be started twice")
-                .hasSize(80)
+                .hasSize(81)
                 .doesNotHaveDuplicates();
     }
 
