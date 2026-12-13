@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(54);
+        assertThat(bosses).hasSize(55);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1147,6 +1147,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 25);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_IMAGINARY"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Herald's stages run complex, memory, timed at ELITE — and it can be beaten")
+    void heraldUsesComplexMemoryTimed() throws Exception {
+        String email = "boss_herald@example.com";
+        String token = signInNewPlayer("boss_herald", email);
+
+        JsonNode herald = findBoss(getData(token, "/api/v1/player/bosses"), "THE_HERALD");
+        assertThat(herald).isNotNull();
+        assertThat(herald.path("requiredLevel").asInt()).isEqualTo(30);
+        assertThat(herald.path("stages")).hasSize(3);
+        assertThat(herald.path("stages").get(0).path("puzzleType").asText()).isEqualTo("COMPLEX");
+        assertThat(herald.path("stages").get(1).path("puzzleType").asText()).isEqualTo("MEMORY");
+        assertThat(herald.path("stages").get(2).path("puzzleType").asText()).isEqualTo("TIMED");
+
+        levelUpTo(email, 30);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_HERALD"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

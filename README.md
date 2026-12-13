@@ -100,7 +100,8 @@ A cyberpunk-themed browser game.
 - **Phase 96** — The Vigil boss, Dusk Rounds mission.
 - **Phase 97** — MATRIX puzzles render as a bracketed 2x2 matrix, with the e2e solver and rendering-journey case to match.
 - **Phase 98** — Dashboard daily challenges keyed by code + prestige tier (as DailyPage already did), eliminating the duplicate-key warnings the journey run surfaced.
-- **Phase 99 (current)** — COMPLEX puzzle family (complex-number arithmetic), The Imaginary boss.
+- **Phase 99** — COMPLEX puzzle family (complex-number arithmetic), The Imaginary boss.
+- **Phase 100 (current)** — The Herald boss, First Light mission.
 
 Implemented gameplay loop:
 
@@ -671,7 +672,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: fifty-four bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: fifty-five bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -737,6 +738,7 @@ nothing hard-coded per boss.
 | `THE_DETERMINANT` | 27 | 45 | 3 | 2800 | 2200 |
 | `THE_VIGIL` | 29 | 40 | 3 | 2900 | 2300 |
 | `THE_IMAGINARY` | 25 | 45 | 3 | 2700 | 2150 |
+| `THE_HERALD` | 30 | 45 | 3 | 2950 | 2350 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
