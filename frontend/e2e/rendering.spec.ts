@@ -27,7 +27,7 @@ interface MissionSummary {
  * the rendered options and confirmed SOLVED by the server - so the
  * presentation layer is proven not to disturb the values it displays.
  */
-test('GRID, FRACTION, SLOPE, COORDS and DISTANCE render and solve in the browser', async ({
+test('GRID, FRACTION, SLOPE, COORDS, DISTANCE and MATRIX render and solve in the browser', async ({
   page,
   request,
 }) => {
@@ -145,6 +145,12 @@ test('GRID, FRACTION, SLOPE, COORDS and DISTANCE render and solve in the browser
       type: 'DISTANCE',
       assertRendered: async () => {
         await expect(page.getByRole('img', { name: /coordinate plot/i })).toBeVisible()
+      },
+    },
+    {
+      type: 'MATRIX',
+      assertRendered: async () => {
+        await expect(page.getByRole('img', { name: /2x2 matrix/i })).toBeVisible()
       },
     },
   ]

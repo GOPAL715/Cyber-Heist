@@ -78,6 +78,7 @@ export function PuzzlePanel({
   }, [puzzle.type, puzzle.sequence, codeHidden])
 
   const plot = coordinatePlotFor(puzzle.type, displayedSequence)
+  const matrix = matrixRowsFor(puzzle.type, displayedSequence)
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -112,7 +113,9 @@ export function PuzzlePanel({
 
       {plot && <CoordinatePlot points={plot.points} mode={plot.mode} />}
 
-      {puzzle.type === 'GRID' && isGridRows(displayedSequence) ? (
+      {matrix ? (
+        <MatrixView rows={matrix} />
+      ) : puzzle.type === 'GRID' && isGridRows(displayedSequence) ? (
         <GridBoard rows={displayedSequence} />
       ) : (
         <ul className="my-5 space-y-2" aria-label="Challenge">
@@ -217,6 +220,53 @@ function renderToken(token: string) {
     ))
   }
   return token
+}
+
+const MATRIX_ROW_PATTERN = /^\[(-?\d+), (-?\d+)\]$/
+
+/**
+ * The two rows of a MATRIX puzzle's matrix, or null when the family is
+ * not MATRIX or the first two tokens are not "[a, b]" / "[c, d]" rows.
+ */
+function matrixRowsFor(
+  type: PuzzleChallenge['type'],
+  tokens: string[],
+): [[number, number], [number, number]] | null {
+  if (type !== 'MATRIX' || tokens.length < 2) return null
+  const rows = tokens.slice(0, 2).map((token) => {
+    const match = MATRIX_ROW_PATTERN.exec(token)
+    return match ? ([Number(match[1]), Number(match[2])] as [number, number]) : null
+  })
+  return rows[0] && rows[1] ? ([rows[0], rows[1]] as [[number, number], [number, number]]) : null
+}
+
+/**
+ * A MATRIX determinant puzzle as a bracketed 2x2 (Phase 97) instead of
+ * two bracket-text chips. Purely presentational - the determinant is
+ * still the player's to compute - and announced as one labelled image.
+ */
+function MatrixView({ rows }: { rows: [[number, number], [number, number]] }) {
+  const label = `2x2 matrix: ${rows[0][0]}, ${rows[0][1]}; ${rows[1][0]}, ${rows[1][1]}`
+  return (
+    <div className="my-5 flex justify-center">
+      <span
+        role="img"
+        aria-label={label}
+        className="inline-grid grid-cols-2 gap-x-5 gap-y-1 rounded-sm border-l-[3px] border-r-[3px] border-slate-300/80 px-3 py-2"
+      >
+        {rows.flatMap((row, rowIndex) =>
+          row.map((entry, entryIndex) => (
+            <span
+              key={`${rowIndex}-${entryIndex}`}
+              className="min-w-8 text-center font-mono text-xl text-slate-100"
+            >
+              {entry}
+            </span>
+          )),
+        )}
+      </span>
+    </div>
+  )
 }
 
 /**

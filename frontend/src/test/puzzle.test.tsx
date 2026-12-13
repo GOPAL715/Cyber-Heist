@@ -252,6 +252,30 @@ describe('PuzzlePanel', () => {
     expect(screen.getByText('(1, 2)')).toBeInTheDocument()
   })
 
+  it('draws MATRIX puzzles as a bracketed matrix', () => {
+    renderPanel(
+      sequencePuzzle({
+        type: 'MATRIX',
+        title: 'Determinant',
+        question: 'Find the determinant of the 2x2 matrix.',
+        sequence: ['[2, 5]', '[1, -3]', '?'],
+        options: ['-11', '11', '-1', '1'],
+      }),
+    )
+
+    expect(screen.getByRole('img', { name: /2x2 matrix: 2, 5; 1, -3/i })).toBeInTheDocument()
+    expect(screen.getByText('-3')).toBeInTheDocument()
+    // The bracket-text rows are gone; the entries are cells now.
+    expect(screen.queryByText('[2, 5]')).not.toBeInTheDocument()
+  })
+
+  it('falls back to plain tokens when a MATRIX puzzle is not shaped like a matrix', () => {
+    renderPanel(sequencePuzzle({ type: 'MATRIX', sequence: ['alpha', 'beta'] }))
+
+    expect(screen.getByText('alpha')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /2x2 matrix/i })).not.toBeInTheDocument()
+  })
+
   it('sets fractions stacked in tokens and options, submitting the plain value', async () => {
     const user = userEvent.setup()
     const onSubmit = renderPanel(

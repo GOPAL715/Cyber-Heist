@@ -20,6 +20,7 @@ export interface PuzzleLike {
     | 'SLOPE'
     | 'COORDS'
     | 'DISTANCE'
+    | 'MATRIX'
   title: string
   question: string
   sequence: string[]
@@ -46,9 +47,23 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveCoords(puzzle)
     case 'DISTANCE':
       return solveDistance(puzzle)
+    case 'MATRIX':
+      return solveMatrix(puzzle)
     default:
       return null
   }
+}
+
+/** Determinant a*d - b*c of the shown 2x2, matched to its option by value. */
+function solveMatrix(puzzle: PuzzleLike): string | null {
+  const rowPattern = /^\[(-?\d+), (-?\d+)\]$/
+  const rows = puzzle.sequence.slice(0, 2).map((token) => {
+    const match = rowPattern.exec(token)
+    return match ? [Number(match[1]), Number(match[2])] : null
+  })
+  if (rows.some((row) => row === null)) return null
+  const [[a, b], [c, d]] = rows as Array<[number, number]>
+  return optionWithValue(puzzle.options, a * d - b * c, 1)
 }
 
 /** Shortest route from S to T over the maze rows, breadth-first. */
