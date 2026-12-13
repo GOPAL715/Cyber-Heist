@@ -77,6 +77,8 @@ export function PuzzlePanel({
     return puzzle.sequence
   }, [puzzle.type, puzzle.sequence, codeHidden])
 
+  const plot = coordinatePlotFor(puzzle.type, displayedSequence)
+
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (!canSubmit) return
@@ -107,6 +109,8 @@ export function PuzzlePanel({
         {puzzle.title}
       </h3>
       <p className="mt-1 text-sm text-slate-400">{puzzle.question}</p>
+
+      {plot && <CoordinatePlot points={plot.points} mode={plot.mode} />}
 
       {puzzle.type === 'GRID' && isGridRows(displayedSequence) ? (
         <GridBoard rows={displayedSequence} />
@@ -262,6 +266,159 @@ function GridBoard({ rows }: { rows: string[] }) {
           ))}
         </div>
       ))}
+    </div>
+  )
+}
+
+interface CoordinatePoint {
+  x: number
+  y: number
+}
+
+type PlotMode = 'path' | 'line' | 'segment'
+
+/** Families whose tokens are coordinate points get a plot (Phase 93). */
+const PLOT_MODES: Partial<Record<PuzzleChallenge['type'], PlotMode>> = {
+  COORDS: 'path',
+  SLOPE: 'line',
+  DISTANCE: 'segment',
+}
+
+const POINT_PATTERN = /^\((-?\d+), (-?\d+)\)$/
+
+/**
+ * The points to plot, or null when the family is not a plotting one or
+ * any non-"?" token is not a point. The chips below the plot stay: they
+ * carry the exact coordinates the plot only shows approximately.
+ */
+function coordinatePlotFor(
+  type: PuzzleChallenge['type'],
+  tokens: string[],
+): { points: CoordinatePoint[]; mode: PlotMode } | null {
+  const mode = PLOT_MODES[type]
+  if (!mode) return null
+  const points: CoordinatePoint[] = []
+  for (const token of tokens) {
+    if (token === '?') continue
+    const match = POINT_PATTERN.exec(token)
+    if (!match) return null
+    points.push({ x: Number(match[1]), y: Number(match[2]) })
+  }
+  return points.length >= 2 ? { points, mode } : null
+}
+
+const PLOT_STROKES: Record<PlotMode, string> = {
+  path: 'stroke-neon',
+  line: 'stroke-magenta',
+  segment: 'stroke-amber',
+}
+
+/**
+ * An SVG scatter of the puzzle's points (Phase 93): the COORDS chain as
+ * a connected path, the SLOPE pair on their extended line, the DISTANCE
+ * pair as a segment, over faint lattice dots when the range is small
+ * enough for them to mean anything. Purely presentational - the server
+ * still owns every answer - and announced as one labelled image.
+ */
+function CoordinatePlot({ points, mode }: { points: CoordinatePoint[]; mode: PlotMode }) {
+  const minX = Math.min(...points.map((p) => p.x))
+  const maxX = Math.max(...points.map((p) => p.x))
+  const minY = Math.min(...points.map((p) => p.y))
+  const maxY = Math.max(...points.map((p) => p.y))
+  const lx = minX - Math.max(1, (maxX - minX) * 0.15)
+  const hx = maxX + Math.max(1, (maxX - minX) * 0.15)
+  const ly = minY - Math.max(1, (maxY - minY) * 0.15)
+  const hy = maxY + Math.max(1, (maxY - minY) * 0.15)
+
+  const W = 280
+  const H = 200
+  const M = 30
+  const unit = Math.min((W - 2 * M) / (hx - lx), (H - 2 * M) / (hy - ly))
+  const originX = M + (W - 2 * M - (hx - lx) * unit) / 2
+  const originY = M + (H - 2 * M - (hy - ly) * unit) / 2
+  const px = (x: number) => originX + (x - lx) * unit
+  const py = (y: number) => originY + (hy - y) * unit
+
+  const lattice: CoordinatePoint[] = []
+  if (hx - lx <= 16 && hy - ly <= 16) {
+    for (let x = Math.ceil(lx); x <= Math.floor(hx); x++) {
+      for (let y = Math.ceil(ly); y <= Math.floor(hy); y++) {
+        lattice.push({ x, y })
+      }
+    }
+  }
+
+  const first = points[0]
+  const last = points[points.length - 1]
+  const label = `Coordinate plot of ${points.map((p) => `(${p.x}, ${p.y})`).join(', ')}`
+
+  return (
+    <div className="my-5 flex justify-center">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full max-w-sm rounded-lg border border-slate-700/70 bg-night/60"
+        role="img"
+        aria-label={label}
+      >
+        {lattice.map((dot, index) => (
+          <circle key={index} cx={px(dot.x)} cy={py(dot.y)} r={1.2} className="fill-slate-600" />
+        ))}
+        {lx <= 0 && hx >= 0 && (
+          <line x1={px(0)} y1={py(hy)} x2={px(0)} y2={py(ly)} className="stroke-slate-600" strokeWidth={1} />
+        )}
+        {ly <= 0 && hy >= 0 && (
+          <line x1={px(lx)} y1={py(0)} x2={px(hx)} y2={py(0)} className="stroke-slate-600" strokeWidth={1} />
+        )}
+        {mode === 'path' && (
+          <polyline
+            points={points.map((p) => `${px(p.x)},${py(p.y)}`).join(' ')}
+            fill="none"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={PLOT_STROKES[mode]}
+          />
+        )}
+        {mode === 'line' && (
+          <line
+            x1={px(first.x - (last.x - first.x) * 0.3)}
+            y1={py(first.y - (last.y - first.y) * 0.3)}
+            x2={px(last.x + (last.x - first.x) * 0.3)}
+            y2={py(last.y + (last.y - first.y) * 0.3)}
+            strokeWidth={2}
+            strokeLinecap="round"
+            className={PLOT_STROKES[mode]}
+          />
+        )}
+        {mode === 'segment' && (
+          <line
+            x1={px(first.x)}
+            y1={py(first.y)}
+            x2={px(last.x)}
+            y2={py(last.y)}
+            strokeWidth={2}
+            strokeLinecap="round"
+            className={PLOT_STROKES[mode]}
+          />
+        )}
+        {points.map((point, index) => {
+          const nearRightEdge = px(point.x) > W - 76
+          return (
+            <g key={index}>
+              <circle cx={px(point.x)} cy={py(point.y)} r={4.5} className="fill-neon text-neon" fill="currentColor" />
+              <text
+                x={nearRightEdge ? px(point.x) - 7 : px(point.x) + 7}
+                y={py(point.y) - 7}
+                textAnchor={nearRightEdge ? 'end' : 'start'}
+                fontSize={10}
+                className="fill-slate-300 font-mono"
+              >
+                {`(${point.x}, ${point.y})`}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
     </div>
   )
 }

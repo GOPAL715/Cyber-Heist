@@ -214,6 +214,44 @@ describe('PuzzlePanel', () => {
     expect(screen.queryByText('S..#')).not.toBeInTheDocument()
   })
 
+  it('plots SLOPE points on their line, keeping the exact chips', () => {
+    renderPanel(
+      sequencePuzzle({
+        type: 'SLOPE',
+        title: 'Slope',
+        question: 'What is the slope of the line through the two points?',
+        sequence: ['(1, 2)', '(5, 10)', '?'],
+        options: ['2', '1/2', '3', '4'],
+      }),
+    )
+
+    expect(
+      screen.getByRole('img', { name: /coordinate plot of \(1, 2\), \(5, 10\)/i }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('(1, 2)').length).toBeGreaterThan(0)
+  })
+
+  it('plots a COORDS chain', () => {
+    renderPanel(
+      sequencePuzzle({
+        type: 'COORDS',
+        sequence: ['(0, 0)', '(2, 1)', '(4, 2)', '?'],
+        options: ['(6, 3)', '(6, 2)', '(5, 3)', '(4, 3)'],
+      }),
+    )
+
+    expect(screen.getByRole('img', { name: /coordinate plot/i })).toBeInTheDocument()
+  })
+
+  it('does not plot point-shaped tokens for other families', () => {
+    renderPanel(
+      sequencePuzzle({ type: 'SEQUENCE', sequence: ['(1, 2)', '(5, 10)', '?'] }),
+    )
+
+    expect(screen.queryByRole('img', { name: /coordinate plot/i })).not.toBeInTheDocument()
+    expect(screen.getByText('(1, 2)')).toBeInTheDocument()
+  })
+
   it('sets fractions stacked in tokens and options, submitting the plain value', async () => {
     const user = userEvent.setup()
     const onSubmit = renderPanel(
