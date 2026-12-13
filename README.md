@@ -91,7 +91,8 @@ A cyberpunk-themed browser game.
 - **Phase 87** — SLOPE puzzle family, The Gradient boss.
 - **Phase 88** — The Intruder boss, Back Corridor mission.
 - **Phase 89** — Every Mission capstone achievement.
-- **Phase 90 (current)** — Deterministic puzzle windows: attempt instants truncated to millisecond wire precision at construction, eliminating the one-millisecond deadline-representation flake.
+- **Phase 90** — Deterministic puzzle windows: attempt instants truncated to millisecond wire precision at construction, eliminating the one-millisecond deadline-representation flake.
+- **Phase 91 (current)** — GRID puzzles render as a proper maze board (walls, neon start, magenta target) across mission, duel and boss screens, with a plain-token fallback for non-grid shapes.
 
 Implemented gameplay loop:
 

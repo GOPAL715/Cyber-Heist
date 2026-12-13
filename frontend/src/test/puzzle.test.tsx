@@ -193,4 +193,31 @@ describe('PuzzlePanel', () => {
       vi.useRealTimers()
     }
   })
+
+  it('draws GRID puzzles as a board of cells', () => {
+    renderPanel(
+      sequencePuzzle({
+        type: 'GRID',
+        title: 'Maze',
+        question: 'How many steps from S to T on the shortest route?',
+        sequence: ['S..#', '.#..', '..#T'],
+        options: ['4', '5', '6', '7'],
+      }),
+    )
+
+    expect(screen.getByRole('img', { name: /maze grid/i })).toBeInTheDocument()
+    expect(screen.getByText('S')).toBeInTheDocument()
+    expect(screen.getByText('T')).toBeInTheDocument()
+    expect(screen.getAllByText('#')).toHaveLength(3)
+    expect(screen.getAllByText('.')).toHaveLength(7)
+    // The rows are cells now, not text chips.
+    expect(screen.queryByText('S..#')).not.toBeInTheDocument()
+  })
+
+  it('falls back to plain tokens when a GRID puzzle is not shaped like a grid', () => {
+    renderPanel(sequencePuzzle({ type: 'GRID', sequence: ['alpha', 'beta'] }))
+
+    expect(screen.getByText('alpha')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /maze grid/i })).not.toBeInTheDocument()
+  })
 })

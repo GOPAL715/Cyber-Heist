@@ -108,16 +108,20 @@ export function PuzzlePanel({
       </h3>
       <p className="mt-1 text-sm text-slate-400">{puzzle.question}</p>
 
-      <ul className="my-5 space-y-2" aria-label="Challenge">
-        {displayedSequence.map((token, index) => (
-          <li
-            key={`${puzzle.puzzleId}-${index}`}
-            className="rounded-lg border border-slate-700/70 bg-night/60 px-4 py-3 text-center font-mono text-xl tracking-[0.3em] text-slate-100"
-          >
-            {token}
-          </li>
-        ))}
-      </ul>
+      {puzzle.type === 'GRID' && isGridRows(displayedSequence) ? (
+        <GridBoard rows={displayedSequence} />
+      ) : (
+        <ul className="my-5 space-y-2" aria-label="Challenge">
+          {displayedSequence.map((token, index) => (
+            <li
+              key={`${puzzle.puzzleId}-${index}`}
+              className="rounded-lg border border-slate-700/70 bg-night/60 px-4 py-3 text-center font-mono text-xl tracking-[0.3em] text-slate-100"
+            >
+              {token}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {isTimedOut && (
         <Alert>The security system detected inactivity and closed the connection.</Alert>
@@ -168,6 +172,57 @@ export function PuzzlePanel({
         </div>
       </form>
     </section>
+  )
+}
+
+/**
+ * True when every token is a maze row of the same width over the cell
+ * alphabet the GRID provider emits ('.' open, '#' blocked, 'S' start,
+ * 'T' target). Anything else falls back to plain token chips.
+ */
+function isGridRows(tokens: string[]): boolean {
+  if (tokens.length === 0) return false
+  const width = tokens[0].length
+  if (width < 2) return false
+  return tokens.every(
+    (row) => row.length === width && [...row].every((cell) => '.#ST'.includes(cell)),
+  )
+}
+
+const GRID_CELL_STYLES: Record<string, string> = {
+  '#': 'border-slate-700 bg-slate-800 text-slate-400',
+  S: 'border-neon/60 bg-neon/15 font-bold text-neon',
+  T: 'border-magenta/60 bg-magenta/15 font-bold text-magenta',
+  '.': 'border-slate-800 bg-night/60 text-slate-600',
+}
+
+/**
+ * The GRID maze as a board of cells (Phase 91) rather than one text row
+ * per chip: blocked cells read as walls, the start burns neon and the
+ * target magenta. Purely presentational - the server still owns the
+ * shortest-path answer - and announced as a single labelled image so
+ * assistive tech is not read a grid of punctuation.
+ */
+function GridBoard({ rows }: { rows: string[] }) {
+  return (
+    <div
+      className="my-5 flex flex-col items-center gap-1"
+      role="img"
+      aria-label="Maze grid. S is where you start, T is the target, # cells are blocked."
+    >
+      {rows.map((row, rowIndex) => (
+        <div key={rowIndex} className="flex gap-1" aria-hidden="true">
+          {[...row].map((cell, cellIndex) => (
+            <span
+              key={cellIndex}
+              className={`flex h-8 w-8 items-center justify-center rounded border font-mono text-sm ${GRID_CELL_STYLES[cell] ?? ''}`}
+            >
+              {cell}
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
   )
 }
 
