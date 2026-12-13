@@ -84,7 +84,8 @@ public enum PlayerTitle {
     VECTORS_SOLVED("Resultant", "Solve 10 vector puzzles."),
     SETS_SOLVED("Intersection", "Solve 10 sets puzzles."),
     WORK_SOLVED("Workhorse", "Solve 10 work puzzles."),
-    RATIOS_SOLVED("Proportional", "Solve 10 ratio puzzles.");
+    RATIOS_SOLVED("Proportional", "Solve 10 ratio puzzles."),
+    INTEREST_SOLVED("Creditor", "Solve 10 interest puzzles.");
 
     private final String displayName;
     private final String description;

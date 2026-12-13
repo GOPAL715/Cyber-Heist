@@ -134,5 +134,7 @@ public enum AchievementRequirement {
     /** Work-rate puzzles solved on missions (Phase 108). */
     WORK_SOLVED,
     /** Ratio puzzles solved on missions (Phase 111). */
-    RATIOS_SOLVED
+    RATIOS_SOLVED,
+    /** Interest puzzles solved on missions (Phase 114). */
+    INTEREST_SOLVED
 }

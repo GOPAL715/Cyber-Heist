@@ -59,7 +59,8 @@ public enum PuzzleType {
     VECTORS,
     SETS,
     WORK,
-    RATIOS;
+    RATIOS,
+    INTEREST;
 
     /**
      * Short label used in player-facing messages.
@@ -117,6 +118,7 @@ public enum PuzzleType {
             case SETS -> "Sets";
             case WORK -> "Work";
             case RATIOS -> "Ratios";
+            case INTEREST -> "Interest";
         };
     }
 }
