@@ -25,6 +25,7 @@ export interface PuzzleLike {
     | 'VECTORS'
     | 'SETS'
     | 'WORK'
+    | 'RATIOS'
   title: string
   question: string
   sequence: string[]
@@ -61,6 +62,8 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveSets(puzzle)
     case 'WORK':
       return solveWork(puzzle)
+    case 'RATIOS':
+      return solveRatios(puzzle)
     default:
       return null
   }
@@ -76,6 +79,29 @@ function solveMatrix(puzzle: PuzzleLike): string | null {
   if (rows.some((row) => row === null)) return null
   const [[a, b], [c, d]] = rows as Array<[number, number]>
   return optionWithValue(puzzle.options, a * d - b * c, 1)
+}
+
+/** Missing ratio term: scale the base ratio by the known term's factor. */
+function solveRatios(puzzle: PuzzleLike): string | null {
+  const baseMatch = /^(\d+) : (\d+)$/.exec(puzzle.sequence[0])
+  if (!baseMatch) return null
+  const baseFirst = Number(baseMatch[1])
+  const baseSecond = Number(baseMatch[2])
+  const findSecond = /^(\d+) : \?$/.exec(puzzle.sequence[1])
+  if (findSecond) {
+    const known = Number(findSecond[1])
+    if (known % baseFirst !== 0) return null
+    const answer = String(baseSecond * (known / baseFirst))
+    return puzzle.options.includes(answer) ? answer : null
+  }
+  const findFirst = /^\? : (\d+)$/.exec(puzzle.sequence[1])
+  if (findFirst) {
+    const known = Number(findFirst[1])
+    if (known % baseSecond !== 0) return null
+    const answer = String(baseFirst * (known / baseSecond))
+    return puzzle.options.includes(answer) ? answer : null
+  }
+  return null
 }
 
 /** Combined finishing time: reciprocal of the summed rates, matched by value. */

@@ -113,7 +113,8 @@ A cyberpunk-themed browser game.
 - **Phase 109** — The Foreman boss, Shift Crew mission.
 - **Phase 110** — WORK joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 111** — RATIOS puzzle family (ratio scaling), The Proportion boss.
-- **Phase 112 (current)** — The Ratio boss, Ratio Gate mission.
+- **Phase 112** — The Ratio boss, Ratio Gate mission.
+- **Phase 113 (current)** — RATIOS joins the Playwright rendering journey (client-side solver + board case).
 
 Implemented gameplay loop:
 
