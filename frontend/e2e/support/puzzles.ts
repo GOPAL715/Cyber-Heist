@@ -23,6 +23,7 @@ export interface PuzzleLike {
     | 'MATRIX'
     | 'COMPLEX'
     | 'VECTORS'
+    | 'SETS'
   title: string
   question: string
   sequence: string[]
@@ -55,6 +56,8 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveComplex(puzzle)
     case 'VECTORS':
       return solveVectors(puzzle)
+    case 'SETS':
+      return solveSets(puzzle)
     default:
       return null
   }
@@ -70,6 +73,38 @@ function solveMatrix(puzzle: PuzzleLike): string | null {
   if (rows.some((row) => row === null)) return null
   const [[a, b], [c, d]] = rows as Array<[number, number]>
   return optionWithValue(puzzle.options, a * d - b * c, 1)
+}
+
+/** Set operation by the named title, matched to its option as a set. */
+function solveSets(puzzle: PuzzleLike): string | null {
+  const parseSet = (raw: string): Set<number> | null => {
+    const match = /\{([^}]*)\}/.exec(raw)
+    if (!match) return null
+    const inner = match[1].trim()
+    return new Set(inner === '' ? [] : inner.split(',').map((part) => Number(part.trim())))
+  }
+  const a = parseSet(puzzle.sequence[0])
+  const b = parseSet(puzzle.sequence[1])
+  if (!a || !b) return null
+  const expected = new Set<number>()
+  for (const element of new Set([...a, ...b])) {
+    let combined: boolean
+    if (puzzle.title.includes('Union')) combined = a.has(element) || b.has(element)
+    else if (puzzle.title.includes('Intersection')) combined = a.has(element) && b.has(element)
+    else if (puzzle.title.includes('Difference')) combined = a.has(element) && !b.has(element)
+    else combined = a.has(element) !== b.has(element)
+    if (combined) expected.add(element)
+  }
+  return (
+    puzzle.options.find((option) => {
+      const parsed = parseSet(option)
+      return (
+        parsed !== null &&
+        parsed.size === expected.size &&
+        [...expected].every((element) => parsed.has(element))
+      )
+    }) ?? null
+  )
 }
 
 /** Add, dot product or magnitude of the difference, by the named title. */

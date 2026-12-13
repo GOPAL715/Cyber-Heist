@@ -107,7 +107,8 @@ A cyberpunk-themed browser game.
 - **Phase 103** — The Tensor boss, Field Lines mission.
 - **Phase 104** — VECTORS joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 105** — SETS puzzle family (set operations), The Union boss.
-- **Phase 106 (current)** — The Venn boss, Overlap Zone mission.
+- **Phase 106** — The Venn boss, Overlap Zone mission.
+- **Phase 107 (current)** — SETS joins the Playwright rendering journey (client-side solver + board case).
 
 Implemented gameplay loop:
 
