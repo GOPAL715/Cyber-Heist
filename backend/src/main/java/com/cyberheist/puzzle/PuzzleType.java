@@ -55,7 +55,8 @@ public enum PuzzleType {
     FIBONACCI,
     SLOPE,
     MATRIX,
-    COMPLEX;
+    COMPLEX,
+    VECTORS;
 
     /**
      * Short label used in player-facing messages.
@@ -109,6 +110,7 @@ public enum PuzzleType {
             case SLOPE -> "Slope";
             case MATRIX -> "Matrix";
             case COMPLEX -> "Complex numbers";
+            case VECTORS -> "Vectors";
         };
     }
 }

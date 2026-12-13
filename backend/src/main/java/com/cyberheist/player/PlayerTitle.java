@@ -80,7 +80,8 @@ public enum PlayerTitle {
     SLOPE_SOLVED("Gradient", "Solve 10 slope puzzles."),
     EVERY_MISSION("Finisher", "Complete every mission."),
     MATRIX_SOLVED("Invertible", "Solve 10 matrix puzzles."),
-    COMPLEX_SOLVED("Imaginary", "Solve 10 complex puzzles.");
+    COMPLEX_SOLVED("Imaginary", "Solve 10 complex puzzles."),
+    VECTORS_SOLVED("Resultant", "Solve 10 vector puzzles.");
 
     private final String displayName;
     private final String description;

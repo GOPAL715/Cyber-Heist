@@ -102,7 +102,8 @@ A cyberpunk-themed browser game.
 - **Phase 98** — Dashboard daily challenges keyed by code + prestige tier (as DailyPage already did), eliminating the duplicate-key warnings the journey run surfaced.
 - **Phase 99** — COMPLEX puzzle family (complex-number arithmetic), The Imaginary boss.
 - **Phase 100** — The Herald boss, First Light mission.
-- **Phase 101 (current)** — COMPLEX joins the Playwright rendering journey (client-side solver + board case), completing browser coverage for every specialised rendering.
+- **Phase 101** — COMPLEX joins the Playwright rendering journey (client-side solver + board case), completing browser coverage for every specialised rendering.
+- **Phase 102 (current)** — VECTORS puzzle family (addition, dot products, magnitudes), The Vector boss.
 
 Implemented gameplay loop:
 
@@ -268,6 +269,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `SLOPE` | `puzzle/provider/SlopePuzzleProvider.java` | Slope of the line through two points, in lowest terms | 120–210 s |
 | `MATRIX` | `puzzle/provider/MatrixPuzzleProvider.java` | Determinant of a 2x2 matrix | 120–210 s |
 | `COMPLEX` | `puzzle/provider/ComplexPuzzleProvider.java` | Add, subtract and multiply complex numbers | 120–210 s |
+| `VECTORS` | `puzzle/provider/VectorPuzzleProvider.java` | Vector addition, dot products and magnitudes | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -673,7 +675,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: fifty-five bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: fifty-six bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -740,6 +742,7 @@ nothing hard-coded per boss.
 | `THE_VIGIL` | 29 | 40 | 3 | 2900 | 2300 |
 | `THE_IMAGINARY` | 25 | 45 | 3 | 2700 | 2150 |
 | `THE_HERALD` | 30 | 45 | 3 | 2950 | 2350 |
+| `THE_VECTOR` | 23 | 45 | 3 | 2550 | 1950 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by

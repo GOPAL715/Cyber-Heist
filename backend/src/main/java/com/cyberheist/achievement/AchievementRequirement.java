@@ -126,5 +126,7 @@ public enum AchievementRequirement {
     /** Matrix puzzles solved on missions (Phase 95). */
     MATRIX_SOLVED,
     /** Complex number puzzles solved on missions (Phase 99). */
-    COMPLEX_SOLVED
+    COMPLEX_SOLVED,
+    /** Vector puzzles solved on missions (Phase 102). */
+    VECTORS_SOLVED
 }
