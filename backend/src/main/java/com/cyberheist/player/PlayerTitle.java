@@ -75,7 +75,8 @@ public enum PlayerTitle {
     ALL_BOSSES("Vanquisher", "Defeat every boss."),
     VIETA_SOLVED("Symmetric", "Solve 10 vieta puzzles."),
     HEX_SOLVED("Hexadecimal", "Solve 10 hex puzzles."),
-    FIBONACCI_SOLVED("Spiral", "Solve 10 fibonacci puzzles.");
+    FIBONACCI_SOLVED("Spiral", "Solve 10 fibonacci puzzles."),
+    MARATHON("Marathoner", "Solve 1,000 puzzles.");
 
     private final String displayName;
     private final String description;

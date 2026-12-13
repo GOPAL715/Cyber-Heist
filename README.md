@@ -84,7 +84,8 @@ A cyberpunk-themed browser game.
 - **Phase 80** — HEX puzzle family, The Hexadecimal boss.
 - **Phase 81** — The Observer boss, Glass House mission.
 - **Phase 82** — FIBONACCI puzzle family, The Golden Ratio boss.
-- **Phase 83 (current)** — The Curator boss, Vault Tour mission.
+- **Phase 83** — The Curator boss, Vault Tour mission.
+- **Phase 84 (current)** — Marathon capstone achievement.
 
 Implemented gameplay loop:
 
@@ -761,6 +762,8 @@ granting *Perfect Month*. Phase 45 caps the ladder at a year:
 *Every Family* — one solve in each of the 37 families — granting
 *Completionist*. Phase 78 adds the boss-slayer capstone:
 *Every Boss* — 44 distinct victories — granting *Vanquisher*.
+Phase 84 adds the volume capstone: *Marathon* — 1,000 solved
+puzzles — granting *Marathoner*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

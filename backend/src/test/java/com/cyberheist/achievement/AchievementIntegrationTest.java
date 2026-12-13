@@ -15,6 +15,7 @@ import com.cyberheist.puzzle.PuzzleType;
 import tools.jackson.databind.JsonNode;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -1360,6 +1361,46 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
             if ("FIBONACCI_SOLVED".equals(title.path("code").asText())) {
                 owned = title.path("owned").asBoolean();
                 assertThat(title.path("name").asText()).isEqualTo("Spiral");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
+    @Test
+    @DisplayName("the thousandth solved puzzle unlocks Marathon, granting its title")
+    void marathonCapstone() throws Exception {
+        String email = "ach_marathon@example.com";
+        String token = signInNewPlayer("ach_marathon", email);
+        UUID userId = userIdOf(email);
+        UUID missionId = missionId("VAULT_TOUR");
+
+        Instant now = Instant.now();
+        List<com.cyberheist.puzzle.PuzzleAttempt> attempts = new ArrayList<>();
+        for (int i = 1; i <= 999; i++) {
+            PuzzleAttempt attempt = new PuzzleAttempt(
+                    UUID.randomUUID(), userId, missionId, UUID.randomUUID(),
+                    PuzzleType.CIPHER, MissionDifficulty.MEDIUM, 9000L + i,
+                    now, now.plus(Duration.ofMinutes(5)), i);
+            attempt.submit(PuzzleAttemptStatus.SUCCEEDED, now);
+            attempts.add(attempt);
+        }
+        puzzleRepository.saveAllAndFlush(attempts);
+
+        JsonNode before = find(getData(token, CATALOGUE), "MARATHON");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(999);
+        assertThat(before.path("requirement").asLong()).isEqualTo(1000);
+
+        seedSolvedAttempt(userId, missionId, 1000, PuzzleType.CIPHER);
+        assertThat(find(getData(token, CATALOGUE), "MARATHON").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("MARATHON".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Marathoner");
             }
         }
         assertThat(owned).isTrue();
