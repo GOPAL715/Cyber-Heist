@@ -76,7 +76,8 @@ public enum PlayerTitle {
     VIETA_SOLVED("Symmetric", "Solve 10 vieta puzzles."),
     HEX_SOLVED("Hexadecimal", "Solve 10 hex puzzles."),
     FIBONACCI_SOLVED("Spiral", "Solve 10 fibonacci puzzles."),
-    MARATHON("Marathoner", "Solve 1,000 puzzles.");
+    MARATHON("Marathoner", "Solve 1,000 puzzles."),
+    SLOPE_SOLVED("Gradient", "Solve 10 slope puzzles.");
 
     private final String displayName;
     private final String description;

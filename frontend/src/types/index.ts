@@ -152,6 +152,7 @@ export type PuzzleType =
   | 'VIETA'
   | 'HEX'
   | 'FIBONACCI'
+  | 'SLOPE'
 
 /**
  * A mission as the server presents it, already decorated with the caller's

@@ -120,5 +120,7 @@ public enum AchievementRequirement {
     /** Hex puzzles solved on missions (Phase 80). */
     HEX_SOLVED,
     /** Fibonacci puzzles solved on missions (Phase 82). */
-    FIBONACCI_SOLVED
+    FIBONACCI_SOLVED,
+    /** Slope puzzles solved on missions (Phase 87). */
+    SLOPE_SOLVED
 }

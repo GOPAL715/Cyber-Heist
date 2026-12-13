@@ -50,6 +50,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   VIETA: 'Vieta',
   HEX: 'Hex',
   FIBONACCI: 'Fibonacci',
+  SLOPE: 'Slope',
 }
 
 /**

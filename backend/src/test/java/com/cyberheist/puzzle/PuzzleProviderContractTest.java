@@ -70,7 +70,8 @@ class PuzzleProviderContractTest {
                     new com.cyberheist.puzzle.provider.ProbabilityPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.VietaPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.HexPuzzleProvider(),
-                    new com.cyberheist.puzzle.provider.FibonacciPuzzleProvider()));
+                    new com.cyberheist.puzzle.provider.FibonacciPuzzleProvider(),
+                    new com.cyberheist.puzzle.provider.SlopePuzzleProvider()));
 
     @Nested
     @DisplayName("registry")

@@ -87,7 +87,8 @@ A cyberpunk-themed browser game.
 - **Phase 83** — The Curator boss, Vault Tour mission.
 - **Phase 84** — Marathon capstone achievement.
 - **Phase 85** — Frontend patch sweep: in-range dependency updates (ESLint 10.17, Playwright 1.66, jsdom 31.2, `@testing-library/user-event` 14.6.15, `@types/node` 24.19.5); Spring Boot 4.2.1 not yet released (due 2026-12-17), TypeScript 7 / `@types/node` 26 majors deliberately deferred.
-- **Phase 86 (current)** — Second hot-path index sweep (V77): composite indexes for boss-encounter victory/prestige measures, cooldown and history lookups, mission-progress completion/prestige counts, player-achievement unlock recency, and the duels-won measure.
+- **Phase 86** — Second hot-path index sweep (V77): composite indexes for boss-encounter victory/prestige measures, cooldown and history lookups, mission-progress completion/prestige counts, player-achievement unlock recency, and the duels-won measure.
+- **Phase 87 (current)** — SLOPE puzzle family, The Gradient boss.
 
 Implemented gameplay loop:
 
@@ -250,6 +251,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `VIETA` | `puzzle/provider/VietaPuzzleProvider.java` | Vieta's formulas: sum/product of roots, the other root | 120–210 s |
 | `HEX` | `puzzle/provider/HexPuzzleProvider.java` | Hex↔decimal conversion and hex addition answered in decimal | 120–210 s |
 | `FIBONACCI` | `puzzle/provider/FibonacciPuzzleProvider.java` | Continue a generalized Fibonacci recurrence (any two seeds) | 120–210 s |
+| `SLOPE` | `puzzle/provider/SlopePuzzleProvider.java` | Slope of the line through two points, in lowest terms | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -655,7 +657,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: forty-nine bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: fifty bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -716,6 +718,7 @@ nothing hard-coded per boss.
 | `THE_OBSERVER` | 20 | 45 | 3 | 2600 | 2000 |
 | `THE_GOLDEN_RATIO` | 27 | 45 | 3 | 2650 | 2050 |
 | `THE_CURATOR` | 25 | 45 | 3 | 2700 | 2100 |
+| `THE_GRADIENT` | 26 | 45 | 3 | 2750 | 2150 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
