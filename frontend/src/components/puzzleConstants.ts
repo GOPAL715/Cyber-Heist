@@ -56,6 +56,7 @@ export const PUZZLE_TYPE_LABELS: Record<PuzzleType, string> = {
   VECTORS: 'Vectors',
   SETS: 'Sets',
   WORK: 'Work',
+  RATIOS: 'Ratios',
 }
 
 /**
