@@ -89,7 +89,8 @@ A cyberpunk-themed browser game.
 - **Phase 85** — Frontend patch sweep: in-range dependency updates (ESLint 10.17, Playwright 1.66, jsdom 31.2, `@testing-library/user-event` 14.6.15, `@types/node` 24.19.5); Spring Boot 4.2.1 not yet released (due 2026-12-17), TypeScript 7 / `@types/node` 26 majors deliberately deferred.
 - **Phase 86** — Second hot-path index sweep (V77): composite indexes for boss-encounter victory/prestige measures, cooldown and history lookups, mission-progress completion/prestige counts, player-achievement unlock recency, and the duels-won measure.
 - **Phase 87** — SLOPE puzzle family, The Gradient boss.
-- **Phase 88 (current)** — The Intruder boss, Back Corridor mission.
+- **Phase 88** — The Intruder boss, Back Corridor mission.
+- **Phase 89 (current)** — Every Mission capstone achievement.
 
 Implemented gameplay loop:
 
@@ -770,7 +771,9 @@ granting *Perfect Month*. Phase 45 caps the ladder at a year:
 *Completionist*. Phase 78 adds the boss-slayer capstone:
 *Every Boss* — 44 distinct victories — granting *Vanquisher*.
 Phase 84 adds the volume capstone: *Marathon* — 1,000 solved
-puzzles — granting *Marathoner*.
+puzzles — granting *Marathoner*. Phase 89 adds the obligation
+capstone: *Every Mission* — each of the 67 missions completed at
+least once — granting *Finisher*.
 The phase's damage is the number the `boss_stages` row carries, read at
 the moment of a correct answer and never sent by the client.
 

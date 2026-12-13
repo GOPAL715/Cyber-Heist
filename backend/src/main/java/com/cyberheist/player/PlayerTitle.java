@@ -77,7 +77,8 @@ public enum PlayerTitle {
     HEX_SOLVED("Hexadecimal", "Solve 10 hex puzzles."),
     FIBONACCI_SOLVED("Spiral", "Solve 10 fibonacci puzzles."),
     MARATHON("Marathoner", "Solve 1,000 puzzles."),
-    SLOPE_SOLVED("Gradient", "Solve 10 slope puzzles.");
+    SLOPE_SOLVED("Gradient", "Solve 10 slope puzzles."),
+    EVERY_MISSION("Finisher", "Complete every mission.");
 
     private final String displayName;
     private final String description;

@@ -1492,6 +1492,53 @@ class AchievementIntegrationTest extends IntegrationTestSupport {
         assertThat(owned).isTrue();
     }
 
+    @Test
+    @DisplayName("completing the last mission unlocks Every Mission, granting its title")
+    void everyMissionCapstone() throws Exception {
+        String email = "ach_everymission@example.com";
+        String token = signInNewPlayer("ach_everymission", email);
+        UUID userId = userIdOf(email);
+
+        List<UUID> missionIds = missionRepository.findAll().stream()
+                .sorted(Comparator.comparingInt(com.cyberheist.mission.Mission::getRequiredLevel)
+                        .thenComparing(com.cyberheist.mission.Mission::getCode))
+                .map(com.cyberheist.mission.Mission::getId)
+                .toList();
+
+        // The threshold is fixed at issuance (67 at Phase 89); missions added
+        // since do not raise it, so drive the seeding off the catalogue value.
+        int required = find(getData(token, CATALOGUE), "EVERY_MISSION").path("requirement").asInt();
+        for (int i = 0; i < required - 1; i++) {
+            var progress = new com.cyberheist.mission.MissionProgress(
+                    UUID.randomUUID(), userId, missionIds.get(i));
+            progress.start(Instant.now());
+            progress.complete(Instant.now());
+            progressRepository.saveAndFlush(progress);
+        }
+        JsonNode before = find(getData(token, CATALOGUE), "EVERY_MISSION");
+        assertThat(before.path("unlocked").asBoolean()).isFalse();
+        assertThat(before.path("progress").asLong()).isEqualTo(required - 1);
+        assertThat(before.path("requirement").asLong()).isEqualTo(required);
+
+        var last = new com.cyberheist.mission.MissionProgress(
+                UUID.randomUUID(), userId, missionIds.get(required - 1));
+        last.start(Instant.now());
+        last.complete(Instant.now());
+        progressRepository.saveAndFlush(last);
+        assertThat(find(getData(token, CATALOGUE), "EVERY_MISSION").path("unlocked").asBoolean())
+                .isTrue();
+
+        JsonNode flair = getData(token, "/api/v1/player/flair");
+        boolean owned = false;
+        for (JsonNode title : flair.path("titles")) {
+            if ("EVERY_MISSION".equals(title.path("code").asText())) {
+                owned = title.path("owned").asBoolean();
+                assertThat(title.path("name").asText()).isEqualTo("Finisher");
+            }
+        }
+        assertThat(owned).isTrue();
+    }
+
     private void seedVictory(UUID userId, UUID bossId) {
         BossEncounter encounter = new BossEncounter(
                 UUID.randomUUID(), userId, bossId, 3, Instant.now(), Duration.ofMinutes(60));
