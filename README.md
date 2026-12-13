@@ -96,7 +96,8 @@ A cyberpunk-themed browser game.
 - **Phase 92** — Fractions render in stacked numerator-over-bar typography in puzzle tokens and options (including composite sums and negative slopes); submitted values remain the plain `n/d` strings.
 - **Phase 93** — COORDS, SLOPE and DISTANCE puzzles get an SVG coordinate plot (chain path, extended line, or segment over a faint lattice) above the exact-value chips.
 - **Phase 94** — Playwright browser coverage for the specialised renderings: a new rendering journey drives GRID, FRACTION, SLOPE, COORDS and DISTANCE missions through the real UI, asserts each board, and solves through the rendered options (new client-side solvers in the e2e support module).
-- **Phase 95 (current)** — MATRIX puzzle family (2x2 determinants), The Determinant boss.
+- **Phase 95** — MATRIX puzzle family (2x2 determinants), The Determinant boss.
+- **Phase 96 (current)** — The Vigil boss, Dusk Rounds mission.
 
 Implemented gameplay loop:
 
@@ -666,7 +667,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: fifty-two bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: fifty-three bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -730,6 +731,7 @@ nothing hard-coded per boss.
 | `THE_GRADIENT` | 26 | 45 | 3 | 2750 | 2150 |
 | `THE_INTRUDER` | 28 | 50 | 3 | 2850 | 2250 |
 | `THE_DETERMINANT` | 27 | 45 | 3 | 2800 | 2200 |
+| `THE_VIGIL` | 29 | 40 | 3 | 2900 | 2300 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
