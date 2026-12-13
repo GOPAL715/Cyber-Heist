@@ -85,7 +85,8 @@ A cyberpunk-themed browser game.
 - **Phase 81** — The Observer boss, Glass House mission.
 - **Phase 82** — FIBONACCI puzzle family, The Golden Ratio boss.
 - **Phase 83** — The Curator boss, Vault Tour mission.
-- **Phase 84 (current)** — Marathon capstone achievement.
+- **Phase 84** — Marathon capstone achievement.
+- **Phase 85 (current)** — Frontend patch sweep: in-range dependency updates (ESLint 10.17, Playwright 1.66, jsdom 31.2, `@testing-library/user-event` 14.6.15, `@types/node` 24.19.5); Spring Boot 4.2.1 not yet released (due 2026-12-17), TypeScript 7 / `@types/node` 26 majors deliberately deferred.
 
 Implemented gameplay loop:
 
