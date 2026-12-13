@@ -81,7 +81,8 @@ public enum PlayerTitle {
     EVERY_MISSION("Finisher", "Complete every mission."),
     MATRIX_SOLVED("Invertible", "Solve 10 matrix puzzles."),
     COMPLEX_SOLVED("Imaginary", "Solve 10 complex puzzles."),
-    VECTORS_SOLVED("Resultant", "Solve 10 vector puzzles.");
+    VECTORS_SOLVED("Resultant", "Solve 10 vector puzzles."),
+    SETS_SOLVED("Intersection", "Solve 10 sets puzzles.");
 
     private final String displayName;
     private final String description;

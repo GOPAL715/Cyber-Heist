@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(57);
+        assertThat(bosses).hasSize(58);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1210,6 +1210,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 28);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_TENSOR"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Union's stages run sets, statistics, sets — and it can be beaten")
+    void unionUsesSetsStatisticsSets() throws Exception {
+        String email = "boss_union@example.com";
+        String token = signInNewPlayer("boss_union", email);
+
+        JsonNode union = findBoss(getData(token, "/api/v1/player/bosses"), "THE_UNION");
+        assertThat(union).isNotNull();
+        assertThat(union.path("requiredLevel").asInt()).isEqualTo(24);
+        assertThat(union.path("stages")).hasSize(3);
+        assertThat(union.path("stages").get(0).path("puzzleType").asText()).isEqualTo("SETS");
+        assertThat(union.path("stages").get(1).path("puzzleType").asText()).isEqualTo("STATISTICS");
+        assertThat(union.path("stages").get(2).path("puzzleType").asText()).isEqualTo("SETS");
+
+        levelUpTo(email, 24);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_UNION"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
