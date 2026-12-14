@@ -7,7 +7,13 @@ spring:
     # window's standings when the same SQL is re-bound with different
     # timestamp parameters (Phase 22 history computes several season
     # windows per request). PostgreSQL has no result cache like this.
-    url: jdbc:h2:mem:cyberheist;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;QUERY_CACHE_SIZE=0
+    # LOCK_TIMEOUT=10000: H2's default is one second, shorter than a whole
+    # milestone evaluation under load, so the losing thread in
+    # AchievementConcurrencyIntegrationTest failed with a lock timeout
+    # instead of queueing on the profile lock the test exists to verify
+    # (recurring flake, root-caused at Phase 119). PostgreSQL waits
+    # indefinitely here, so this only aligns the test DB with production.
+    url: jdbc:h2:mem:cyberheist;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;QUERY_CACHE_SIZE=0;LOCK_TIMEOUT=10000
     username: sa
     password: ""
     driver-class-name: org.h2.Driver

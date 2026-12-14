@@ -115,7 +115,9 @@ class AchievementConcurrencyIntegrationTest extends IntegrationTestSupport {
         assertThat(ready.await(10, TimeUnit.SECONDS)).as("both threads should start").isTrue();
         go.countDown();
 
-        return List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
+        // Generous waits: the loser legitimately queues on the winner's
+        // whole evaluation (test H2 now allows a 10s lock wait, Phase 119).
+        return List.of(a.get(60, TimeUnit.SECONDS), b.get(60, TimeUnit.SECONDS));
     }
 
     private <T> Callable<T> awaited(CountDownLatch ready, CountDownLatch go, Callable<T> call) {
