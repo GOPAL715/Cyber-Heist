@@ -102,6 +102,15 @@ export const playerService = {
     return request<MasteryOverview>('/api/v1/player/mastery', { token })
   },
 
+  /** Permanently deletes the caller's account after password re-authentication (Phase 129). */
+  deleteAccount(token: string, password: string): Promise<string> {
+    return request<string>('/api/v1/player/account', {
+      method: 'DELETE',
+      token,
+      body: { password },
+    })
+  },
+
   /** Registers one mobile push token for the caller (Phase 128). */
   registerDevice(token: string, deviceToken: string, platform: string): Promise<string> {
     return request<string>('/api/v1/player/devices', {

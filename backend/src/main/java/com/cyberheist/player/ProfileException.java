@@ -25,4 +25,8 @@ public class ProfileException extends ApiException {
     public static ProfileException invalidDeviceToken() {
         return new ProfileException("A valid device token is required");
     }
+
+    public static ProfileException wrongPassword() {
+        return new ProfileException("Password is incorrect");
+    }
 }

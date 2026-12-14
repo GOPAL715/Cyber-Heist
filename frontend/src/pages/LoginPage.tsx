@@ -94,6 +94,12 @@ export function LoginPage() {
           Create account
         </Link>
       </p>
+
+      <p className="mt-3 text-center text-xs text-slate-500">
+        <Link to="/privacy" className="hover:text-slate-300 hover:underline">Privacy Policy</Link>
+        {' · '}
+        <Link to="/delete-account" className="hover:text-slate-300 hover:underline">Delete your data</Link>
+      </p>
     </div>
   )
 }

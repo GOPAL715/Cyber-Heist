@@ -16,6 +16,8 @@ import { MissionsPage } from '@/pages/MissionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { ProfilePage } from '@/pages/ProfilePage'
+import { PrivacyPage } from '@/pages/PrivacyPage'
+import { DeleteAccountPage } from '@/pages/DeleteAccountPage'
 import { ShopPage } from '@/pages/ShopPage'
 import { SkillsPage } from '@/pages/SkillsPage'
 import { ProtectedRoute, PublicOnlyRoute } from './guards'
@@ -43,6 +45,11 @@ export function AppRoutes() {
           <Route path="/register" element={<RegisterPage />} />
         </Route>
       </Route>
+
+      {/* Public trust pages (Phase 129): reachable signed-in or out, and
+          the URLs the store listings point at. */}
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/delete-account" element={<DeleteAccountPage />} />
 
       {/* Protected application routes */}
       <Route element={<ProtectedRoute />}>

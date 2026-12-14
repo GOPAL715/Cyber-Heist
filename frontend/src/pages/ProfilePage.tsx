@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Button, FullPageLoader } from '@/components/ui'
+import { useNavigate } from 'react-router-dom'
+import { Alert, Button, FullPageLoader, TextField } from '@/components/ui'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { playerService, tournamentService } from '@/services'
@@ -16,7 +17,8 @@ import type { FlairView, PlayerProfile, TournamentHistoryEntry } from '@/types'
  * response rather than trusting a local toggle.
  */
 export function ProfilePage() {
-  const { authorizedRequest, isInitialising, user } = useAuth()
+  const { authorizedRequest, isInitialising, user, logout } = useAuth()
+  const navigate = useNavigate()
 
   const [profile, setProfile] = useState<PlayerProfile | null>(null)
   const [flair, setFlair] = useState<FlairView | null>(null)
@@ -25,6 +27,8 @@ export function ProfilePage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [working, setWorking] = useState<string | null>(null)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteArmed, setDeleteArmed] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -123,6 +127,25 @@ export function ProfilePage() {
       },
       'That avatar could not be cleared.',
     )
+  }
+
+  /** Permanent account deletion (Phase 129): arm first, then password-confirm. */
+  async function handleDeleteAccount() {
+    if (!deleteArmed) {
+      setDeleteArmed(true)
+      return
+    }
+    setWorking('delete-account')
+    setError(null)
+    try {
+      await authorizedRequest((token) => playerService.deleteAccount(token, deletePassword))
+      await logout()
+      navigate('/register', { replace: true })
+    } catch (deleteError) {
+      setError(deleteError instanceof ApiError ? deleteError.message : 'That account could not be deleted.')
+      setWorking(null)
+      setDeleteArmed(false)
+    }
   }
 
   if (isInitialising || isLoading) return <FullPageLoader />
@@ -273,6 +296,49 @@ export function ProfilePage() {
           )}
         </section>
       )}
+
+      <section className="panel space-y-3 border-red-500/30 p-5" aria-label="Delete account">
+        <h3 className="text-xs uppercase tracking-[0.3em] text-red-400">Delete account</h3>
+        <p className="text-sm text-slate-400">
+          Permanently deletes your account, progress, inventory and achievements. This cannot be
+          undone, and you will be signed out everywhere.
+        </p>
+        {deleteArmed ? (
+          <>
+            <TextField
+              label="Confirm your password"
+              type="password"
+              name="delete-password"
+              autoComplete="current-password"
+              value={deletePassword}
+              onChange={(event) => setDeletePassword(event.target.value)}
+              placeholder="Your password"
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => void handleDeleteAccount()}
+                isLoading={working === 'delete-account'}
+                disabled={deletePassword.length === 0}
+              >
+                Permanently delete my account
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setDeleteArmed(false)
+                  setDeletePassword('')
+                }}
+              >
+                Keep my account
+              </Button>
+            </div>
+          </>
+        ) : (
+          <Button variant="secondary" onClick={() => void handleDeleteAccount()}>
+            Delete account…
+          </Button>
+        )}
+      </section>
 
       <p className="text-xs text-slate-600">
         Session details such as password hashes and tokens are never sent to the browser.

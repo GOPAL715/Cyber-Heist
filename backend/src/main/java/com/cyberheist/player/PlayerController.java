@@ -6,6 +6,7 @@ import com.cyberheist.energy.EnergySnapshot;
 import com.cyberheist.exception.ResourceNotFoundException;
 import com.cyberheist.player.dto.AvatarRequest;
 import com.cyberheist.player.dto.EquipTitleRequest;
+import com.cyberheist.player.dto.DeleteAccountRequest;
 import com.cyberheist.player.dto.DeviceRegistrationRequest;
 import com.cyberheist.player.dto.FlairResponse;
 import com.cyberheist.player.dto.MasteryOverviewResponse;
@@ -45,6 +46,7 @@ public class PlayerController {
     private final ProfileFlairService flairService;
     private final MasteryService masteryService;
     private final DeviceTokenService deviceTokenService;
+    private final AccountDeletionService accountDeletionService;
 
     public PlayerController(PlayerProfileRepository profileRepository,
                             UserRepository userRepository,
@@ -53,7 +55,8 @@ public class PlayerController {
                             EnergyService energyService,
                             ProfileFlairService flairService,
                             MasteryService masteryService,
-                            DeviceTokenService deviceTokenService) {
+                            DeviceTokenService deviceTokenService,
+                            AccountDeletionService accountDeletionService) {
         this.profileRepository = profileRepository;
         this.userRepository = userRepository;
         this.currentUser = currentUser;
@@ -62,6 +65,7 @@ public class PlayerController {
         this.flairService = flairService;
         this.masteryService = masteryService;
         this.deviceTokenService = deviceTokenService;
+        this.accountDeletionService = accountDeletionService;
     }
 
     /**
@@ -152,5 +156,15 @@ public class PlayerController {
     public ApiResponse<String> registerDevice(@RequestBody DeviceRegistrationRequest request) {
         deviceTokenService.register(currentUser.requireId(), request.token(), request.platform());
         return ApiResponse.of("Device registered");
+    }
+
+    /**
+     * Permanently deletes the caller's account and data after password
+     * re-authentication (Phase 129; required by both app stores).
+     */
+    @DeleteMapping("/account")
+    public ApiResponse<String> deleteAccount(@RequestBody DeleteAccountRequest request) {
+        accountDeletionService.deleteAccount(currentUser.requireId(), request.password());
+        return ApiResponse.of("Account deleted");
     }
 }
