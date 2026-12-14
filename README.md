@@ -124,7 +124,8 @@ A cyberpunk-themed browser game.
 - **Phase 120** — GRAPH joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 121** — INEQUALITIES puzzle family (solve for the exact bound), The Threshold boss.
 - **Phase 122** — The Barrier boss, Clear Bar mission.
-- **Phase 123 (current)** — Adaptive Mastery Engine: per-family mastery estimated from submitted mission history (difficulty-weighted accuracy discounted by evidence volume, with trend and a recommended practice difficulty), surfaced on the dashboard weakest-first.
+- **Phase 123** — Adaptive Mastery Engine: per-family mastery estimated from submitted mission history (difficulty-weighted accuracy discounted by evidence volume, with trend and a recommended practice difficulty), surfaced on the dashboard weakest-first.
+- **Phase 124 (current)** — Live rooms backend: host-created code-joined races through generated puzzles with server-side scoring, lock-serialised advancement, and placement awards (frontend follows).
 
 Implemented gameplay loop:
 
