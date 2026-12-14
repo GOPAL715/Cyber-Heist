@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(67);
+        assertThat(bosses).hasSize(68);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1420,6 +1420,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 29);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_NODE"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Threshold's stages run inequalities, logic, inequalities — and it can be beaten")
+    void thresholdUsesInequalitiesLogicInequalities() throws Exception {
+        String email = "boss_threshold@example.com";
+        String token = signInNewPlayer("boss_threshold", email);
+
+        JsonNode threshold = findBoss(getData(token, "/api/v1/player/bosses"), "THE_THRESHOLD");
+        assertThat(threshold).isNotNull();
+        assertThat(threshold.path("requiredLevel").asInt()).isEqualTo(24);
+        assertThat(threshold.path("stages")).hasSize(3);
+        assertThat(threshold.path("stages").get(0).path("puzzleType").asText()).isEqualTo("INEQUALITIES");
+        assertThat(threshold.path("stages").get(1).path("puzzleType").asText()).isEqualTo("LOGIC");
+        assertThat(threshold.path("stages").get(2).path("puzzleType").asText()).isEqualTo("INEQUALITIES");
+
+        levelUpTo(email, 24);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_THRESHOLD"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }

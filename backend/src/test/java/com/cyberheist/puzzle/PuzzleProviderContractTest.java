@@ -79,7 +79,8 @@ class PuzzleProviderContractTest {
                     new com.cyberheist.puzzle.provider.WorkPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.RatioPuzzleProvider(),
                     new com.cyberheist.puzzle.provider.InterestPuzzleProvider(),
-                    new com.cyberheist.puzzle.provider.GraphPuzzleProvider()));
+                    new com.cyberheist.puzzle.provider.GraphPuzzleProvider(),
+                    new com.cyberheist.puzzle.provider.InequalityPuzzleProvider()));
 
     @Nested
     @DisplayName("registry")

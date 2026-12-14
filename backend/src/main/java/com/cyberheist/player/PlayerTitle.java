@@ -86,7 +86,8 @@ public enum PlayerTitle {
     WORK_SOLVED("Workhorse", "Solve 10 work puzzles."),
     RATIOS_SOLVED("Proportional", "Solve 10 ratio puzzles."),
     INTEREST_SOLVED("Creditor", "Solve 10 interest puzzles."),
-    GRAPH_SOLVED("Connected", "Solve 10 graph puzzles.");
+    GRAPH_SOLVED("Connected", "Solve 10 graph puzzles."),
+    INEQUALITIES_SOLVED("Threshold", "Solve 10 inequality puzzles.");
 
     private final String displayName;
     private final String description;

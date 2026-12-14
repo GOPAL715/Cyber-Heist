@@ -121,7 +121,8 @@ A cyberpunk-themed browser game.
 - **Phase 117** — GRAPH puzzle family (read a shown graph), The Graph boss.
 - **Phase 118** — The Node boss, Mesh Router mission.
 - **Phase 119** — Concurrency flake root-caused: test H2 lock timeout raised to 10s (the profile-lock queue the concurrency test verifies legitimately exceeds H2's 1s default under load; production PG waits indefinitely).
-- **Phase 120 (current)** — GRAPH joins the Playwright rendering journey (client-side solver + board case).
+- **Phase 120** — GRAPH joins the Playwright rendering journey (client-side solver + board case).
+- **Phase 121 (current)** — INEQUALITIES puzzle family (solve for the exact bound), The Threshold boss.
 
 Implemented gameplay loop:
 
@@ -293,6 +294,7 @@ Adding a puzzle type is **one new `@Component`**. `MissionService` contains no
 | `RATIOS` | `puzzle/provider/RatioPuzzleProvider.java` | Scale a coprime ratio and find the missing term | 120–210 s |
 | `INTEREST` | `puzzle/provider/InterestPuzzleProvider.java` | Simple interest, totals, and recovering rate/principal | 120–210 s |
 | `GRAPH` | `puzzle/provider/GraphPuzzleProvider.java` | Read a shown graph: edges, degrees, triangles, components | 120–210 s |
+| `INEQUALITIES` | `puzzle/provider/InequalityPuzzleProvider.java` | Solve a one-variable inequality for its exact bound | 120–210 s |
 
 The contract each provider implements (`puzzle/PuzzleProvider.java`):
 
@@ -698,7 +700,7 @@ profile. Every rejection happens before the first write.
 
 ## Boss encounters
 
-Phase 6 adds a boss catalogue: sixty-seven bosses today, each a fixed three-phase fight. Unlike a
+Phase 6 adds a boss catalogue: sixty-eight bosses today, each a fixed three-phase fight. Unlike a
 mission, a boss is not one puzzle. It is three, in order, against an integrity bar
 that only the server moves.
 
@@ -777,6 +779,7 @@ nothing hard-coded per boss.
 | `THE_BANKER` | 27 | 45 | 3 | 2850 | 2250 |
 | `THE_GRAPH` | 25 | 45 | 3 | 2700 | 2100 |
 | `THE_NODE` | 29 | 45 | 3 | 2880 | 2280 |
+| `THE_THRESHOLD` | 24 | 45 | 3 | 2650 | 2050 |
 | `THE_GAP` | 25 | 45 | 3 | 2300 | 1700 |
 
 Stage puzzles are handed to `PuzzleService` exactly as mission puzzles are, by
