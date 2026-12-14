@@ -26,7 +26,7 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
 
         JsonNode bosses = getData(token, "/api/v1/player/bosses");
 
-        assertThat(bosses).hasSize(68);
+        assertThat(bosses).hasSize(69);
         JsonNode firewall = findBoss(bosses, "THE_FIREWALL");
         assertThat(firewall.path("name").asText()).isEqualTo("The Firewall");
         assertThat(firewall.path("difficulty").asText()).isEqualTo("MEDIUM");
@@ -1441,6 +1441,27 @@ class BossCatalogueIntegrationTest extends IntegrationTestSupport {
         levelUpTo(email, 24);
         setEnergy(email, 100);
         startBoss(token, bossId("THE_THRESHOLD"));
+        JsonNode victory = defeatBoss(token, email, 3);
+        assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
+    }
+
+    @Test
+    @DisplayName("the Barrier's stages run inequalities, memory, inequalities at ELITE — and it can be beaten")
+    void barrierUsesInequalitiesMemoryInequalities() throws Exception {
+        String email = "boss_barrier@example.com";
+        String token = signInNewPlayer("boss_barrier", email);
+
+        JsonNode barrier = findBoss(getData(token, "/api/v1/player/bosses"), "THE_BARRIER");
+        assertThat(barrier).isNotNull();
+        assertThat(barrier.path("requiredLevel").asInt()).isEqualTo(28);
+        assertThat(barrier.path("stages")).hasSize(3);
+        assertThat(barrier.path("stages").get(0).path("puzzleType").asText()).isEqualTo("INEQUALITIES");
+        assertThat(barrier.path("stages").get(1).path("puzzleType").asText()).isEqualTo("MEMORY");
+        assertThat(barrier.path("stages").get(2).path("puzzleType").asText()).isEqualTo("INEQUALITIES");
+
+        levelUpTo(email, 28);
+        setEnergy(email, 100);
+        startBoss(token, bossId("THE_BARRIER"));
         JsonNode victory = defeatBoss(token, email, 3);
         assertThat(victory.path("status").asText()).isEqualTo("VICTORY");
     }
