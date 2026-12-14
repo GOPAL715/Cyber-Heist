@@ -6,6 +6,7 @@ import { jsonResponse, renderWithProviders, tokens } from './helpers'
 import type {
   BossAvailability,
   EquipmentLoadout,
+  MasteryOverview,
   Mission,
   PlayerProfile,
 } from '@/types'
@@ -154,12 +155,19 @@ const dailyOverview: DailyOverview = {
  * count, and an unmatched URL fails loudly as a 404 instead of falling
  * through to the real network.
  */
+const emptyMastery: MasteryOverview = {
+  overallMastery: 0,
+  attemptedFamilies: 0,
+  families: [],
+}
+
 function mockDashboardRequests(overrides: {
   profile?: PlayerProfile
   loadout?: EquipmentLoadout
   bosses?: typeof openBoss[]
   missions?: Mission[]
   daily?: DailyOverview
+  mastery?: MasteryOverview
   meUnauthorized?: boolean
   profileError?: boolean
 } = {}) {
@@ -189,6 +197,9 @@ function mockDashboardRequests(overrides: {
     }
     if (url.includes('/api/v1/player/daily')) {
       return jsonResponse({ success: true, data: overrides.daily ?? dailyOverview })
+    }
+    if (url.includes('/api/v1/player/mastery')) {
+      return jsonResponse({ success: true, data: overrides.mastery ?? emptyMastery })
     }
     if (url.includes('/api/v1/player/missions')) {
       return jsonResponse({ success: true, data: overrides.missions ?? [availableMission] })
@@ -251,6 +262,46 @@ describe('DashboardPage', () => {
     expect(screen.getByText('+50')).toBeInTheDocument()
     expect(screen.getByText('+25')).toBeInTheDocument()
     expect(screen.getByText('-10')).toBeInTheDocument()
+  })
+
+  it('surfaces the weakest mastered families with practice pointers (Phase 123)', async () => {
+    signIn()
+    mockDashboardRequests({
+      mastery: {
+        overallMastery: 50,
+        attemptedFamilies: 2,
+        families: [
+          {
+            type: 'CIPHER',
+            label: 'Cipher',
+            attempts: 10,
+            solves: 4,
+            mastery: 20,
+            trend: 'IMPROVING',
+            recommendedDifficulty: 'EASY',
+          },
+          {
+            type: 'FRACTION',
+            label: 'Fraction',
+            attempts: 30,
+            solves: 27,
+            mastery: 80,
+            trend: 'STEADY',
+            recommendedDifficulty: 'ELITE',
+          },
+        ],
+      },
+    })
+
+    renderWithProviders(<DashboardPage />)
+
+    const masteryPanel = within(await screen.findByLabelText('Mastery'))
+    expect(masteryPanel.getByText('50%')).toBeInTheDocument()
+    expect(masteryPanel.getByText('Cipher')).toBeInTheDocument()
+    expect(masteryPanel.getByText('20%')).toBeInTheDocument()
+    expect(masteryPanel.getByText('EASY')).toBeInTheDocument()
+    expect(masteryPanel.getByText('Fraction')).toBeInTheDocument()
+    expect(masteryPanel.getAllByText('Practice')).toHaveLength(2)
   })
 
   it('keys daily challenges by code and prestige tier, so seeded tiers do not collide', async () => {
@@ -336,6 +387,7 @@ describe('DashboardPage', () => {
         expect.stringContaining('/api/v1/player/bosses'),
         expect.stringContaining('/api/v1/player/achievements'),
         expect.stringContaining('/api/v1/player/daily'),
+        expect.stringContaining('/api/v1/player/mastery'),
         expect.stringContaining('/api/v1/player/missions'),
       ]),
     )

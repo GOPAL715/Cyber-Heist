@@ -10,7 +10,7 @@ import { availabilityLabel } from '@/components/bossConstants'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { bossService, equipmentService, playerService, achievementService, dailyService } from '@/services'
-import type { Boss, EquipmentLoadout, PlayerProfile } from '@/types'
+import type { Boss, EquipmentLoadout, MasteryOverview, PlayerProfile } from '@/types'
 import type { Achievement, DailyOverview } from '@/types/phase7'
 
 export function DashboardPage() {
@@ -21,6 +21,7 @@ export function DashboardPage() {
   const [nextBoss, setNextBoss] = useState<Boss | null>(null)
   const [achievements, setAchievements] = useState<Achievement[]>([])
   const [daily, setDaily] = useState<DailyOverview | null>(null)
+  const [mastery, setMastery] = useState<MasteryOverview | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,6 +56,23 @@ export function DashboardPage() {
       cancelled = true
     }
   }, [isInitialising, loadPlayer])
+
+  // Mastery is advisory, not load-bearing: fetch it separately so a failure
+  // there can never blank the dashboard (Phase 123).
+  useEffect(() => {
+    if (isInitialising) return
+    let cancelled = false
+    authorizedRequest((token) => playerService.mastery(token))
+      .then((data) => {
+        if (!cancelled) setMastery(data)
+      })
+      .catch(() => {
+        if (!cancelled) setMastery(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isInitialising, authorizedRequest])
 
   if (isLoading) return <FullPageLoader />
   if (error || !profile) {
@@ -217,6 +235,42 @@ export function DashboardPage() {
           </div>
         )}
       </section>
+
+      {mastery && (
+        <section className='panel p-6' aria-label='Mastery'>
+          <div className='flex flex-wrap items-center justify-between mb-4'>
+            <h3 className='text-sm font-bold uppercase tracking-wider text-slate-500'>
+              Mastery
+            </h3>
+            <span className='text-sm text-slate-400'>
+              Overall <span className='font-bold text-neon'>{mastery.overallMastery}%</span>
+            </span>
+          </div>
+          {mastery.attemptedFamilies === 0 ? (
+            <p className='text-sm text-slate-400'>
+              Play missions to build your mastery map — your weakest families surface here first.
+            </p>
+          ) : (
+            <div className='space-y-3'>
+              {mastery.families
+                .filter((family) => family.attempts > 0)
+                .slice(0, 5)
+                .map((family) => (
+                  <div key={family.type} className='flex flex-wrap items-center gap-3'>
+                    <span className='w-36 shrink-0 text-sm text-slate-200'>{family.label}</span>
+                    <div className='min-w-[140px] flex-1'>
+                      <ProgressBar value={family.mastery} max={100} label={`${family.mastery}%`} />
+                    </div>
+                    <span className='text-xs text-slate-500'>{family.recommendedDifficulty}</span>
+                    <Link className='text-xs font-semibold text-neon hover:underline' to='/missions'>
+                      Practice
+                    </Link>
+                  </div>
+                ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className='panel p-6' aria-label='Achievements'>
         <div className='flex flex-wrap items-center justify-between gap-4 mb-4'>

@@ -123,7 +123,8 @@ A cyberpunk-themed browser game.
 - **Phase 119** — Concurrency flake root-caused: test H2 lock timeout raised to 10s (the profile-lock queue the concurrency test verifies legitimately exceeds H2's 1s default under load; production PG waits indefinitely).
 - **Phase 120** — GRAPH joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 121** — INEQUALITIES puzzle family (solve for the exact bound), The Threshold boss.
-- **Phase 122 (current)** — The Barrier boss, Clear Bar mission.
+- **Phase 122** — The Barrier boss, Clear Bar mission.
+- **Phase 123 (current)** — Adaptive Mastery Engine: per-family mastery estimated from submitted mission history (difficulty-weighted accuracy discounted by evidence volume, with trend and a recommended practice difficulty), surfaced on the dashboard weakest-first.
 
 Implemented gameplay loop:
 

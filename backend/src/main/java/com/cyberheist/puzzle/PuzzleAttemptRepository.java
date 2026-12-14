@@ -112,4 +112,14 @@ public interface PuzzleAttemptRepository extends JpaRepository<PuzzleAttempt, UU
     @Query("select count(distinct a.puzzleType) from PuzzleAttempt a where a.userId = :userId "
             + "and a.status = 'SUCCEEDED' and a.missionId is not null")
     long countDistinctSolvedMissionFamilies(@Param("userId") UUID userId);
+
+    /**
+     * Every submitted mission puzzle this player has answered, oldest first
+     * (Phase 123 mastery derivation). Expired attempts are included here and
+     * filtered by the caller: an expiry measures the clock, not knowledge.
+     */
+    @Query("select a from PuzzleAttempt a where a.userId = :userId "
+            + "and a.missionId is not null and a.submittedAt is not null "
+            + "order by a.submittedAt asc")
+    List<PuzzleAttempt> findSubmittedMissionAttempts(@Param("userId") UUID userId);
 }

@@ -22,6 +22,7 @@ import type {
   Leaderboard,
   LeaderboardBoardName,
   LoginPayload,
+  MasteryOverview,
   MatchmakingStatus,
   Mission,
   MissionCategory,
@@ -94,6 +95,11 @@ export const userService = {
 export const playerService = {
   profile(token: string): Promise<PlayerProfile> {
     return request<PlayerProfile>('/api/v1/player/profile', { token })
+  },
+
+  /** Adaptive per-family mastery overview (Phase 123). */
+  mastery(token: string): Promise<MasteryOverview> {
+    return request<MasteryOverview>('/api/v1/player/mastery', { token })
   },
 
   /** Flair picker state: title catalogue outcomes and avatar choices. */

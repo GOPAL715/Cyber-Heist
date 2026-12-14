@@ -7,6 +7,7 @@ import com.cyberheist.exception.ResourceNotFoundException;
 import com.cyberheist.player.dto.AvatarRequest;
 import com.cyberheist.player.dto.EquipTitleRequest;
 import com.cyberheist.player.dto.FlairResponse;
+import com.cyberheist.player.dto.MasteryOverviewResponse;
 import com.cyberheist.player.dto.PlayerProfileResponse;
 import com.cyberheist.progression.ProgressionResult;
 import com.cyberheist.progression.ProgressionService;
@@ -41,19 +42,22 @@ public class PlayerController {
     private final ProgressionService progressionService;
     private final EnergyService energyService;
     private final ProfileFlairService flairService;
+    private final MasteryService masteryService;
 
     public PlayerController(PlayerProfileRepository profileRepository,
                             UserRepository userRepository,
                             CurrentUser currentUser,
                             ProgressionService progressionService,
                             EnergyService energyService,
-                            ProfileFlairService flairService) {
+                            ProfileFlairService flairService,
+                            MasteryService masteryService) {
         this.profileRepository = profileRepository;
         this.userRepository = userRepository;
         this.currentUser = currentUser;
         this.progressionService = progressionService;
         this.energyService = energyService;
         this.flairService = flairService;
+        this.masteryService = masteryService;
     }
 
     /**
@@ -131,5 +135,11 @@ public class PlayerController {
     @DeleteMapping("/avatar")
     public ApiResponse<FlairResponse> clearAvatar() {
         return ApiResponse.of(flairService.clearAvatar(currentUser.requireId()), "Avatar cleared");
+    }
+
+    /** The caller's adaptive per-family mastery overview (Phase 123). */
+    @GetMapping("/mastery")
+    public ApiResponse<MasteryOverviewResponse> mastery() {
+        return ApiResponse.of(masteryService.overview(currentUser.requireId()));
     }
 }

@@ -561,6 +561,24 @@ export interface FlairView {
   currentAvatarEmoji: string | null
 }
 
+/** One family's adaptive mastery line (Phase 123): volume-discounted weighted accuracy. */
+export interface FamilyMastery {
+  type: PuzzleType
+  label: string
+  attempts: number
+  solves: number
+  mastery: number
+  trend: 'IMPROVING' | 'STEADY' | 'DECLINING' | 'INSUFFICIENT_DATA'
+  recommendedDifficulty: MissionDifficulty
+}
+
+/** The caller's mastery overview: overall score plus every family, weakest first. */
+export interface MasteryOverview {
+  overallMastery: number
+  attemptedFamilies: number
+  families: FamilyMastery[]
+}
+
 /** The caller's matchmaking queue state after an enter/poll/cancel. */
 export interface MatchmakingStatus {
   state: 'WAITING' | 'MATCHED' | 'IDLE' | 'TIMEOUT'
