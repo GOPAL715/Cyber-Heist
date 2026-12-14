@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Alert, Button, TextField } from '@/components/ui'
 import { CODE_REVEAL_MILLISECONDS, describeInterval, formatCountdown } from '@/components/puzzleConstants'
+import { errorHaptic, shareText, successHaptic } from '@/services/native'
 import type { PuzzleChallenge } from '@/types'
 
 interface PuzzlePanelProps {
@@ -515,6 +516,16 @@ export function PuzzleResultOverlay({
 }: PuzzleResultOverlayProps) {
   const isSolved = outcome === 'SOLVED'
 
+  // Native answer haptics (Phase 128): a success buzz or an error thud,
+  // no-ops on the web build.
+  useEffect(() => {
+    if (isSolved) {
+      void successHaptic()
+    } else {
+      void errorHaptic()
+    }
+  }, [isSolved])
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
@@ -564,6 +575,23 @@ export function PuzzleResultOverlay({
           <p className="mt-4 text-xs text-slate-500">
             Energy was spent when the mission started; it regenerates over time.
           </p>
+        )}
+
+        {isSolved && (
+          <div className="mt-3">
+            <Button
+              variant="secondary"
+              fullWidth
+              onClick={() =>
+                void shareText(
+                  'Cyber Heist',
+                  `I just scored +${rewards.experience} XP on ${missionTitle} in Cyber Heist!`,
+                )
+              }
+            >
+              Share result
+            </Button>
+          </div>
         )}
 
         <div className="mt-6">

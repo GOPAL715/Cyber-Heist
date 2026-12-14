@@ -6,6 +6,7 @@ import com.cyberheist.energy.EnergySnapshot;
 import com.cyberheist.exception.ResourceNotFoundException;
 import com.cyberheist.player.dto.AvatarRequest;
 import com.cyberheist.player.dto.EquipTitleRequest;
+import com.cyberheist.player.dto.DeviceRegistrationRequest;
 import com.cyberheist.player.dto.FlairResponse;
 import com.cyberheist.player.dto.MasteryOverviewResponse;
 import com.cyberheist.player.dto.PlayerProfileResponse;
@@ -43,6 +44,7 @@ public class PlayerController {
     private final EnergyService energyService;
     private final ProfileFlairService flairService;
     private final MasteryService masteryService;
+    private final DeviceTokenService deviceTokenService;
 
     public PlayerController(PlayerProfileRepository profileRepository,
                             UserRepository userRepository,
@@ -50,7 +52,8 @@ public class PlayerController {
                             ProgressionService progressionService,
                             EnergyService energyService,
                             ProfileFlairService flairService,
-                            MasteryService masteryService) {
+                            MasteryService masteryService,
+                            DeviceTokenService deviceTokenService) {
         this.profileRepository = profileRepository;
         this.userRepository = userRepository;
         this.currentUser = currentUser;
@@ -58,6 +61,7 @@ public class PlayerController {
         this.energyService = energyService;
         this.flairService = flairService;
         this.masteryService = masteryService;
+        this.deviceTokenService = deviceTokenService;
     }
 
     /**
@@ -141,5 +145,12 @@ public class PlayerController {
     @GetMapping("/mastery")
     public ApiResponse<MasteryOverviewResponse> mastery() {
         return ApiResponse.of(masteryService.overview(currentUser.requireId()));
+    }
+
+    /** Registers (or refreshes) one mobile push token for the caller (Phase 128). */
+    @PostMapping("/devices")
+    public ApiResponse<String> registerDevice(@RequestBody DeviceRegistrationRequest request) {
+        deviceTokenService.register(currentUser.requireId(), request.token(), request.platform());
+        return ApiResponse.of("Device registered");
     }
 }

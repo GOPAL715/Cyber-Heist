@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, FullPageLoader } from '@/components/ui'
 import { ProgressBar, StatCard } from '@/components/game'
@@ -10,6 +10,7 @@ import { availabilityLabel } from '@/components/bossConstants'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/services/apiClient'
 import { bossService, equipmentService, playerService, achievementService, dailyService } from '@/services'
+import { registerPushNotifications, scheduleStreakReminder } from '@/services/native'
 import type { Boss, EquipmentLoadout, MasteryOverview, PlayerProfile } from '@/types'
 import type { Achievement, DailyOverview } from '@/types/phase7'
 
@@ -22,6 +23,7 @@ export function DashboardPage() {
   const [achievements, setAchievements] = useState<Achievement[]>([])
   const [daily, setDaily] = useState<DailyOverview | null>(null)
   const [mastery, setMastery] = useState<MasteryOverview | null>(null)
+  const pushRegistered = useRef(false)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -73,6 +75,21 @@ export function DashboardPage() {
       cancelled = true
     }
   }, [isInitialising, authorizedRequest])
+
+  // Push registration + streak reminder (Phase 128): native-only helpers
+  // that no-op on web; registration is attempted once per dashboard mount
+  // after the profile exists, and failures are silent by design.
+  useEffect(() => {
+    if (!profile || pushRegistered.current) return
+    pushRegistered.current = true
+    void registerPushNotifications(async (deviceToken, platform) => {
+      await authorizedRequest((token) => playerService.registerDevice(token, deviceToken, platform))
+    })
+  }, [profile, authorizedRequest])
+
+  useEffect(() => {
+    if (daily) void scheduleStreakReminder(daily.streak.current)
+  }, [daily])
 
   if (isLoading) return <FullPageLoader />
   if (error || !profile) {

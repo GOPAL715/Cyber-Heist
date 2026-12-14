@@ -21,4 +21,8 @@ public class ProfileException extends ApiException {
     public static ProfileException invalidAvatar() {
         return new ProfileException("That avatar is not available");
     }
+
+    public static ProfileException invalidDeviceToken() {
+        return new ProfileException("A valid device token is required");
+    }
 }

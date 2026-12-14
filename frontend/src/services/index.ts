@@ -102,6 +102,15 @@ export const playerService = {
     return request<MasteryOverview>('/api/v1/player/mastery', { token })
   },
 
+  /** Registers one mobile push token for the caller (Phase 128). */
+  registerDevice(token: string, deviceToken: string, platform: string): Promise<string> {
+    return request<string>('/api/v1/player/devices', {
+      method: 'POST',
+      token,
+      body: { token: deviceToken, platform },
+    })
+  },
+
   /** Flair picker state: title catalogue outcomes and avatar choices. */
   flair(token: string): Promise<FlairView> {
     return request<FlairView>('/api/v1/player/flair', { token })
