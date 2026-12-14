@@ -30,6 +30,7 @@ public class DuelWebSocketConfig implements WebSocketConfigurer {
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         registry.addHandler(handler, "/api/v1/ws/duels")
+                .setHandshakeHandler(new TokenSubProtocolHandshakeHandler())
                 .addInterceptors(interceptor)
                 .setAllowedOrigins(corsProperties.allowedOrigins().toArray(String[]::new));
     }

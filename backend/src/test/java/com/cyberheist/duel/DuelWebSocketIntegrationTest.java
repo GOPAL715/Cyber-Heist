@@ -180,6 +180,22 @@ class DuelWebSocketIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("a browser-style subprotocol handshake is negotiated (token echoed back)")
+    void browserSubprotocolHandshakeIsNegotiated() throws Exception {
+        String token = signInNewPlayer("ws_browser", "ws_browser@example.com");
+        WebSocket webSocket = HttpClient.newHttpClient().newWebSocketBuilder()
+                .subprotocols(token)
+                .buildAsync(URI.create("ws://localhost:" + port + "/api/v1/ws/duels"),
+                        new CollectingListener())
+                .join();
+        try {
+            assertThat(webSocket.getSubprotocol()).isEqualTo(token);
+        } finally {
+            webSocket.sendClose(WebSocket.NORMAL_CLOSURE, "done").join();
+        }
+    }
+
+    @Test
     @DisplayName("an unauthenticated handshake is refused")
     void unauthenticatedHandshakeRefused() {
         assertThrows(Exception.class, () -> HttpClient.newHttpClient().newWebSocketBuilder()

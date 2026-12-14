@@ -286,7 +286,9 @@ export function DashboardPage() {
             {unlockedAchievements.length} of {achievements.length} milestones earned
           </p>
         </div>
-        <div className='flex gap-2'>
+        {/* 2x2 on phones, four-across on desktop: a plain flex row cannot
+            shrink its cards below content and widened the page (Phase 126). */}
+        <div className='grid grid-cols-2 gap-2 lg:grid-cols-4'>
           {achievements.slice(0, 4).map((achievement) => (
             <div key={achievement.code} className='flex items-center gap-2 p-2 rounded border border-slate-700/40 bg-slate-800/30'>
               <span className='text-lg' aria-hidden='true'>

@@ -105,7 +105,10 @@ app:
       access-token-expiration: ${JWT_ACCESS_EXPIRATION:PT15M}
       refresh-token-expiration: ${REFRESH_TOKEN_EXPIRATION:P7D}
     cors:
-      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+      # Capacitor WebView origins (https://localhost on Android,
+      # capacitor://localhost on iOS) sit alongside the web dev origin so
+      # the mobile shells are not CORS-blocked (found on-device, Phase 126).
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://localhost,capacitor://localhost,http://localhost}
       allow-credentials: true
       max-age: PT1H
     rate-limit:

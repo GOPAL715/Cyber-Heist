@@ -50,7 +50,10 @@ export function DashboardLayout() {
         </div>
 
         <nav aria-label="Main" className="mx-auto max-w-5xl px-4">
-          <ul className="flex gap-1 pb-2">
+          {/* Scrollable strip (Phase 126): twelve links cannot fit a phone
+              viewport; let the nav scroll sideways instead of widening
+              the page. Scrollbar hidden - the strip itself signals it. */}
+          <ul className="flex gap-1 overflow-x-auto whitespace-nowrap pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {NAV_LINKS.map((link) => (
               <li key={link.to}>
                 <NavLink
