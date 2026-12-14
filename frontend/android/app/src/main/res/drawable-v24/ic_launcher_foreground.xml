@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cyber Heist adaptive-icon foreground (Phase 125): neon hexagon ring
+     with a magenta bolt, matching the generated PNG set. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportHeight="108"
+    android:viewportWidth="108">
+    <path
+        android:pathData="M54,14 L90,35 L90,73 L54,94 L18,73 L18,35 Z"
+        android:strokeColor="#2DD4FF"
+        android:strokeWidth="5"
+        android:fillColor="#00000000" />
+    <path
+        android:fillColor="#E84FD8"
+        android:pathData="M62,32 L42,60 L54,60 L46,80 L70,50 L57,50 Z" />
+</vector>

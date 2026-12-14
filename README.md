@@ -125,7 +125,8 @@ A cyberpunk-themed browser game.
 - **Phase 121** — INEQUALITIES puzzle family (solve for the exact bound), The Threshold boss.
 - **Phase 122** — The Barrier boss, Clear Bar mission.
 - **Phase 123** — Adaptive Mastery Engine: per-family mastery estimated from submitted mission history (difficulty-weighted accuracy discounted by evidence volume, with trend and a recommended practice difficulty), surfaced on the dashboard weakest-first.
-- **Phase 124 (current)** — Live rooms backend: host-created code-joined races through generated puzzles with server-side scoring, lock-serialised advancement, and placement awards (frontend follows).
+- **Phase 124** — Live rooms backend: host-created code-joined races through generated puzzles with server-side scoring, lock-serialised advancement, and placement awards (frontend follows).
+- **Phase 125 (current)** — Mobile foundation: Capacitor Android/iOS shells (com.cyberheist.app, target SDK 37) around the existing web app, branded generated icons/splashes, store-minimal permissions, and a verified local Android build.
 
 Implemented gameplay loop:
 
