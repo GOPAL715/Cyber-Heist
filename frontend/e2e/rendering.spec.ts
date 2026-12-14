@@ -27,7 +27,7 @@ interface MissionSummary {
  * the rendered options and confirmed SOLVED by the server - so the
  * presentation layer is proven not to disturb the values it displays.
  */
-test('GRID, FRACTION, SLOPE, COORDS, DISTANCE, MATRIX, COMPLEX, VECTORS, SETS, WORK, RATIOS and INTEREST render and solve in the browser', async ({
+test('GRID, FRACTION, SLOPE, COORDS, DISTANCE, MATRIX, COMPLEX, VECTORS, SETS, WORK, RATIOS, INTEREST and GRAPH render and solve in the browser', async ({
   page,
   request,
 }) => {
@@ -191,6 +191,13 @@ test('GRID, FRACTION, SLOPE, COORDS, DISTANCE, MATRIX, COMPLEX, VECTORS, SETS, W
     },
     {
       type: 'INTEREST',
+      assertRendered: async (puzzle) => {
+        await expect(page.getByText(puzzle.sequence[0], { exact: true })).toBeVisible()
+        await expect(page.getByText(puzzle.sequence[1], { exact: true })).toBeVisible()
+      },
+    },
+    {
+      type: 'GRAPH',
       assertRendered: async (puzzle) => {
         await expect(page.getByText(puzzle.sequence[0], { exact: true })).toBeVisible()
         await expect(page.getByText(puzzle.sequence[1], { exact: true })).toBeVisible()

@@ -120,7 +120,8 @@ A cyberpunk-themed browser game.
 - **Phase 116** — INTEREST joins the Playwright rendering journey (client-side solver + board case).
 - **Phase 117** — GRAPH puzzle family (read a shown graph), The Graph boss.
 - **Phase 118** — The Node boss, Mesh Router mission.
-- **Phase 119 (current)** — Concurrency flake root-caused: test H2 lock timeout raised to 10s (the profile-lock queue the concurrency test verifies legitimately exceeds H2's 1s default under load; production PG waits indefinitely).
+- **Phase 119** — Concurrency flake root-caused: test H2 lock timeout raised to 10s (the profile-lock queue the concurrency test verifies legitimately exceeds H2's 1s default under load; production PG waits indefinitely).
+- **Phase 120 (current)** — GRAPH joins the Playwright rendering journey (client-side solver + board case).
 
 Implemented gameplay loop:
 

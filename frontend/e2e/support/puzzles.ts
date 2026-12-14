@@ -27,6 +27,7 @@ export interface PuzzleLike {
     | 'WORK'
     | 'RATIOS'
     | 'INTEREST'
+    | 'GRAPH'
   title: string
   question: string
   sequence: string[]
@@ -67,6 +68,8 @@ export function solvePuzzle(puzzle: PuzzleLike): string | null {
       return solveRatios(puzzle)
     case 'INTEREST':
       return solveInterest(puzzle)
+    case 'GRAPH':
+      return solveGraph(puzzle)
     default:
       return null
   }
@@ -82,6 +85,66 @@ function solveMatrix(puzzle: PuzzleLike): string | null {
   if (rows.some((row) => row === null)) return null
   const [[a, b], [c, d]] = rows as Array<[number, number]>
   return optionWithValue(puzzle.options, a * d - b * c, 1)
+}
+
+/** Graph measure by the titled question, recomputed from the shown edges. */
+function solveGraph(puzzle: PuzzleLike): string | null {
+  if (!puzzle.sequence[0]?.startsWith('Nodes:')) return null
+  const nodes = puzzle.sequence[0].slice('Nodes:'.length).trim().split(' ')
+  const adjacency = new Map<string, Set<string>>(nodes.map((n) => [n, new Set<string>()]))
+  const edges: Array<[string, string]> = []
+  for (const token of puzzle.sequence.slice(1)) {
+    if (token === '?') continue
+    const match = /^([A-Z])-([A-Z])$/.exec(token)
+    if (!match) return null
+    adjacency.get(match[1])?.add(match[2])
+    adjacency.get(match[2])?.add(match[1])
+    edges.push([match[1], match[2]])
+  }
+  let answer: string
+  if (puzzle.title === 'Count the edges') {
+    answer = String(edges.length)
+  } else if (puzzle.title === 'Node degree') {
+    const named = /node ([A-Z])\?/.exec(puzzle.question)?.[1]
+    if (!named || !adjacency.has(named)) return null
+    answer = String(adjacency.get(named)?.size)
+  } else if (puzzle.title === 'Count the triangles') {
+    let triangles = 0
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        for (let k = j + 1; k < nodes.length; k++) {
+          if (
+            adjacency.get(nodes[i])?.has(nodes[j]) &&
+            adjacency.get(nodes[j])?.has(nodes[k]) &&
+            adjacency.get(nodes[i])?.has(nodes[k])
+          ) {
+            triangles++
+          }
+        }
+      }
+    }
+    answer = String(triangles)
+  } else {
+    const seen = new Set<string>()
+    let components = 0
+    for (const start of nodes) {
+      if (seen.has(start)) continue
+      components++
+      const stack = [start]
+      seen.add(start)
+      while (stack.length > 0) {
+        const current = stack.pop() as string
+        for (const next of adjacency.get(current) ?? []) {
+          if (!seen.has(next)) {
+            seen.add(next)
+            stack.push(next)
+          }
+        }
+      }
+    }
+    answer = String(components)
+  }
+  return puzzle.options.includes(answer) ? answer : null
 }
 
 /** Ledger figure by the titled question (interest, total, rate, or principal). */
