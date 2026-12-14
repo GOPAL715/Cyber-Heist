@@ -240,6 +240,8 @@ public class LiveRoomService {
                 .toList();
         return new LiveRoomResponse(
                 room.getCode(),
+                room.getHostUserId(),
+                room.getHostUserId().equals(userId),
                 room.getStatus().name(),
                 room.getPuzzleType().name(),
                 room.getDifficulty().name(),

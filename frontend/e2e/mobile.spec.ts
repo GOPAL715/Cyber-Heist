@@ -131,6 +131,7 @@ test('register and play on a phone viewport, then walk every surface', async ({ 
     { name: 'Leaderboards', path: /\/leaderboards/, heading: /leaderboard/i },
     { name: 'Tournaments', path: /\/tournaments/, heading: /tournament/i },
     { name: 'Duels', path: /\/duels/, heading: /duel/i },
+    { name: 'Live Rooms', path: /\/live-rooms/, heading: /live rooms/i },
     { name: 'Friends', path: /\/friends/, heading: /friend/i },
     { name: 'Inventory', path: /\/inventory/, heading: /inventory/i },
     { name: 'Profile', path: /\/profile/, heading: /profile|title|avatar/i },

@@ -12,6 +12,8 @@ interface PuzzlePanelProps {
   isSubmitting: boolean
   onSubmit: (answer: string) => void
   onAbandon: () => void
+  /** Label for the secondary exit button; missions keep the default copy. */
+  abandonLabel?: string
 }
 
 /**
@@ -34,6 +36,7 @@ export function PuzzlePanel({
   isSubmitting,
   onSubmit,
   onAbandon,
+  abandonLabel = 'Return to missions',
 }: PuzzlePanelProps) {
   const [answer, setAnswer] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(() => secondsRemaining(puzzle.expiresAt))
@@ -175,7 +178,7 @@ export function PuzzlePanel({
             {isSubmitting ? 'Submitting' : 'Submit'}
           </Button>
           <Button type="button" variant="secondary" fullWidth onClick={onAbandon}>
-            Return to missions
+            {abandonLabel}
           </Button>
         </div>
       </form>

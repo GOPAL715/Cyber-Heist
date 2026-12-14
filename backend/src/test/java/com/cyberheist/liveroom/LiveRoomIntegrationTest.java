@@ -31,6 +31,8 @@ class LiveRoomIntegrationTest extends IntegrationTestSupport {
         String code = created.path("code").asText();
         assertThat(code).hasSize(6);
         assertThat(created.path("status").asText()).isEqualTo("WAITING");
+        assertThat(created.path("host").asBoolean()).isTrue();
+        assertThat(created.path("hostUserId").asText()).isEqualTo(userIdOf(hostEmail).toString());
         assertThat(created.path("players")).hasSize(1);
 
         // Unknown codes are not found, and only the host may start the room.
@@ -38,7 +40,9 @@ class LiveRoomIntegrationTest extends IntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"ZZZZZZ\"}"))
                 .andExpect(status().isNotFound());
-        postData(guestToken, "/api/v1/live-rooms/join", Map.of("code", code));
+        JsonNode joined = postData(guestToken, "/api/v1/live-rooms/join", Map.of("code", code));
+        assertThat(joined.path("host").asBoolean()).isFalse();
+        assertThat(joined.path("hostUserId").asText()).isEqualTo(userIdOf(hostEmail).toString());
         mockMvc.perform(post("/api/v1/live-rooms/" + code + "/start").header("Authorization", "Bearer " + guestToken))
                 .andExpect(status().isForbidden());
 

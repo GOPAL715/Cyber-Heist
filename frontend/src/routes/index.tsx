@@ -11,6 +11,7 @@ import { LeaderboardPage } from '@/pages/LeaderboardPage'
 import { TournamentsPage } from '@/pages/TournamentsPage'
 import { FriendsPage } from '@/pages/FriendsPage'
 import { DuelsPage } from '@/pages/DuelsPage'
+import { LiveRoomsPage } from '@/pages/LiveRoomsPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { MissionsPage } from '@/pages/MissionsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -68,6 +69,7 @@ export function AppRoutes() {
           <Route path="/tournaments" element={<TournamentsPage />} />
           <Route path="/friends" element={<FriendsPage />} />
           <Route path="/duels" element={<DuelsPage />} />
+          <Route path="/live-rooms" element={<LiveRoomsPage />} />
           <Route path="/achievements" element={<AchievementsPage />} />
           <Route path="/daily" element={<DailyPage />} />
           <Route path="/profile" element={<ProfilePage />} />

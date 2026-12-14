@@ -18,6 +18,7 @@ const NAV_LINKS = [
   { to: '/tournaments', label: 'Tournaments' },
   { to: '/friends', label: 'Friends' },
   { to: '/duels', label: 'Duels' },
+  { to: '/live-rooms', label: 'Live Rooms' },
   { to: '/inventory', label: 'Inventory' },
 ] as const
 
@@ -50,7 +51,7 @@ export function DashboardLayout() {
         </div>
 
         <nav aria-label="Main" className="mx-auto max-w-5xl px-4">
-          {/* Scrollable strip (Phase 126): twelve links cannot fit a phone
+          {/* Scrollable strip (Phase 126): thirteen links cannot fit a phone
               viewport; let the nav scroll sideways instead of widening
               the page. Scrollbar hidden - the strip itself signals it. */}
           <ul className="flex gap-1 overflow-x-auto whitespace-nowrap pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

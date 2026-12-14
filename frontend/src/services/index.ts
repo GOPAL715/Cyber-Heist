@@ -21,6 +21,8 @@ import type {
   InventoryItem,
   Leaderboard,
   LeaderboardBoardName,
+  LiveRoom,
+  LiveRoomSubmitResult,
   LoginPayload,
   MasteryOverview,
   MatchmakingStatus,
@@ -488,6 +490,68 @@ export const duelService = {
       token,
     })
   },
+}
+
+/**
+ * Live-room calls (Phase 130).
+ *
+ * <p>Rooms live under `/api/v1/live-rooms`, not beneath `/player`: the
+ * six-character code is the join credential and every response is the
+ * caller's own seat in the room. Start and finish are host-only on the
+ * server; this client merely renders the controls the response allows.
+ */
+export const liveRoomService = {
+  create(
+    token: string,
+    options: { difficulty: MissionDifficulty; puzzleType: PuzzleType; questionCount: number },
+  ): Promise<LiveRoom> {
+    return request<LiveRoom>('/api/v1/live-rooms', {
+      method: 'POST',
+      token,
+      body: options,
+    })
+  },
+
+  join(token: string, code: string): Promise<LiveRoom> {
+    return request<LiveRoom>('/api/v1/live-rooms/join', {
+      method: 'POST',
+      token,
+      body: { code: normalizeRoomCode(code) },
+    })
+  },
+
+  get(token: string, code: string): Promise<LiveRoom> {
+    return request<LiveRoom>(`/api/v1/live-rooms/${encodeURIComponent(normalizeRoomCode(code))}`, { token })
+  },
+
+  start(token: string, code: string): Promise<LiveRoom> {
+    return request<LiveRoom>(`/api/v1/live-rooms/${encodeURIComponent(normalizeRoomCode(code))}/start`, {
+      method: 'POST',
+      token,
+    })
+  },
+
+  submit(token: string, code: string, answer: string): Promise<LiveRoomSubmitResult> {
+    return request<LiveRoomSubmitResult>(
+      `/api/v1/live-rooms/${encodeURIComponent(normalizeRoomCode(code))}/submit`,
+      {
+        method: 'POST',
+        token,
+        body: { answer },
+      },
+    )
+  },
+
+  finish(token: string, code: string): Promise<LiveRoom> {
+    return request<LiveRoom>(`/api/v1/live-rooms/${encodeURIComponent(normalizeRoomCode(code))}/finish`, {
+      method: 'POST',
+      token,
+    })
+  },
+}
+
+function normalizeRoomCode(code: string): string {
+  return code.trim().toUpperCase()
 }
 
 /**

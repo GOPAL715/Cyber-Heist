@@ -130,7 +130,8 @@ A cyberpunk-themed browser game.
 - **Phase 126** — Mobile test pass: Pixel-viewport Playwright journey over every surface (found and fixed a 669px nav overflow, a 166px achievements-strip overflow, a CORS block on Capacitor origins, mixed-content blocking on emulator HTTP, and a duel WebSocket subprotocol negotiation failure real browsers hit).
 - **Phase 127** — Public backend: Render blueprint CORS widened for Capacitor origins; a temporary tunnelled instance verified end-to-end over public HTTPS.
 - **Phase 128** — Native wiring: answer haptics, push-token registration (device_tokens), local streak reminders, share sheet, themed status bar/splash, and an Android back button that navigates instead of exiting.
-- **Phase 129 (current)** — Store-compliance pack: password-confirmed account deletion (backend + Profile danger zone), public Privacy Policy and Delete-account pages linked from auth screens, iOS PrivacyInfo manifest wired into the Xcode project, env-gated Android release signing, and `docs/STORE.md` with the full submission runbook.
+- **Phase 129** — Store-compliance pack: password-confirmed account deletion (backend + Profile danger zone), public Privacy Policy and Delete-account pages linked from auth screens, iOS PrivacyInfo manifest wired into the Xcode project, env-gated Android release signing, and `docs/STORE.md` with the full submission runbook.
+- **Phase 130 (current)** — Live-room frontend: create/join by six-character code across all 51 puzzle families, host-only start/finish controls, live question play with polling, answer feedback, live standings, and final podium results (backend now reports the caller's host seat explicitly).
 
 Implemented gameplay loop:
 

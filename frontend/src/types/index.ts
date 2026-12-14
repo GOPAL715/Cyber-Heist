@@ -673,6 +673,53 @@ export interface DuelSocketMessage {
   online?: boolean
 }
 
+/** Lifecycle of a live room (Phase 124): lobby, racing, or settled. */
+export type LiveRoomStatus = 'WAITING' | 'ACTIVE' | 'FINISHED'
+
+/** One seat's standing inside a live room. */
+export interface LiveRoomPlayerView {
+  userId: string
+  displayName: string
+  points: number
+  correctCount: number
+  answeredCount: number
+}
+
+/**
+ * Full live-room state for the signed-in participant (Phase 124).
+ *
+ * `host` is resolved by the server for this caller, so the UI can show
+ * start/finish controls only to the seat that may use them; the server
+ * still enforces both operations. The current challenge carries no
+ * answer field, and disappears once the room finishes.
+ */
+export interface LiveRoom {
+  code: string
+  hostUserId: string
+  host: boolean
+  status: LiveRoomStatus
+  puzzleType: PuzzleType
+  difficulty: MissionDifficulty
+  questionCount: number
+  /** One-based while racing; zero in the lobby. */
+  currentQuestion: number
+  questionExpiresAt: string | null
+  challenge: PuzzleChallenge | null
+  players: LiveRoomPlayerView[]
+  answeredCurrent: boolean
+  myPoints: number
+  myCorrectCount: number
+  myAnsweredCount: number
+}
+
+/** The server-reported outcome of one live-room answer submission. */
+export interface LiveRoomSubmitResult {
+  correct: boolean
+  pointsAwarded: number
+  duplicate: boolean
+  room: LiveRoom
+}
+
 /** One entry in an activity feed (friends-scoped or everyone, Phase 20). */
 export interface ActivityFeedItem {
   id: string
